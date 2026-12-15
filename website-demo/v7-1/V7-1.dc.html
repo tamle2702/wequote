@@ -575,6 +575,10 @@ textarea.pgIn2{resize:vertical}
 .acTools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .acTool{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #E6D3D2;background:#fff;border-radius:999px;padding:9px 14px;font:700 14px var(--fb),sans-serif;cursor:pointer;min-height:40px;color:#1A1A1A}
 .acAtt{display:inline-flex;align-items:center;gap:6px;background:#FBF1F0;border-radius:999px;padding:6px 6px 6px 12px;font-size:13px;font-weight:700;margin:8px 6px 0 0}
+.acLinkRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.acLinkRow .pgIn2{flex:1 1 240px;min-width:0;margin:0}
+.acOnline{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#1C7C3C;margin:2px 0 6px}.acOnDot{width:8px;height:8px;border-radius:50%;background:#1C7C3C;box-shadow:0 0 0 3px #DDF0E2;flex:0 0 auto}
+.acTyping{display:inline-flex;gap:4px;padding:4px 0}.acTyping i{width:7px;height:7px;border-radius:50%;background:#B9A3A2;animation:acTy 1s infinite}.acTyping i:nth-child(2){animation-delay:.15s}.acTyping i:nth-child(3){animation-delay:.3s}@keyframes acTy{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.acAtt{max-width:100%;overflow-wrap:anywhere}.acAtt button{flex:0 0 auto}
 .acAtt button{border:0;background:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer;font-weight:800}
 .acTip{background:#FFF7E0;border:1.5px solid #F2D27A;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-top:10px}
 .acRec{display:inline-block;width:10px;height:10px;border-radius:50%;background:#E8262C;animation:acPulse 1s infinite}
@@ -1334,6 +1338,12 @@ textarea.pgIn2{resize:vertical}
 <h2 class="h" style="font-size: 22px; margin: 4px 0 6px">Check the scope before RFQs go out</h2>
 <p class="acP" style="margin-bottom: 10px">This is what subbies will price. Spot something wrong? Tell us and we'll fix it before anything is sent.</p>
 <sc-for list="{{ acScope }}" as="sc" hint-placeholder-count="4"><div class="acRc"><span style="color: #7A6463; font-weight: 700; flex: 0 0 38%">{{ sc.k }}</span><span style="text-align: right">{{ sc.v }}</span></div></sc-for>
+<div class="acScAtt">
+<div class="acLab" style="margin: 14px 0 6px">Add drawings, specs or a link <span style="font-weight: 600; color: #8A7473">(optional)</span></div>
+<div style="font-size: 13px; color: #7A6463; margin-bottom: 8px">Anything you add goes out with the RFQ, so every subbie prices the same thing.</div>
+<div class="acLinkRow"><input class="pgIn2" type="url" inputmode="url" placeholder="Paste a link (Dropbox, Google Drive, Aconex…)" value="{{ acScLink }}" onInput="{{ setAcScLink }}" aria-label="Link to drawings or documents"><button class="acTool" onClick="{{ acScAddLink }}">+ Add link</button><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acScAddFiles }}" style="display: none">📎 Attach files</label></div>
+<div><sc-for list="{{ acScAtts }}" as="a" hint-placeholder-count="0"><span class="acAtt">{{ a.name }}<button onClick="{{ a.remove }}" aria-label="Remove">×</button></span></sc-for></div>
+</div>
 <sc-if value="{{ acScopeEditing }}" hint-placeholder-val="{{ false }}"><label class="acLab" style="margin-top: 14px">What should change?</label><textarea class="pgIn2" rows="3" placeholder="e.g. Ceilings in meeting rooms 1–3 are existing, not new. Exclude the kitchen bulkhead." value="{{ acScopeTxt }}" onInput="{{ setAcScopeTxt }}"></textarea></sc-if>
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px"><button class="btn" onClick="{{ acApproveScope }}" style="background: #1C7C3C; color: #FFFFFF">✓ Scope is right, send RFQs</button><button class="btn" onClick="{{ acScopeChange }}" style="background: #FFFFFF; color: #1A1A1A; border: 1.5px solid #E6D3D2">{{ acScopeBtn }}</button></div>
@@ -1362,9 +1372,10 @@ textarea.pgIn2{resize:vertical}
 <button class="btn" onClick="{{ acFbSend }}" style="background: #1A1A1A; color: #FFFFFF; margin-top: 12px; min-height: 46px; padding: 11px 20px; font-size: 15px">Send feedback</button></div></sc-if>
 <sc-if value="{{ acFbTradeSent }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 18px 20px; margin-bottom: 16px; background: #EFF8F1; border-color: #CBE8D3"><div style="display: flex; gap: 12px; align-items: center"><span style="font-size: 26px">🙏</span><div><div style="font-weight: 800; font-size: 16px">Thanks for the feedback.</div><div style="font-size: 13.5px; color: #5A4A49">Tam reads every one. If something went wrong, we'll be in touch.</div></div></div></div></sc-if>
 <div class="card" style="padding: 20px">
-<h2 class="h" style="font-size: 22px; margin: 0 0 4px">Questions and updates</h2>
-<div style="font-size: 13.5px; color: #7A6463; margin-bottom: 8px">Subbies never see your name or contact details. Everything goes through us.</div>
-<div class="acThread"><sc-for list="{{ acMsgs }}" as="m" hint-placeholder-count="4"><div class="acMsg" style="justify-content: {{ m.align }}"><div class="acBub" style="background: {{ m.bg }}; color: {{ m.fg }}; border: {{ m.bd }}"><div class="acBubL" style="color: {{ m.lc }}">{{ m.label }}</div><div>{{ m.text }}</div><sc-if value="{{ m.hasAtt }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 700; margin-top: 6px">📎 {{ m.att }}</div></sc-if><div class="acBubM">{{ m.meta }}</div><sc-if value="{{ m.hasMail }}" hint-placeholder-val="{{ false }}"><button class="acMailBtn" onClick="{{ m.toggle }}" style="color: {{ m.lc }}">{{ m.mailBtn }}</button><sc-if value="{{ m.mailOpen }}" hint-placeholder-val="{{ false }}"><div class="acMail">{{ m.mail }}</div></sc-if></sc-if></div></div></sc-for></div>
+<h2 class="h" style="font-size: 22px; margin: 0 0 4px">Messages with WeQuote</h2>
+<div class="acOnline"><span class="acOnDot"></span>WeQuote team · usually replies within 2 business hours (Mon–Fri, 8 am–6 pm)</div>
+<div style="font-size: 13.5px; color: #7A6463; margin-bottom: 8px">Chat with us about this package, send drawings or links, and see every question and update in one place. Subbies never see your name or contact details.</div>
+<div class="acThread"><sc-for list="{{ acMsgs }}" as="m" hint-placeholder-count="4"><div class="acMsg" style="justify-content: {{ m.align }}"><div class="acBub" style="background: {{ m.bg }}; color: {{ m.fg }}; border: {{ m.bd }}"><div class="acBubL" style="color: {{ m.lc }}">{{ m.label }}</div><sc-if value="{{ m.typing }}" hint-placeholder-val="{{ false }}"><div class="acTyping" aria-label="WeQuote is typing"><i></i><i></i><i></i></div></sc-if><sc-if value="{{ m.notTyping }}" hint-placeholder-val="{{ true }}"><div>{{ m.text }}</div></sc-if><sc-if value="{{ m.hasAtt }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 700; margin-top: 6px">📎 {{ m.att }}</div></sc-if><div class="acBubM">{{ m.meta }}</div><sc-if value="{{ m.hasMail }}" hint-placeholder-val="{{ false }}"><button class="acMailBtn" onClick="{{ m.toggle }}" style="color: {{ m.lc }}">{{ m.mailBtn }}</button><sc-if value="{{ m.mailOpen }}" hint-placeholder-val="{{ false }}"><div class="acMail">{{ m.mail }}</div></sc-if></sc-if></div></div></sc-for></div>
 <sc-if value="{{ acCanAnswer }}" hint-placeholder-val="{{ false }}"><div class="acBox">
 <div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em; margin-bottom: 6px">YOUR ANSWER</div>
 <textarea class="pgIn2" rows="3" placeholder="Type your answer, or record a voice note. Say which areas, drawings or specs it applies to." value="{{ acAns }}" onInput="{{ setAcAns }}" style="border: 0; padding: 4px 2px"></textarea>
@@ -1373,6 +1384,15 @@ textarea.pgIn2{resize:vertical}
 <sc-if value="{{ acHasTip }}" hint-placeholder-val="{{ false }}"><div class="acTip"><b>Quick check:</b> {{ acTip }}<div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap"><button class="acTool" onClick="{{ acTipMore }}">Add more detail</button><button class="acTool" onClick="{{ acTipSend }}">Send as is</button></div></div></sc-if>
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
 <div class="acFine" style="margin-top: 8px">We turn your answer into a clear, formal email for every subbie on this trade. A real person checks it before it's sent. Voice notes stay with us.</div>
+</div></sc-if>
+<sc-if value="{{ acCanChat }}" hint-placeholder-val="{{ true }}"><div class="acBox">
+<div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em; margin-bottom: 6px">MESSAGE WEQUOTE</div>
+<textarea class="pgIn2" rows="3" placeholder="Ask a question, tell us about a change, or send updated drawings." value="{{ acChat }}" onInput="{{ setAcChat }}" style="border: 0; padding: 4px 2px" aria-label="Message to WeQuote"></textarea>
+<sc-for list="{{ acAtts }}" as="a" hint-placeholder-count="0"><span class="acAtt">{{ a.name }}<button onClick="{{ a.remove }}" aria-label="Remove">×</button></span></sc-for>
+<sc-if value="{{ acChatLinkOpen }}" hint-placeholder-val="{{ false }}"><div class="acLinkRow" style="margin-top: 8px"><input class="pgIn2" type="url" inputmode="url" placeholder="Paste a link to drawings or documents" value="{{ acChatLink }}" onInput="{{ setAcChatLink }}" aria-label="Link to add"><button class="acTool" onClick="{{ acChatAddLink }}">Add</button></div></sc-if>
+<div class="acTools"><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acAddFiles }}" style="display: none">📎 Attach file</label><button class="acTool" onClick="{{ acChatLinkToggle }}">🔗 Add link</button><button class="btn" onClick="{{ acChatSend }}" style="background: #E8262C; color: #FFFFFF; margin-left: auto; min-height: 44px; padding: 10px 20px; font-size: 15px">Send</button></div>
+<sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
+<div class="acFine" style="margin-top: 8px">A real person at WeQuote reads every message. Files up to 25 MB each (PDF, DWG, images, Excel). We only pass on to subbies what's needed to price, and never your contact details.</div>
 </div></sc-if>
 </div>
 </div>
@@ -1967,7 +1987,7 @@ class Component extends DCLogic {
     this.onScroll = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; try { document.documentElement.style.setProperty('--sy', String(Math.min(window.scrollY || 0, 6000))); } catch (e) {} }); };
     try { window.addEventListener('scroll', this.onScroll, { passive: true }); } catch (e) {}
   }
-  componentWillUnmount() { clearTimeout(this.payT); clearTimeout(this.acT); clearTimeout(this.acT2); clearInterval(this.acRecI); clearTimeout(this.introTimer); clearTimeout(this.chatIdle); try { window.removeEventListener('scroll', this.onScroll); } catch (e) {} }
+  componentWillUnmount() { clearTimeout(this.payT); clearTimeout(this.acT); clearTimeout(this.acT2); clearTimeout(this.acChatT); clearInterval(this.acRecI); clearTimeout(this.introTimer); clearTimeout(this.chatIdle); try { window.removeEventListener('scroll', this.onScroll); } catch (e) {} }
   toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo(0, 0); } catch (e) {} }
   homeVals() {
     const s = this.state, logo = this.props.logo ?? 'Three-quote stack', slogan = this.props.slogan ?? 'WeQuote. You build.';
@@ -2288,6 +2308,12 @@ class Component extends DCLogic {
       qfHint: sf ? 'Looks like it belongs with your “' + sf.name + '” jobs, so we’ve picked that folder. Change it if not.' : 'You’re signed in, so this job lands on your dashboard after payment. Put it in a folder to keep each project’s packages together.',
       qfOpts: [{ v: '', l: 'Don’t file it yet' }].concat(fs.map((f) => ({ v: f.id, l: (f.id === sug ? 'Suggested: ' : '') + f.name }))).concat([{ v: '__new', l: '+ New folder for this job' }]) };
   }
+  acLink(v) {
+    let u = String(v || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    try { const x = new URL(u); if (!/^https?:$/.test(x.protocol) || !/\.[a-z]{2,}$/i.test(x.hostname)) return ''; return x.href.length > 70 ? x.href.slice(0, 67) + '…' : x.href; } catch (e) { return ''; }
+  }
   acFlash(t) { this.setState({ acToast: t }); clearTimeout(this.acT2); this.acT2 = setTimeout(() => this.setState({ acToast: '' }), 2600); }
   acctVals() {
     const s = this.state, view = s.acView || 'signin', user = s.acUser, tab = s.acTab || 'projects', projects = s.acProjects || [];
@@ -2297,7 +2323,7 @@ class Component extends DCLogic {
     const money = (n) => '$' + n.toLocaleString('en-AU');
     const pillOf = (t) => { const q = t.msgs.some((m) => m.q && m.open); if (!t.scopeOk) return ['Needs your OK', '#E8262C', '#FFFFFF']; if (q) return ['Question for you', '#E8262C', '#FFFFFF']; if (t.phase === 5) return ['Done', '#E3F4E8', '#1C7C3C']; if (t.urgent) return ['Urgent · flagged', '#1A1A1A', '#FFFFFF']; return [PH[t.phase], '#FBF1F0', '#8A2A27']; };
     const subOf = (t) => (t.urgent && t.phase < 5 ? '⚑ Urgent follow-up requested · ' : '') + (t.phase <= 1 ? (t.scopeOk ? 'Drafting the scope' : 'Scope ready for you to check') : t.phase === 5 ? t.quotes + ' quotes compared · report sent' : t.quotes + ' of ' + t.invited + ' quotes in · due ' + t.closes);
-    const openTrade = (pi, ti) => () => this.setState({ acTab: 'projects', acProj: pi, acTrade: ti, acErr: '', acAns: '', acAtts: [], acTip: '', acRec: false, acUrgOpen: false, acFbRate: 0, acFbTagsOn: [], acFbTxt: '', acFbOk: false, acScopeEdit: false, acScopeTxt: '', acMailOpen: null }, () => { try { window.scrollTo(0, 0); } catch (e) {} });
+    const openTrade = (pi, ti) => () => this.setState({ acTab: 'projects', acProj: pi, acTrade: ti, acErr: '', acAns: '', acAtts: [], acTip: '', acRec: false, acUrgOpen: false, acFbRate: 0, acFbTagsOn: [], acFbTxt: '', acFbOk: false, acScopeEdit: false, acScopeTxt: '', acMailOpen: null, acScAtt: [], acScLink: '', acChat: '', acChatLink: '', acChatLinkOpen: false }, () => { try { window.scrollTo(0, 0); } catch (e) {} });
     const upd = (pi, ti, fn) => { const ps = projects.map((p, i) => i !== pi ? p : Object.assign({}, p, { trades: p.trades.map((t, j) => j !== ti ? t : fn(Object.assign({}, t, { msgs: t.msgs.slice() }))) })); this.setState({ acProjects: ps }); return ps; };
     const login = (u, extra) => this.toScreen('acct', Object.assign({ acUser: u, acView: 'dash', acTab: 'projects', acProj: null, acTrade: null, acErr: '', acCode: '' }, extra || {}));
     const demoUser = (via, email) => ({ name: 'Sam Nguyen', first: 'Sam', company: 'Demo Builders Pty Ltd', abn: '12 345 678 901', phone: '0400 000 000', role: 'Estimator', email: email || 'sam@demobuilders.com.au', via: via });
@@ -2370,7 +2396,7 @@ class Component extends DCLogic {
       qMsg = T.msgs.find((m) => m.q && m.open) || null;
       const ST = { sub: ['flex-start', '#FFFFFF', '#1A1A1A', '1.5px solid #F1DAD9', '#E8262C'], you: ['flex-end', '#1A1A1A', '#FFFFFF', '0', '#FFB4B1'], wq: ['flex-start', '#FFE9E8', '#1A1A1A', '0', '#B3141A'], sys: ['center', '#F2F7F3', '#1C7C3C', '0', '#1C7C3C'] };
       msgs = T.msgs.map((m, mi) => { const st = ST[m.who] || ST.wq, key = pi + '-' + ti + '-' + mi, open = s.acMailOpen === key;
-        return { align: st[0], bg: st[1], fg: st[2], bd: st[3], lc: st[4], label: m.label || { you: 'YOU', wq: 'WEQUOTE', sys: 'UPDATE', sub: 'SUBBIE' }[m.who], text: m.text, meta: m.meta + (m.q && m.open ? ' · waiting on your answer' : ''), hasAtt: !!m.att, att: m.att || '',
+        return { align: st[0], bg: st[1], fg: st[2], bd: st[3], lc: st[4], label: m.label || { you: 'YOU', wq: 'WEQUOTE', sys: 'UPDATE', sub: 'SUBBIE' }[m.who], text: m.text, meta: m.meta + (m.q && m.open ? ' · waiting on your answer' : ''), hasAtt: !!m.att, typing: !!m.typing, notTyping: !m.typing, att: m.att || '',
           hasMail: !!m.mail, mailOpen: open, mail: m.mail || '', mailBtn: open ? 'Hide the email' : 'See the email subbies get', toggle: () => this.setState({ acMailOpen: open ? null : key }) }; });
     }
     const sendAnswer = () => {
@@ -2447,10 +2473,26 @@ class Component extends DCLogic {
       acNotifyNow: notifyNow,
       acCloseTrade: () => this.setState({ acProj: null, acTrade: null, acErr: '' }),
       acT: acT, acStops: stops, acGates: gates, acMsgs: msgs, acChannels: channels, acScope: scope,
+      acScLink: s.acScLink || '', setAcScLink: (e) => this.setState({ acScLink: e.target.value, acErr: '' }),
+      acScAtts: (s.acScAtt || []).map((a, i) => ({ name: a.name, remove: () => this.setState({ acScAtt: (s.acScAtt || []).filter((x, j) => j !== i) }) })),
+      acScAddLink: () => { const u = this.acLink(s.acScLink); if (!u) return err('That doesn’t look like a web link. Paste the full address, e.g. https://www.dropbox.com/…'); if ((s.acScAtt || []).length >= 8) return err('Up to 8 files or links here. Send more in Messages.'); this.setState({ acScAtt: (s.acScAtt || []).concat([{ name: '🔗 ' + u }]), acScLink: '', acErr: '' }); },
+      acScAddFiles: (e) => { const f = Array.from((e.target && e.target.files) || []).map((x) => ({ name: x.name })); this.setState({ acScAtt: (s.acScAtt || []).concat(f).slice(0, 8), acErr: '' }); try { e.target.value = ''; } catch (x) {} },
+      acCanChat: !!T && !qMsg, acChat: s.acChat || '', setAcChat: (e) => this.setState({ acChat: e.target.value, acErr: '' }),
+      acChatLinkOpen: !!s.acChatLinkOpen, acChatLinkToggle: () => this.setState({ acChatLinkOpen: !s.acChatLinkOpen, acErr: '' }),
+      acChatLink: s.acChatLink || '', setAcChatLink: (e) => this.setState({ acChatLink: e.target.value, acErr: '' }),
+      acChatAddLink: () => { const u = this.acLink(s.acChatLink); if (!u) return err('That doesn’t look like a web link. Paste the full address, e.g. https://drive.google.com/…'); this.setState({ acAtts: (s.acAtts || []).concat([{ name: '🔗 ' + u }]).slice(0, 5), acChatLink: '', acChatLinkOpen: false, acErr: '' }); },
+      acChatSend: () => {
+        const a = (s.acChat || '').trim(), atts = s.acAtts || [];
+        if (!a && !atts.length) return err('Type a message, attach a file or add a link.');
+        upd(pi, ti, (t) => { t.msgs.push({ who: 'you', text: a || (atts.length > 1 ? 'Files attached' : 'File attached'), att: atts.map((x) => x.name).join(', '), meta: 'Just now' }); t.msgs.push({ who: 'wq', text: '', meta: 'WeQuote is typing…', typing: true }); return t; });
+        this.setState({ acChat: '', acAtts: [], acChatLink: '', acChatLinkOpen: false, acErr: '' });
+        this.acFlash('Message sent to WeQuote');
+        clearTimeout(this.acChatT); this.acChatT = setTimeout(() => { const ps = (this.state.acProjects || []).map((p, i) => i !== pi ? p : Object.assign({}, p, { trades: p.trades.map((t, j) => j !== ti ? t : Object.assign({}, t, { msgs: t.msgs.map((m) => m.typing ? { who: 'wq', text: 'Thanks, got it' + (atts.length ? ' (and your ' + (atts.length > 1 ? atts.length + ' attachments' : 'attachment') + ')' : '') + '. It’s on this project’s file. We’ll reply here, usually within 2 business hours. If it changes what subbies price, we’ll update the scope and ask you to OK it first.', meta: 'Just now · WeQuote team' } : m) })) })); this.setState({ acProjects: ps }); }, 2200);
+      },
       acScopeNeeds: !!T && !T.scopeOk, acScopeDone: !!T && T.scopeOk, acScopeEditing: !!s.acScopeEdit, acScopeTxt: s.acScopeTxt || '',
       setAcScopeTxt: (e) => this.setState({ acScopeTxt: e.target.value, acErr: '' }), acScopeBtn: s.acScopeEdit ? 'Send this change' : 'Something’s wrong',
-      acApproveScope: () => { upd(pi, ti, (t) => { t.scopeOk = true; t.phase = 2; t.invited = 7; t.ch = [7, 7, 0, 0]; t.closes = t.closes === 'Confirming' ? 'Per your deadline' : t.closes; t.msgs.push({ who: 'sys', text: 'You approved the scope.', meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'RFQ emailed to 7 subbies, each with a link to our online quote form. We’ll chase from here.', meta: 'Just now · email + online form' }); return t; }); this.setState({ acScopeEdit: false }); this.acFlash('Scope approved. RFQs on their way.'); },
-      acScopeChange: () => { if (!s.acScopeEdit) return this.setState({ acScopeEdit: true }); const v = (s.acScopeTxt || '').trim(); if (v.length < 8) return err('Tell us what should change, so we can fix it.'); upd(pi, ti, (t) => { t.msgs.push({ who: 'you', text: 'Scope change: ' + v, meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Got it. We’ll update the scope and send it back to you to approve, usually within 2 business hours.', meta: 'Just now' }); return t; }); this.setState({ acScopeEdit: false, acScopeTxt: '' }); this.acFlash('Change sent to WeQuote'); },
+      acApproveScope: () => { upd(pi, ti, (t) => { t.scopeOk = true; t.phase = 2; t.invited = 7; t.ch = [7, 7, 0, 0]; t.closes = t.closes === 'Confirming' ? 'Per your deadline' : t.closes; if ((s.acScAtt || []).length) t.msgs.push({ who: 'you', text: 'Added to the RFQ pack', att: s.acScAtt.map((a) => a.name).join(', '), meta: 'Just now' }); t.msgs.push({ who: 'sys', text: 'You approved the scope.', meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'RFQ emailed to 7 subbies, each with a link to our online quote form. We’ll chase from here.', meta: 'Just now · email + online form' }); return t; }); this.setState({ acScopeEdit: false, acScAtt: [], acScLink: '' }); this.acFlash('Scope approved. RFQs on their way.'); },
+      acScopeChange: () => { if (!s.acScopeEdit) return this.setState({ acScopeEdit: true }); const v = (s.acScopeTxt || '').trim(); if (v.length < 8) return err('Tell us what should change, so we can fix it.'); upd(pi, ti, (t) => { t.msgs.push({ who: 'you', text: 'Scope change: ' + v, att: (s.acScAtt || []).map((a) => a.name).join(', '), meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Got it. We’ll update the scope and send it back to you to approve, usually within 2 business hours.', meta: 'Just now' }); return t; }); this.setState({ acScopeEdit: false, acScopeTxt: '', acScAtt: [], acScLink: '' }); this.acFlash('Change sent to WeQuote'); },
       acCanUrgent: !!T && T.phase >= 2 && T.phase < 5 && !T.urgent, acIsUrgent: !!T && !!T.urgent && T.phase < 5, acUrgWhen: T && T.urgent ? T.urgent.when + ' · ' + T.urgent.why : '',
       acUrgClosed: !s.acUrgOpen, acUrgForm: !!s.acUrgOpen, acUrgOpen: () => this.setState({ acUrgOpen: true, acUrgWhy: '', acUrgTxt: '', acErr: '' }), acUrgCancel: () => this.setState({ acUrgOpen: false, acErr: '' }),
       acUrgReasons: ['Tender closes sooner', 'Client is pushing', 'Need numbers today', 'Other'].map((u) => { const on = s.acUrgWhy === u; return { label: u, bg: on ? '#1A1A1A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A1A1A', bd: on ? '#1A1A1A' : '#E6D3D2', pick: () => this.setState({ acUrgWhy: u, acErr: '' }) }; }),
