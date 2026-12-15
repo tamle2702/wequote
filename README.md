@@ -1,0 +1,19 @@
+# WeQuote
+
+Private working repository for WeQuote (managed subcontractor quote sourcing for commercial builders, Melbourne).
+Backed up from the Claude project files on 15 Dec 2026. From here on, the website is built and updated in this repo.
+
+## What's where
+
+| Folder | Contents |
+|---|---|
+| `website-demo/` | Website versions V3–V7.1. **Current: `website-demo/v7-1/V7-1.dc.html`** plus patch scripts in `v7-1/source/`. Older versions, logos and preview images kept for reference. |
+| `wequote-system/` | Operations workbook, leads lists, client portal app (PWA + Apps Script), internal dashboard, n8n RFQ workflows, RFQ quote forms. |
+| `legal/` | Website legal documents, DRAFT v0.1, not lawyer-reviewed. |
+| `briefing/` | Whole-business briefing page. |
+| `uploads/` | Files Tam uploaded to the project (images, PDF). |
+
+## Rules for this repo
+- Keep it **private**: `wequote-system/leads/` and the workbook hold contact details for real businesses and people.
+- Never commit API keys, tokens or passwords. Keys live in Apps Script properties / n8n credentials, not in code.
+- Nothing here is live unless stated; see each folder's README for status.

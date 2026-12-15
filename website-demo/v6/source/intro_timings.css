@@ -1,0 +1,8 @@
+.intro{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse 70% 60% at 50% 50%, #1B1E24 0%, #0B0C0F 75%);display:flex;align-items:center;justify-content:center;animation:introOut .6s ease 3.9s forwards;pointer-events:none}
+.ib1{animation-delay:1.3s;transform:translate(32px,-28px)}
+.ib2{animation-delay:1.45s;transform:translate(16px,-14px)}
+.ib3{animation-delay:1.6s}
+.iword{opacity:0;animation:fadeIn .35s ease 1.85s forwards}
+.itag{position:absolute;margin-top:190px;color:#fff;font:700 20px 'Plus Jakarta Sans',sans-serif;letter-spacing:.02em;opacity:0;animation:fadeIn .4s ease 2.1s forwards}
+.intro{display:none}
+.itag{animation:none;opacity:1}

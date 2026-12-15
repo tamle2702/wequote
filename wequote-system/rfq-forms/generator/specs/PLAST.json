@@ -1,0 +1,179 @@
+{
+ "title": "Plasterboard and ceilings quote form",
+ "project": [
+  [
+   "Quote reference",
+   "WQ-SAMPLE-0001-PLAST"
+  ],
+  [
+   "Project",
+   "Planet Fitness Broadmeadows - gym fitout of Tenancy 4 & 5"
+  ],
+  [
+   "Site",
+   "1185-1197 Pascoe Vale Road, Broadmeadows VIC 3047"
+  ],
+  [
+   "Trade",
+   "Plasterboard walls & ceilings"
+  ],
+  [
+   "Job type",
+   "Fitout of existing tenancy"
+  ],
+  [
+   "Building type",
+   "Gym / retail tenancy (BCA Class 6)"
+  ],
+  [
+   "Region",
+   "Melbourne - north"
+  ],
+  [
+   "Floor area",
+   "1,812 m2 total (zone areas in the pricing table)"
+  ],
+  [
+   "Wall types",
+   "T1/T2 76x0.55 studs @600 to 3.3 m; T3 150x0.75 @400 full height to 4.0 m; T4 92x0.75 @400 braced; T5 low wall with 75x4.0 SHS (structural S01-S12)"
+  ],
+  [
+   "Ceilings",
+   "Existing ceiling retained; new flush PB and MR PB ceilings/bulkheads; 600x600 white and MR grid ceilings; 590x590 black tile ceiling (A300)"
+  ],
+  [
+   "Drawings",
+   "Architectural Tender Issue 06/10/2026 + Retail Standards + Structural 02/11/2026 (link in email)"
+  ],
+  [
+   "Quotes due",
+   "TBC"
+  ]
+ ],
+ "lines": [
+  [
+   "Whole tenancy",
+   "Partition T1/T2 - 76 stud, PB both sides, to 3.3 m",
+   "T1, T2",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Partition T3 - 150 stud, full height to purlins, deflection head",
+   "T3",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Partition T4 - 92 stud, braced at 4200 AFFL",
+   "T4",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Low wall T5 - 150 stud with 75x4.0 SHS posts @1200",
+   "T5",
+   null,
+   null,
+   "lm"
+  ],
+  [
+   "Lockers & WCs",
+   "Moisture-resistant PB to wet area walls",
+   "PBM",
+   165,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Flush PB ceilings and bulkheads",
+   "PB",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Lockers & WCs",
+   "MR flush PB ceilings",
+   "PBM",
+   165,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Suspended grid ceiling 600x600 white tile (incl. MR tile in wet areas)",
+   "ACT",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Black Card spa, pilates, cryo/hydro",
+   "Suspended grid ceiling 590x590 black tile, black trims",
+   "ACT",
+   252,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Dragon ties and wall braces as per structural",
+   "DT, WB",
+   null,
+   null,
+   "item"
+  ],
+  [
+   "Whole tenancy",
+   "Ceiling access panels to services engineers' requirements",
+   "-",
+   null,
+   null,
+   "no."
+  ],
+  [
+   "Whole tenancy",
+   "Backing boards / noggings for fixtures (stretching bars, TVs, mirrors)",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Whole tenancy",
+   "Site establishment, access equipment, clean-up, rubbish",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ]
+ ],
+ "yn_questions": [
+  "Fire/acoustic sealant included?",
+  "Access equipment included?"
+ ]
+}

@@ -1,0 +1,113 @@
+{
+  "name": "WeQuote - Error alert",
+  "nodes": [
+    {
+      "id": "cbf49c34-36a8-8943-7290-5e48eb88568d",
+      "name": "When a WeQuote workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "2a8875cd-29b6-45e9-dec4-fd7f056fbcd1",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// WeQuote settings. Change values here, then save the workflow. Same block in W2, W3 and W4.\nreturn [{ json: {\n  SPREADSHEET_ID: '1bNQRCPdrK0As0_4tf0T2BOPik7BsVnr34iiuNWOjy6E',\n  SHEETS_BASE: 'https://sheets.googleapis.com/v4',\n  GMAIL_BASE: 'https://gmail.googleapis.com/gmail/v1',\n  GMAIL_WEB: 'https://mail.google.com/mail/?authuser=tam@wequote.com.au#all/',\n  SENDER_NAME: 'Tam Le',\n  SENDER_EMAIL: 'tam@wequote.com.au',\n  SENDER_PHONE: '',            // e.g. '04xx xxx xxx' - shown in the email signature when filled\n  OWN_DOMAIN: 'wequote.com.au',\n  NOTIFY_EMAIL: 'tam@wequote.com.au',\n  TEST_MODE: true,             // true = every email goes to TEST_RECIPIENT with [TEST] in the subject. Set false only after the dry run.\n  TEST_RECIPIENT: 'tam@wequote.com.au',\n  MAX_SENDS_PER_RUN: 15,       // safety cap for W2\n  MIN_WORKING_DAYS_TO_DUE: 3,  // W2 will not send an RFQ due sooner than this\n  // Victorian public holidays (business.vic.gov.au, checked 07/12/2026). W3 does not run on these. Add the AFL Grand Final Friday 2027 once set.\n  HOLIDAYS: ['2026-12-25','2026-12-28','2027-01-01','2027-01-26','2027-03-08','2027-03-26','2027-03-29','2027-06-14','2027-11-02','2027-12-27','2027-12-28'],\n  SHUTDOWN_FROM: '',           // e.g. '2026-12-21': W3 sends no reminders from this date...\n  SHUTDOWN_TO: '',             // ...to this date inclusive (Christmas shutdown)\n  CLAUDE_MODEL: 'claude-opus-5-5',\n  PROCESSED_LABEL: 'wq-processed',\n} }];\n"
+      }
+    },
+    {
+      "id": "e43a7b91-2a45-69bd-bf2f-79838a4e28d5",
+      "name": "Build alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- WeQuote shared helpers (copied into each Code node at build time) ----\nconst TZ = 'Australia/Melbourne';\nconst HDR_ROW = 4; // header row on every tab\n\nfunction todayISO(now) {\n  // yyyy-mm-dd in Melbourne time\n  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());\n  return p;\n}\nfunction nowStamp(now) {\n  return new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(now || new Date());\n}\nfunction serialToISO(v) {\n  // Sheets serial number (days since 1899-12-30) or ISO/dd/mm/yyyy string -> yyyy-mm-dd, '' if blank\n  if (v === null || v === undefined || v === '') return '';\n  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\nfunction niceDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);\n}\nfunction shortDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(d);\n}\nfunction isWorkingDay(iso, holidays) {\n  const dow = new Date(iso + 'T12:00:00Z').getUTCDay();\n  return dow !== 0 && dow !== 6 && !(holidays || []).includes(iso);\n}\nfunction addWorkingDays(iso, n, holidays) {\n  let d = new Date(iso + 'T12:00:00Z');\n  let left = n;\n  while (left > 0) {\n    d = new Date(d.getTime() + 86400000);\n    if (isWorkingDay(d.toISOString().slice(0, 10), holidays)) left--;\n  }\n  return d.toISOString().slice(0, 10);\n}\nfunction colLetter(i) { // 0-based -> A, B, ..., AA\n  let s = ''; i += 1;\n  while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }\n  return s;\n}\n// Parse a values:batchGet response into tables keyed by tab name\nfunction parseTables(resp) {\n  const out = {};\n  for (const vr of resp.valueRanges || []) {\n    const tab = vr.range.split('!')[0].replace(/^'|'$/g, '');\n    const vals = vr.values || [];\n    const headers = (vals[0] || []).map(h => String(h || '').trim());\n    const col = {}; headers.forEach((h, i) => { if (h && !(h in col)) col[h] = i; });\n    const rows = [];\n    for (let i = 1; i < vals.length; i++) {\n      const r = vals[i] || [];\n      const o = { _row: HDR_ROW + i };\n      headers.forEach((h, j) => { if (h) o[h] = r[j] === undefined ? '' : r[j]; });\n      rows.push(o);\n    }\n    out[tab] = { headers, col, rows };\n  }\n  return out;\n}\nfunction requireCols(t, tab, names) {\n  const miss = names.filter(n => !(n in t[tab].col));\n  if (miss.length) throw new Error(`Sheet tab ${tab} is missing header(s) in row ${HDR_ROW}: ${miss.join(', ')}. Add them exactly as spelt (see setup guide).`);\n}\nfunction cell(t, tab, header, row, value) {\n  return { range: `'${tab}'!${colLetter(t[tab].col[header])}${row}`, values: [[value]] };\n}\nfunction str(v) { return v === null || v === undefined ? '' : String(v).trim(); }\nfunction firstName(full) {\n  const f = str(full).split(/\\s+/)[0];\n  return f && /^[A-Za-z][A-Za-z'\\-]+$/.test(f) ? f : '';\n}\nfunction validEmail(e) { return /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[a-z]{2,}$/i.test(str(e)); }\n\n// ---- Email building ----\nfunction b64(s) { return Buffer.from(s, 'utf8').toString('base64'); }\nfunction b64url(s) { return b64(s).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, ''); }\nfunction encHeader(s) { return /^[\\x20-\\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`; }\nfunction buildRaw({ fromName, fromEmail, to, subject, body, inReplyTo, replyTo, unsubscribeTo }) {\n  const h = [\n    `From: ${encHeader(fromName)} <${fromEmail}>`,\n    `To: ${to}`,\n    `Subject: ${encHeader(subject)}`,\n    'MIME-Version: 1.0',\n    'Content-Type: text/plain; charset=UTF-8',\n    'Content-Transfer-Encoding: base64',\n  ];\n  if (replyTo) h.push(`Reply-To: ${replyTo}`);\n  if (inReplyTo) { h.push(`In-Reply-To: ${inReplyTo}`); h.push(`References: ${inReplyTo}`); }\n  if (unsubscribeTo) h.push(`List-Unsubscribe: <mailto:${unsubscribeTo}?subject=unsubscribe>`);\n  const bodyB64 = b64(body).replace(/(.{76})/g, '$1\\r\\n');\n  return b64url(h.join('\\r\\n') + '\\r\\n\\r\\n' + bodyB64);\n}\nfunction signature(cfg) {\n  return ['Thanks,', cfg.SENDER_NAME, 'WeQuote', cfg.SENDER_EMAIL + (cfg.SENDER_PHONE ? ' | ' + cfg.SENDER_PHONE : '')].join('\\n');\n}\nconst CONSENT_TEXT = {\n  'Existing relationship': \"we've worked with you before\",\n  'Opted in (written)': 'you asked to receive quote requests from WeQuote',\n  'Verbal consent (call)': \"you told us on the phone you're happy to receive quote requests\",\n};\nfunction footer(cfg, consent) {\n  const why = CONSENT_TEXT[consent] || 'you agreed to receive quote requests from WeQuote';\n  return `\\n\\n--\\nYou're getting this because ${why}. Reply \"unsubscribe\" and we won't email you again.`;\n}\nfunction isTestJob(cfg, jobNo) {\n  return cfg.TEST_MODE === true || /^WQ-SAMPLE|^TEST/i.test(str(jobNo));\n}\n// Everything needed to write to one RFQ row, from the four tabs\nfunction rfqContext(t, r) {\n  const sub = t.B_Subcontractors.rows.find(s => str(s['Sub ID']) === str(r['Sub ID'])) || null;\n  const pkg = t.C_Packages.rows.find(p => str(p['Package ID']) === str(r['Package ID'])) || null;\n  const jobNo = pkg ? str(pkg['Job no.']) : str(r['Package ID']).replace(/-[A-Z]+$/, '');\n  const job = t.C_Jobs.rows.find(j => str(j['Job no.']) === jobNo) || null;\n  return { sub, pkg, job, jobNo };\n}\nfunction subjectFor(ctx, r, dueISO) {\n  const trade = ctx.pkg ? str(ctx.pkg['Trade']) || str(ctx.pkg['Trade code']) : str(r['Trade']);\n  const proj = ctx.job ? str(ctx.job['Project name']).replace(/^SAMPLE - /, '') : '';\n  const sub = ctx.job ? str(ctx.job['Suburb']) : '';\n  return `Quote request: ${trade} - ${proj}${sub ? ', ' + sub : ''} - due ${shortDate(dueISO)} [${str(r['Package ID'])}]`;\n}\n// ---- end shared helpers ----\n\nconst cfg = $('Config').first().json;\nconst e = $('When a WeQuote workflow fails').first().json;\nconst wfName = (e.workflow && e.workflow.name) || 'a workflow';\nconst ex = e.execution || {};\nconst body = `${wfName} failed at ${nowStamp()}.\\n\\nStep: ${ex.lastNodeExecuted || '?'}\\nError: ${(ex.error && ex.error.message) || '?'}\\nExecution: ${ex.url || ''}\\n\\nNothing is lost: rows that were not updated will be picked up on the next run. If it keeps failing, open the execution link above.`;\nreturn [{ json: { raw: buildRaw({ fromName: 'WeQuote bot', fromEmail: cfg.SENDER_EMAIL, to: cfg.NOTIFY_EMAIL, subject: `[WeQuote bot] FAILED: ${wfName}`, body }) } }];\n"
+      }
+    },
+    {
+      "id": "7d7b4fdb-0df9-0fbd-5401-b29c2acca5dc",
+      "name": "Email Tam alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.GMAIL_BASE }}/users/me/messages/send",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ raw: $json.raw }) }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail (tam@wequote.com.au)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When a WeQuote workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Build alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build alert": {
+      "main": [
+        [
+          {
+            "node": "Email Tam alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Melbourne",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

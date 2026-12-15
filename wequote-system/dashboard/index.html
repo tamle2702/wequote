@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WeQuote Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* VOICE: a builder's site-office run sheet: plain, quick to scan, numbers first.
+   IDEA: the job board on the estimator's wall, one red header strip, modules A to F as tabs.
+   PICTURE: the pipeline (builders by stage, packages stepping to Delivered) drawn as bars and step trackers.
+   COLOUR and TYPE: WeQuote red #E8262C band, white ground, ink #1A1A1A, blush #FFE9E8; Plus Jakarta Sans.
+   LAYOUT: red header + tabs, finding as title, KPI row, main chart beside the action list, tables below. */
+:root{color-scheme:light dark;--red:#E8262C;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#1a1a1a,#f1f1f1);--mut:light-dark(#62605e,#a9a6a3);--line:light-dark(#e7e3df,#2c2a29);--soft:light-dark(#f7f5f3,#1b1a19);--blush:light-dark(#FFE9E8,#3b1517);--rink:light-dark(#c4161c,#ff6b70);--ok:light-dark(#1f7a45,#5fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--rink)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{background:var(--red);color:#fff}
+.bar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:14px;padding-bottom:10px}
+.brand{background:none;border:0;padding:0;cursor:pointer;display:flex;align-items:center;gap:12px;color:#fff;min-height:44px}
+.brand small{font-size:13px;opacity:.85;font-weight:600}
+.src{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-size:13px;font-weight:600;background:rgba(255,255,255,.16);border-radius:99px;padding:6px 12px;white-space:nowrap}
+.pill i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;opacity:.6}
+.pill.live i{background:#7CFFB2;opacity:1}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer;background:#fff;color:var(--red)}
+.btn.ghost{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,tr[tabindex]:focus-visible{outline:3px solid #1a1a1a;outline-offset:2px}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 14px}
+.tab{flex:none;display:inline-flex;align-items:center;color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:8px 14px;border-radius:99px;opacity:.9;min-height:44px;white-space:nowrap}.tab:hover{background:rgba(255,255,255,.14);opacity:1}
+.tab b{font-weight:800;margin-right:6px;opacity:.7}
+.tab[aria-current=page]{background:#fff;color:#1a1a1a;opacity:1}
+.tab[aria-current=page] b{color:var(--red);opacity:1}
+.msg{font-size:14px;padding:8px 0 0;color:#fff}
+.msg:empty{display:none}
+main.wrap{padding-top:30px;padding-bottom:56px}
+h1{font-size:clamp(26px,3.6vw,40px);line-height:1.08;margin:0 0 6px;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 12px;letter-spacing:-.01em}
+.lede{color:var(--mut);margin:0 0 22px;max-width:70ch}
+.tdn{display:inline-block;min-width:22px;margin-left:6px;padding:0 7px;border-radius:99px;background:#fff;color:var(--red);font-size:12.5px;font-weight:800;line-height:22px;text-align:center}
+.tab[aria-current=page] .tdn{background:var(--red);color:#fff}
+.chk{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px}
+.chk li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.chk li.dn{background:var(--soft);border-color:transparent}.chk li.dn .tx{text-decoration:line-through;color:var(--mut)}
+.chk input[type=checkbox]{appearance:none;width:26px;height:26px;border:2px solid var(--mut);border-radius:8px;margin:0;cursor:pointer;display:grid;place-items:center;background:var(--bg)}
+.chk input[type=checkbox]:checked{background:var(--red);border-color:var(--red)}
+.chk input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.chk label{cursor:pointer;font-size:15px}.chk .sub{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+.chk .x{border:0;background:none;color:var(--mut);font-size:20px;line-height:1;min-width:36px;min-height:36px;border-radius:8px;cursor:pointer}.chk .x:hover{background:var(--soft);color:var(--rink)}
+.big{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;background:var(--soft);border-radius:18px;padding:18px 20px;margin:0 0 24px}
+.big .meter{height:14px;margin:8px 0 0}.big .v{font-size:clamp(30px,4vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.big.ok{background:var(--red);color:#fff}.big.ok .meter{background:rgba(255,255,255,.3)}.big.ok .meter span{background:#fff}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
+.add input[type=text]{flex:1 1 240px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
+.add select,.add input[type=date]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+.add button{background:var(--red);color:#fff}
+.tl{display:grid;gap:8px}.tk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);min-height:56px}
+.tk:hover{border-color:var(--ink)}.tk.urg{border:2px solid var(--red)}.tk.dn{background:var(--soft);border-color:transparent}.tk.dn b{text-decoration:line-through;color:var(--mut)}
+.tk .tt b{display:block;font-weight:700}.tk .sub{font-size:13px;color:var(--mut)}.tk .go{font-size:26px;color:var(--mut)}
+.tdh{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.tdd{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:14px 16px;margin:0 0 18px;font-size:15px}
+.tdo{border:2px solid var(--red);border-radius:18px;padding:16px 18px}.tdo .q{font-weight:700;margin:0 0 10px}
+.opts{display:grid;gap:8px}.opt{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;min-height:48px}.opt.on{border:2px solid var(--red);background:var(--blush)}.opt input{width:20px;height:20px;accent-color:var(--red)}
+.fa{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font:inherit;font-size:16px;resize:vertical}.fa.sm{min-height:64px}
+.tdo .row2,.sc .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.hidf{position:absolute;width:1px;height:1px;opacity:0}
+.ok{background:var(--red)!important;color:#fff!important}.no{background:var(--soft)!important;color:var(--ink)!important}
+.ap{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.ap.urg{border:2px solid var(--red)}.ap h3{margin:0 0 4px;font-size:16px}.ap .d{white-space:pre-wrap;font-size:14px;color:var(--ink);margin:6px 0 10px}
+.ap .act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ap .act input{flex:1 1 200px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
+.ap .ok{background:var(--red);color:#fff}.ap .no{background:var(--soft);color:var(--ink)}
+p.id,label.id,.tdo .id,.tchat .id,.wcard .id,.sc .id{white-space:normal;overflow-wrap:anywhere}
+html{overflow-x:hidden}.opt input{flex:none;width:18px;height:18px}.tdo,.tchat,.wcard,.tdd,.opt{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.pipe{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}.pcol{background:var(--soft);border-radius:14px;padding:10px;min-width:0}.ph{display:flex;justify-content:space-between;gap:6px;font-size:13.5px;margin-bottom:6px}.ph span{font-weight:700;color:var(--red)}.pc{background:var(--bg);border-radius:10px;padding:6px 8px;margin-top:6px;font-size:13.5px;overflow-wrap:anywhere}.pc .id{display:block}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.mini div{background:var(--soft);border-radius:12px;padding:10px 12px;display:grid;gap:2px}.mini span{font-size:12.5px;color:var(--mut)}.mini b{font-size:22px}.mini small{font-size:13px;color:var(--mut);font-weight:600}
+.sb.win{outline:2px solid var(--red)}.sbh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.howm,.plays{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.play p{margin:6px 0;font-size:14.5px}.pf{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px;margin:0 0 18px}.gal figure{margin:0}.gal img{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--line)}.gal figcaption{font-size:13.5px;color:var(--mut);margin-top:6px}
+.micmsg{display:block;margin-top:6px;background:#FFF4D6;color:#5C3F00;border-radius:10px;padding:8px 10px;font-size:13.5px;flex-basis:100%}
+.vb{display:flex;gap:14px;align-items:center;margin-bottom:10px}.bigmic{width:64px;height:64px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 4px 14px rgba(232,38,44,.35)}.bigmic.on{background:var(--ink);animation:mp 1.2s ease-in-out infinite}@keyframes mp{50%{box-shadow:0 0 0 10px rgba(232,38,44,.18)}}.lang{display:inline-flex;gap:6px;flex-wrap:wrap}.lang .chip{min-height:34px;padding:4px 12px;font-size:13.5px}
+.mk .id{white-space:normal;overflow-wrap:anywhere}
+.note{background:#FFF4D6;color:#5C3F00;border-radius:12px;padding:12px 14px;font-size:14.5px}
+.chat{display:grid;gap:10px;margin:0 0 14px;max-height:60vh;overflow-y:auto;padding:4px}
+.tag.wc{background:#FFF4D6;color:#7A5300}.wcard{border-color:#F2C14E;background:#FFFBEF}
+.bub{max-width:min(640px,88%);padding:10px 14px;border-radius:16px;white-space:pre-wrap;font-size:15px}
+.bub.u{justify-self:end;background:var(--red);color:#fff;border-bottom-right-radius:4px}.bub.a{justify-self:start;background:var(--soft);border-bottom-left-radius:4px}
+.ask{display:flex;gap:8px;flex-wrap:wrap}.ask textarea{flex:1 1 260px;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font:inherit;font-size:16px;resize:vertical}
+.ask .btn{background:var(--red);color:#fff}.ask .btn.sec{background:var(--soft);color:var(--ink)}
+.tell{border:2px solid var(--red);border-radius:18px;padding:16px 18px;margin:0 0 26px}
+.tell h2{margin:0 0 4px}.tell p{margin:0 0 10px;font-size:14px;color:var(--mut)}
+.tell textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font:inherit;font-size:16px;resize:vertical}
+.tell .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.tell .btn{background:var(--red);color:#fff}.tell .btn.sec{background:var(--soft);color:var(--ink)}.tell .btn.rec{background:var(--ink);color:var(--bg)}
+.tell .ctx{display:inline-flex;gap:6px;align-items:center;font-size:13px;background:var(--blush);color:var(--rink);border-radius:99px;padding:4px 6px 4px 12px;margin-bottom:8px}
+.tell .ctx button{border:0;background:none;color:inherit;font-size:16px;min-width:28px;min-height:28px;cursor:pointer}
+.files{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.files span{font-size:13px;background:var(--soft);border-radius:99px;padding:4px 6px 4px 12px;display:inline-flex;align-items:center;gap:4px}.files button{border:0;background:none;font-size:16px;min-width:28px;min-height:28px;cursor:pointer;color:var(--mut)}
+#upf{position:absolute;width:1px;height:1px;opacity:0}
+#partial{font-size:14px;color:var(--mut);font-style:italic}
+.cm{border:0;background:none;color:var(--mut);font-size:13px;font-weight:600;min-height:32px;padding:0 6px;cursor:pointer;text-decoration:underline}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.ctl select,.ctl input{min-height:36px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg);font-size:14px}
+.ctl span{font-size:12.5px;color:var(--mut)}
+.p{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:99px;margin-right:6px;vertical-align:1px}
+.pH{background:var(--red);color:#fff}.pM{background:var(--blush);color:var(--rink)}.pL{background:var(--soft);color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
+.late{color:var(--rink);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:26px}
+.kpi{background:var(--soft);border-radius:14px;padding:14px 16px}
+.kpi .l{font-size:13px;color:var(--mut);font-weight:600}
+.kpi .v{font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.kpi .v small{font-size:15px;color:var(--mut);font-weight:600}
+.kpi .s{font-size:13px;color:var(--mut)}
+.meter{height:8px;border-radius:9px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter span{display:block;height:100%;background:var(--red);border-radius:9px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;margin-bottom:26px}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px}
+.rows{display:grid;gap:9px}
+.row{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.row .t{height:22px;background:var(--soft);border-radius:6px;overflow:hidden;position:relative}
+.row .t span{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:6px}
+.row .t span.b{background:var(--blush)}
+.row .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:14px;font-size:13px;color:var(--mut);margin-top:10px;flex-wrap:wrap}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+ul.todo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.todo li{display:grid;grid-template-columns:auto 1fr;gap:10px;font-size:14px;padding:10px 12px;background:var(--soft);border-radius:12px}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--mut)}
+.dot.r{background:var(--red)}.dot.g{background:var(--ok)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.tools input[type=search]{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px}
+.tools select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{opacity:.7;margin-left:4px}
+.count{font-size:13px;color:var(--mut);margin-left:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12.5px;color:var(--mut);font-weight:700;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr[tabindex]{cursor:pointer}tr[tabindex]:hover td{background:var(--soft)}
+tr.det td{background:var(--soft);padding:14px 16px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 22px;font-size:14px}
+.dl div span{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.tag.r{background:var(--blush);color:var(--rink)}.tag.g{background:light-dark(#e3f5ea,#163222);color:var(--ok)}
+.id{font-size:12.5px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:22px;color:var(--mut);font-size:15px}
+.empty b{color:var(--ink)}
+.job{border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:22px}
+.jhead{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+.jhead h2{margin:4px 0 2px;font-size:22px}
+.facts{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 18px;font-size:14px}
+.facts div span{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+.pk{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.pk .id{white-space:normal}
+.steps span{height:10px;border-radius:5px;background:var(--line)}
+.steps span.on{background:var(--red)}
+.steps+small{display:block;font-size:12.5px;color:var(--mut);margin-top:4px}
+details.sc{grid-column:1/-1;font-size:13.5px;color:var(--mut)}
+details.sc summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px}
+.cad{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0 24px}
+.cad div{background:var(--soft);border-radius:12px;padding:10px;font-size:13px;text-align:center}
+.cad b{display:block;font-size:18px}
+.cad .call{background:var(--blush)}
+.cols{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:8px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:11.5px;color:var(--mut);height:100%}
+.cols div span{width:100%;max-width:38px;background:var(--red);border-radius:6px 6px 0 0;min-height:2px}
+.scroll{overflow-x:auto}
+.foot{margin-top:34px;font-size:13px;color:var(--mut)}
+#intro{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse 70% 60% at 50% 50%,#1B1E24 0%,#0B0C0F 75%);transition:opacity .6s ease,visibility .6s}
+#intro.out{opacity:0;visibility:hidden}
+#iqs{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ib{position:absolute;width:300px;height:118px;opacity:0;animation:iqdrop .5s cubic-bezier(.2,1.4,.4,1) forwards}
+.ib1{animation-delay:1.3s;transform:translate(32px,-28px)}.ib2{animation-delay:1.45s;transform:translate(16px,-14px)}.ib3{animation-delay:1.6s}
+@keyframes iqdrop{from{opacity:0;margin-top:-60px}to{opacity:1;margin-top:0}}
+.iword{opacity:0;animation:iqfade .35s ease 1.85s forwards}
+.itag{position:absolute;margin-top:190px;color:#fff;font:700 20px "Plus Jakarta Sans",sans-serif;letter-spacing:.02em;opacity:0;animation:iqfade .4s ease 2.1s forwards}
+@keyframes iqfade{to{opacity:1}}
+#intro button{position:absolute;right:18px;bottom:18px;background:none;border:0;color:#fff;opacity:.8;font-weight:600;min-height:44px;padding:0 10px;cursor:pointer;z-index:2}
+.iq *{transform-box:view-box;transform-origin:720px 450px}
+@keyframes iqDot{0%{transform:scale(0);opacity:0}15%{transform:scale(1.4);opacity:1}25%{transform:scale(1)}82%{transform:scale(1);opacity:1}92%{transform:scale(2.6);opacity:1}100%{transform:scale(0);opacity:0}}.iqDot{animation:iqDot 1.375s cubic-bezier(.6,0,.2,1) 0.028s both}
+@keyframes iqRing{0%{transform:scale(.2);opacity:0}20%{opacity:.9}100%{transform:scale(3.2);opacity:0}}.iqRing{animation:iqRing 0.495s ease-out 0.055s both}
+@keyframes iqMain{0%{transform:scale(0,1);opacity:1}100%{transform:scale(1,1);opacity:1}}.iqMain{animation:iqMain 0.33s cubic-bezier(.6,0,.2,1) 0.165s both}
+@keyframes iqMainX{0%{transform:scale(1,1);opacity:1}100%{transform:scale(0,1);opacity:0}}.iqMainX{animation:iqMainX 0.248s cubic-bezier(.6,0,.2,1) 1.073s both}
+@property --kim{syntax:"<integer>";inherits:false;initial-value:0}
+@keyframes iqCount{0%{--kim:0}100%{--kim:45000}}.iqCount{animation:iqCount 0.33s cubic-bezier(.6,0,.2,1) 0.165s both}
+@keyframes iqDim{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}.iqDim{animation:iqDim 0.825s linear 0.165s both}
+.iqCount{counter-reset:kim var(--kim)}.iqCount::after{content:counter(kim) " mm"}
+@keyframes iqGridX{0%{transform:scale(1);opacity:1}100%{transform:scale(0);opacity:0}}.iqGridX{animation:iqGridX 0.248s cubic-bezier(.6,0,.2,1) 1.073s both}
+@keyframes iqV0{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV0{animation:iqV0 0.248s cubic-bezier(.6,0,.2,1) 0.544s both}
+@keyframes iqV1{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV1{animation:iqV1 0.248s cubic-bezier(.6,0,.2,1) 0.511s both}
+@keyframes iqV2{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV2{animation:iqV2 0.248s cubic-bezier(.6,0,.2,1) 0.479s both}
+@keyframes iqV3{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV3{animation:iqV3 0.248s cubic-bezier(.6,0,.2,1) 0.446s both}
+@keyframes iqV4{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV4{animation:iqV4 0.248s cubic-bezier(.6,0,.2,1) 0.413s both}
+@keyframes iqV5{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV5{animation:iqV5 0.248s cubic-bezier(.6,0,.2,1) 0.446s both}
+@keyframes iqV6{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV6{animation:iqV6 0.248s cubic-bezier(.6,0,.2,1) 0.479s both}
+@keyframes iqV7{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV7{animation:iqV7 0.248s cubic-bezier(.6,0,.2,1) 0.511s both}
+@keyframes iqV8{0%{transform:scale(1,0);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqV8{animation:iqV8 0.248s cubic-bezier(.6,0,.2,1) 0.544s both}
+@keyframes iqH0{0%{transform:scale(0,1);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqH0{animation:iqH0 0.248s cubic-bezier(.6,0,.2,1) 0.638s both}
+@keyframes iqH1{0%{transform:scale(0,1);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqH1{animation:iqH1 0.248s cubic-bezier(.6,0,.2,1) 0.599s both}
+@keyframes iqH2{0%{transform:scale(0,1);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqH2{animation:iqH2 0.248s cubic-bezier(.6,0,.2,1) 0.561s both}
+@keyframes iqH4{0%{transform:scale(0,1);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqH4{animation:iqH4 0.248s cubic-bezier(.6,0,.2,1) 0.561s both}
+@keyframes iqH5{0%{transform:scale(0,1);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqH5{animation:iqH5 0.248s cubic-bezier(.6,0,.2,1) 0.599s both}
+@keyframes iqH6{0%{transform:scale(0,1);opacity:0}100%{transform:scale(1,1);opacity:1}}.iqH6{animation:iqH6 0.248s cubic-bezier(.6,0,.2,1) 0.638s both}
+@keyframes iqN0{0%{opacity:0}30%{opacity:1}60%{opacity:.4}100%{opacity:1}}.iqN0{animation:iqN0 0.275s linear 0.605s both}
+@keyframes iqN1{0%{opacity:0}30%{opacity:1}60%{opacity:.4}100%{opacity:1}}.iqN1{animation:iqN1 0.275s linear 0.633s both}
+@keyframes iqN2{0%{opacity:0}30%{opacity:1}60%{opacity:.4}100%{opacity:1}}.iqN2{animation:iqN2 0.275s linear 0.66s both}
+@keyframes iqN3{0%{opacity:0}30%{opacity:1}60%{opacity:.4}100%{opacity:1}}.iqN3{animation:iqN3 0.275s linear 0.688s both}
+@keyframes iqN4{0%{opacity:0}30%{opacity:1}60%{opacity:.4}100%{opacity:1}}.iqN4{animation:iqN4 0.275s linear 0.715s both}
+@keyframes iqN5{0%{opacity:0}30%{opacity:1}60%{opacity:.4}100%{opacity:1}}.iqN5{animation:iqN5 0.275s linear 0.743s both}
+@keyframes iqN6{0%{opacity:0}30%{opacity:1}60%{opacity:.4}100%{opacity:1}}.iqN6{animation:iqN6 0.275s linear 0.77s both}
+@keyframes iqB0{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB0{animation:iqB0 0.165s ease-out 0.627s both}
+@keyframes iqB1{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB1{animation:iqB1 0.165s ease-out 0.594s both}
+@keyframes iqB2{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB2{animation:iqB2 0.165s ease-out 0.561s both}
+@keyframes iqB3{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB3{animation:iqB3 0.165s ease-out 0.528s both}
+@keyframes iqB4{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB4{animation:iqB4 0.165s ease-out 0.495s both}
+@keyframes iqB5{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB5{animation:iqB5 0.165s ease-out 0.528s both}
+@keyframes iqB6{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB6{animation:iqB6 0.165s ease-out 0.561s both}
+@keyframes iqB7{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB7{animation:iqB7 0.165s ease-out 0.594s both}
+@keyframes iqB8{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}.iqB8{animation:iqB8 0.165s ease-out 0.627s both}
+@keyframes iqCols{0%{opacity:0}100%{opacity:1}}.iqCols{animation:iqCols 0.193s ease-out 0.632s both}
+@keyframes iqU{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}.iqU{animation:iqU 0.33s cubic-bezier(.6,0,.2,1) 0.66s both}
+@keyframes iqUf{0%{opacity:0}100%{opacity:1}}.iqUf{animation:iqUf 0.22s ease-out 0.825s both}
+@keyframes iqFlash{0%{transform:scale(0);opacity:0}40%{opacity:.9}100%{transform:scale(1);opacity:0}}.iqFlash{animation:iqFlash 0.495s ease-out 1.265s both}
+@media (prefers-reduced-motion:reduce){#intro{display:none}}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}.cad{grid-template-columns:repeat(4,minmax(0,1fr))}.pk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.brand small{display:none}.tab{font-size:14px;padding:6px 11px}.src{margin-left:0;width:100%}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) 2.6em}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px;font-weight:600}.stack td:empty{display:none}.stack tr.det td{padding:12px}.stack tr.det td::before{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="intro" aria-hidden="true"><div id="iqs"><svg class="iq" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%"><circle class="iqDot" cx="720" cy="450" r="7" fill="#E8262C"/><circle class="iqRing" cx="720" cy="450" r="18" fill="none" stroke="#E8262C" stroke-width="2"/><g class="iqMainX"><g class="iqMain"><line x1="160" y1="450" x2="1280" y2="450" stroke="#E8262C" stroke-width="2.4"/><line x1="160" y1="438" x2="160" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="195" y1="444" x2="195" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="230" y1="444" x2="230" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="265" y1="444" x2="265" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="300" y1="438" x2="300" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="335" y1="444" x2="335" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="370" y1="444" x2="370" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="405" y1="444" x2="405" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="440" y1="438" x2="440" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="475" y1="444" x2="475" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="510" y1="444" x2="510" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="545" y1="444" x2="545" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="580" y1="438" x2="580" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="615" y1="444" x2="615" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="650" y1="444" x2="650" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="685" y1="444" x2="685" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="720" y1="438" x2="720" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="755" y1="444" x2="755" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="790" y1="444" x2="790" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="825" y1="444" x2="825" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="860" y1="438" x2="860" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="895" y1="444" x2="895" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="930" y1="444" x2="930" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="965" y1="444" x2="965" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1000" y1="438" x2="1000" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1035" y1="444" x2="1035" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1070" y1="444" x2="1070" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1105" y1="444" x2="1105" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1140" y1="438" x2="1140" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1175" y1="444" x2="1175" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1210" y1="444" x2="1210" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1245" y1="444" x2="1245" y2="456" stroke="#FF8A8D" stroke-width="1.2"/><line x1="1280" y1="438" x2="1280" y2="462" stroke="#FF8A8D" stroke-width="1.2"/><line x1="160" y1="428" x2="160" y2="472" stroke="#FFFFFF" stroke-width="2"/><line x1="1280" y1="428" x2="1280" y2="472" stroke="#FFFFFF" stroke-width="2"/></g></g><foreignObject class="iqDim" x="520" y="376" width="400" height="44"><div xmlns="http://www.w3.org/1999/xhtml" class="iqCount" style="font: 700 26px JetBrains Mono, monospace; color: #FFFFFF; text-align: center; letter-spacing: .04em"></div></foreignObject><g class="iqGridX"><line class="iqV0" x1="160" y1="90" x2="160" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqV1" x1="300" y1="90" x2="300" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqV2" x1="440" y1="90" x2="440" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqV3" x1="580" y1="90" x2="580" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqV4" x1="720" y1="90" x2="720" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray=""/><line class="iqV5" x1="860" y1="90" x2="860" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqV6" x1="1000" y1="90" x2="1000" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqV7" x1="1140" y1="90" x2="1140" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqV8" x1="1280" y1="90" x2="1280" y2="810" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqH0" x1="120" y1="120" x2="1320" y2="120" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqH1" x1="120" y1="230" x2="1320" y2="230" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqH2" x1="120" y1="340" x2="1320" y2="340" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqH4" x1="120" y1="560" x2="1320" y2="560" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqH5" x1="120" y1="670" x2="1320" y2="670" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><line class="iqH6" x1="120" y1="780" x2="1320" y2="780" stroke="rgba(255,255,255,.55)" stroke-width="1" stroke-dasharray="10 5 2 5"/><rect class="iqN0" x="156" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="156" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="156" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="156" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="156" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="156" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="156" y="776" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="296" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="296" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="296" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="296" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="296" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN0" x="296" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="296" y="776" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="436" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="436" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="436" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN0" x="436" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="436" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="436" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="436" y="776" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="576" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN0" x="576" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="576" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="576" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="576" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="576" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="576" y="776" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="716" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="716" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="716" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="716" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="716" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="716" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN0" x="716" y="776" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="856" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="856" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="856" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="856" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN0" x="856" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="856" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="856" y="776" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="996" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="996" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN0" x="996" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="996" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="996" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="996" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="996" y="776" width="8" height="8" fill="#E8262C"/><rect class="iqN0" x="1136" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="1136" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="1136" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="1136" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="1136" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="1136" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="1136" y="776" width="8" height="8" fill="#E8262C"/><rect class="iqN3" x="1276" y="116" width="8" height="8" fill="#E8262C"/><rect class="iqN1" x="1276" y="226" width="8" height="8" fill="#E8262C"/><rect class="iqN6" x="1276" y="336" width="8" height="8" fill="#E8262C"/><rect class="iqN4" x="1276" y="446" width="8" height="8" fill="#E8262C"/><rect class="iqN2" x="1276" y="556" width="8" height="8" fill="#E8262C"/><rect class="iqN0" x="1276" y="666" width="8" height="8" fill="#E8262C"/><rect class="iqN5" x="1276" y="776" width="8" height="8" fill="#E8262C"/><g class="iqB0" style="transform-box:fill-box;transform-origin:center"><circle cx="160" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="160" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">A</text></g><g class="iqB1" style="transform-box:fill-box;transform-origin:center"><circle cx="300" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="300" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">B</text></g><g class="iqB2" style="transform-box:fill-box;transform-origin:center"><circle cx="440" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="440" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">C</text></g><g class="iqB3" style="transform-box:fill-box;transform-origin:center"><circle cx="580" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="580" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">D</text></g><g class="iqB4" style="transform-box:fill-box;transform-origin:center"><circle cx="720" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="720" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">E</text></g><g class="iqB5" style="transform-box:fill-box;transform-origin:center"><circle cx="860" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="860" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">F</text></g><g class="iqB6" style="transform-box:fill-box;transform-origin:center"><circle cx="1000" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="1000" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">G</text></g><g class="iqB7" style="transform-box:fill-box;transform-origin:center"><circle cx="1140" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="1140" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">H</text></g><g class="iqB8" style="transform-box:fill-box;transform-origin:center"><circle cx="1280" cy="58" r="15" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.4"/><text x="1280" y="63" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF">J</text></g><g class="iqCols"><rect x="151" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="151" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="151" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="151" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="151" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="151" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="151" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="291" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="291" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="291" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="291" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="291" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="291" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="291" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="431" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="431" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="431" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="431" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="431" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="431" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="431" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="571" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="571" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="571" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="571" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="571" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="571" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="571" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="711" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="711" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="711" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="711" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="711" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="711" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="711" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="851" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="851" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="851" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="851" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="851" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="851" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="851" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="991" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="991" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="991" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="991" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="991" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="991" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="991" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1131" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1131" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1131" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1131" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1131" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1131" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1131" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1271" y="111" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1271" y="221" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1271" y="331" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1271" y="441" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1271" y="551" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1271" y="661" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/><rect x="1271" y="771" width="18" height="18" fill="#0C0D10" stroke="#FFFFFF" stroke-width="1.6"/></g><path class="iqUf" d="M300 230L1140 230L1140 670L860 670L860 450L580 450L580 670L300 670Z" fill="rgba(232,38,44,.22)"/><path class="iqU" d="M300 230L1140 230L1140 670L860 670L860 450L580 450L580 670L300 670Z" pathLength="1" stroke-dasharray="1" fill="none" stroke="#E8262C" stroke-width="5" stroke-linejoin="round"/></g><circle class="iqFlash" cx="720" cy="450" r="420" fill="none" stroke="#E8262C" stroke-width="3"/></svg><svg class="ib ib1" viewBox="0 0 300 118"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="none" stroke="#E8262C" stroke-width="4"/></svg><svg class="ib ib2" viewBox="0 0 300 118"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="rgba(232,38,44,0.45)"/></svg><svg class="ib ib3" viewBox="0 0 300 118"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="#E8262C"/><g class="iword"><text x="150" y="66" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="56" letter-spacing="-2" fill="#FFFFFF"><tspan font-weight="500">We</tspan>Quote</text></g></svg><div class="itag">WeQuote. You build.</div></div>
+  <button type="button" id="skip">Skip</button>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <button class="brand" id="brand" type="button" aria-label="Replay intro">
+        <svg width="112" height="49" viewBox="0 0 340 150" aria-hidden="true"><g transform="translate(34 4)"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="none" stroke="#fff" stroke-width="5"/></g><g transform="translate(18 18)"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="rgba(255,255,255,.45)"/></g><g transform="translate(2 32)"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="#fff"/><text x="150" y="66" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="800" font-size="56" letter-spacing="-2" fill="#E8262C"><tspan font-weight="500">We</tspan>Quote</text></g></svg>
+        <small>Operations dashboard</small>
+      </button>
+      <div class="src">
+        <span class="pill" id="pill"><i></i>Loading…</span>
+        <button class="btn" id="live" type="button">Connect live sheet</button>
+      </div>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+    <nav class="tabs" aria-label="Modules">
+      <a class="tab" href="#overview">Overview</a>
+      <a class="tab" href="#tasks">Tasks<span id="tdn"></span></a>
+      <a class="tab" href="#ask">Ask Claude</a>
+      <a class="tab" href="#builders"><b>A</b>Builders</a>
+      <a class="tab" href="#subbies"><b>B</b>Subcontractors</a>
+      <a class="tab" href="#jobs"><b>C</b>Jobs &amp; tenders</a>
+      <a class="tab" href="#rfqs"><b>D</b>RFQs &amp; chasing</a>
+      <a class="tab" href="#levelling"><b>E</b>Quote levelling</a>
+      <a class="tab" href="#money"><b>F</b>Money</a>
+      <a class="tab" href="#marketing"><b>M</b>Marketing</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="view"><p class="lede">Loading the operations workbook…</p></main>
+
+<script>
+{
+const SID='1bNQRCPdrK0As0_4tf0T2BOPik7BsVnr34iiuNWOjy6E', SV='Google Sheets', TL='get_values';
+const TABS=['A_Builders','B_Subcontractors','Contacts','C_Jobs','C_Packages','C_Docs','D_RFQ_Log','D_Calls','E_Levelling','E_Summary','F_Invoices','F_Expenses','F_TimeLog','F_Monthly','Automation','Lists'];
+const SHEET='https://docs.google.com/spreadsheets/d/'+SID+'/edit?authuser=1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const num=v=>typeof v==='number'?v:(parseFloat(String(v??'').replace(/[$,\s%A-Za-z]/g,''))||0);
+const yes=v=>/^(y|yes|true)$/i.test(String(v??'').trim());
+const blank=v=>v===''||v==null||v==='-';
+const aud=v=>'$'+Math.round(num(v)).toLocaleString('en-AU');
+const today=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())})();
+function dt(v){if(blank(v))return null;if(typeof v==='number')return new Date(Date.UTC(1899,11,30)+v*864e5);let m=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);m=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m)return new Date(+m[3]<100?2000+ +m[3]:+m[3],m[2]-1,+m[1]);const t=Date.parse(v);return isNaN(t)?null:new Date(t)}
+const fd=v=>{const d=dt(v);return d?d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):esc(v)};
+const days=v=>{const d=dt(v);return d?Math.round((d-today)/864e5):null};
+const link=u=>{u=String(u||'').trim();if(!u)return '';const h=/^https:\/\//i.test(u)?u:(/^[\w.-]+\.[a-z]{2,}(\/|$)/i.test(u)?'https://'+u:'');return h?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//,''))}</a>`:esc(u)};
+
+let D={}, SRC={kind:'snapshot',at:null}, state={q:'',stage:'',trade:'',ready:false,region:'',open:null};
+try{const s=JSON.parse(localStorage.getItem('wq-dash')||'{}');Object.assign(state,s,{open:null})}catch(e){}
+const save=()=>{try{localStorage.setItem('wq-dash',JSON.stringify({stage:state.stage,trade:state.trade,ready:state.ready,region:state.region}))}catch(e){}};
+
+function table(grid){
+  const g=(grid||[]).map(r=>(r||[]).map(c=>c??''));
+  const hi=g.findIndex(r=>r.filter(c=>c!=='').length>=4);
+  if(hi<0)return [];
+  const h=g[hi].map(x=>String(x).trim());
+  return g.slice(hi+1).filter(r=>r.some(c=>c!=='')).map(r=>{const o={};h.forEach((k,i)=>{if(k)o[k]=r[i]??''});return o});
+}
+function load(raw,kind,at){D={};for(const t of [...TABS,'G_Chats','M_Activity','M_Campaigns','M_Content','M_Leads','M_Traffic'])D[t]=table(raw[t]);SRC={kind,at};pill();render()}
+const list=(col,fb)=>{const v=(D.Lists||[]).map(r=>r[col]).filter(x=>!blank(x));return v.length?v:fb};
+
+function pill(){
+  const p=$('#pill');
+  if(SRC.kind==='live'){p.className='pill live';p.innerHTML='<i></i>Live from Google Sheets · '+esc(new Date(SRC.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}));$('#live').textContent='Refresh';$('#live').className='btn'}
+  else{p.className='pill';p.innerHTML='<i></i>Snapshot of the workbook, 7 Dec 2026';}
+}
+const msg=t=>{$('#msg').textContent=t||''};
+
+
+/* ---------- tasks (db collection 'tasks'; Claude creates most, Tam operates each one) ---------- */
+const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const TK=dk(today);
+let db=null,TS=[],tState='loading',taskOpen=null,tFilter='open';const TD={auto:{}};const wq={};
+const F={id:null,choice:'',text:'',note:'',files:[],cmt:'',run:'',rfiles:[]};
+function write(path,data,merge){if(!db)return Promise.resolve();return wq[path]=(wq[path]||Promise.resolve()).then(()=>merge?db.doc(path).update(data):db.doc(path).set(data)).catch(e=>{msg('Could not save ('+(e&&e.code||'error')+'). Try again.');throw e})}
+const saveAuto=()=>{const cut=dk(new Date(today-14*864e5)),o={};for(const[k,v]of Object.entries(TD.auto))if(v>=cut)o[k]=v;TD.auto=o;write('todo/auto',{done:o}).catch(()=>{})};
+function autoTasks(){
+  if(!D.A_Builders)return [];const t=[];
+  D.A_Builders.forEach(b=>{const d=days(b['Next action date']);if(d!=null&&d<=0)t.push({k:`b:${b['Builder ID']}:${dk(dt(b['Next action date']))}`,title:`${b['Company name']}: ${b['Next action']}`,sub:'A Builders'+(d<0?` · overdue ${-d} day${d==-1?'':'s'}`:''),by:dk(dt(b['Next action date']))})});
+  D.D_RFQ_Log.forEach(r=>{if(!blank(r['Chase action today']))t.push({k:`r:${r['RFQ ID']}:${TK}`,title:`${r['Chase action today']}: ${r.Subcontractor}`,sub:'D RFQs · '+r['Package ID'],by:TK})});
+  D.D_Calls.forEach(c=>{const d=days(c['Next action date']);if(d!=null&&d<=0&&!blank(c['Next action']))t.push({k:`c:${c['Call ID']}:${dk(dt(c['Next action date']))}`,title:`${c.Person||c.Company}: ${c['Next action']}`,sub:'D Calls'+(d<0?' · overdue':''),by:dk(dt(c['Next action date']))})});
+  D.F_Invoices.forEach(i=>{if(num(i['Days overdue'])>0)t.push({k:`i:${i['Invoice no.']}:${TK}`,title:`Chase payment: ${i['Invoice no.']} ${i['Builder name']} (${aud(i.Total)})`,sub:`F Money · ${num(i['Days overdue'])} days overdue`,by:TK,pri:'H'})});
+  D.C_Jobs.forEach(j=>{const d=days(j['Quotes due to builder']);if(d!=null&&d>=0&&d<=2&&!/delivered|cancelled/i.test(j.Stage))t.push({k:`j:${j['Job no.']}:${dk(dt(j['Quotes due to builder']))}`,title:`Quotes due to builder: ${j['Project name']}`,sub:'C Jobs',by:dk(dt(j['Quotes due to builder'])),pri:'H'})});
+  if(D.Contacts||D.M_Leads){const mm=mdata(),{due}=callList(mm);
+    due.forEach(x=>{const c=x.c;t.push({k:`m:${c['Contact ID']}:${dk(dt(c['Next action date']))}`,title:`Follow up ${c.Person||c.Company}${c.Person?' ('+c.Company+')':''}: ${x.why}`,sub:'Marketing'+(x.d<0?` · overdue ${-x.d} day${x.d==-1?'':'s'}`:''),by:dk(dt(c['Next action date'])),pri:'H'})});
+    mm.L.forEach(l=>{const id=l['Lead ID']||l.Email||l.Name,who=`${l.Name||l.Email||id}${l.Company?' ('+l.Company+')':''}`,st=lSt(l);if(/not a fit|paid trial/i.test(st))return;
+      if(isQR(l)&&st==='New'){const by=dt(l.Date)?dk(dt(l.Date)):TK;t.push({k:`lq:${id}`,title:`Reply today to quote request: ${who}`,sub:'Marketing · M_Leads'+(l['Tender close date']?' · tender closes '+fd(l['Tender close date']):'')+(days(by)<0?' · overdue':''),by,pri:'H'});return}
+      const d=days(l['Next action date']);
+      if(st==='Call booked'){const by=d!=null?dk(dt(l['Next action date'])):TK;if(d==null||d<=1)t.push({k:`lc:${id}:${by}`,title:`Booked call: ${who}${l['Next action']?' · '+l['Next action']:''}`,sub:'Marketing · M_Leads'+(d!=null&&d<0?' · overdue':''),by,pri:'H'});return}
+      if(d!=null&&d<=0&&!blank(l['Next action']))t.push({k:`ln:${id}:${dk(dt(l['Next action date']))}`,title:`${who}: ${l['Next action']}`,sub:'Marketing · M_Leads'+(d<0?' · overdue':''),by:dk(dt(l['Next action date'])),pri:'M'})})}
+  return t.map(x=>({id:'s-'+x.k.replace(/[^A-Za-z0-9-]/g,'-'),k:x.k,auto:1,type:'do',title:x.title,detail:'From the Google Sheet ('+x.sub+'). Marking it done here doesn’t change the Sheet: update the row there too, or it comes back on its next due date.',from:'Sheet',pri:x.pri||(/overdue/i.test(x.sub)?'H':'M'),by:x.by,status:TD.auto[x.k]?'done':'open'}));
+}
+const PR={H:0,M:1,L:2},PN={H:'High',M:'Medium',L:'Low'},TY={do:'To do',choice:'Pick an option',text:'Answer a question',upload:'Upload a file',approve:'Approve or decline'};
+const byTxt=b=>{if(!b)return 'No deadline';const d=days(b);return d<0?`<span class="late">Overdue by ${-d} day${d==-1?'':'s'}</span>`:d===0?'<span class="late">Due today</span>':d===1?'<span class="late">Due tomorrow</span>':`Due ${fd(b)}`};
+const srt=(a,b)=>((a.by||'9')<(b.by||'9')&&days(a.by)<=0?-1:0)||(PR[a.pri||'M']-PR[b.pri||'M'])||((a.by||'9')<(b.by||'9')?-1:(a.by||'9')>(b.by||'9')?1:0)||String(a.title).localeCompare(b.title);
+const allTasks=()=>[...TS.filter(t=>!t.hidden&&(!t.start||t.start<=TK)),...autoTasks()];
+function badge(){const n=tState==='ok'?allTasks().filter(t=>t.status!=='done'&&t.status!=='claude').length:0;const e=$('#tdn');if(e){e.className=n?'tdn':'';e.textContent=n?String(n):''}}
+function tasksView(){
+  if(tState==='off')return `<h1>Tasks</h1>${empty('Tasks can’t load in this view','Open the dashboard on claude.ai, signed in.')}`;
+  if(tState!=='ok')return `<h1>Tasks</h1><p class="lede">${tState==='slow'?'The task store isn’t answering yet.':'Loading your tasks…'}</p>`;
+  if(taskOpen)return taskDetail(allTasks().find(t=>t.id===taskOpen));
+  const all=allTasks(),open=all.filter(t=>t.status!=='done').sort(srt),done=all.filter(t=>t.status==='done').sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||'')));
+  const wc=open.filter(t=>t.status==='claude').length;const over=open.filter(t=>t.by&&days(t.by)<0).length,today_=open.filter(t=>t.by&&days(t.by)===0).length,week=open.filter(t=>t.by&&days(t.by)>0&&days(t.by)<=7).length;
+  const list=tFilter==='open'?open:done.slice(0,40);
+  return `<h1>Tasks</h1><p class="lede">Only what needs you. Click a task to open it, do what it asks (pick an option, answer, upload or approve), and Claude takes it from there.</p>
+  ${tellBox()}
+  <div class="kpis" style="margin-top:20px">${kpi('Open',open.length,wc?wc+' with Claude':'Across all modules')}${kpi('Overdue',over,over?'Do these first':'Nothing overdue')}${kpi('Due today',today_,'')}${kpi('Due in 7 days',week,'')}</div>
+  <div class="tools"><button class="chip" data-tf="open" aria-pressed="${tFilter==='open'}">Open<small>${open.length}</small></button><button class="chip" data-tf="done" aria-pressed="${tFilter==='done'}">Done<small>${done.length}</small></button></div>
+  ${list.length?`<div class="tl">${list.map(t=>`<a class="tk ${t.status==='done'?'dn':''} ${t.urgency==='urgent'&&t.status!=='done'?'urg':''}" href="#task-${esc(t.id)}"><span class="p p${t.pri||'M'}">${PN[t.pri||'M']}</span><span class="tt"><b>${esc(t.title)}</b><span class="sub">${t.status==='claude'?'<span class="tag wc">With Claude</span> ':''}${esc(TY[t.type]||'To do')} · ${t.status==='done'?'Done '+(t.doneAt?fd(t.doneAt.slice(0,10)):''):byTxt(t.by)}${t.from?' · '+esc(t.from):''}</span></span><span class="go" aria-hidden="true">›</span></a>`).join('')}</div>`:empty(tFilter==='open'?'Nothing needs you right now':'Nothing done yet','')}
+  <h2 style="margin-top:26px">Add your own task</h2>
+  <form class="add" id="addf"><input type="text" id="addt" maxlength="200" placeholder="e.g. Call 2 estimators" aria-label="New task" autocomplete="off"><select id="addp" aria-label="Priority"><option value="H">High</option><option value="M" selected>Medium</option><option value="L">Low</option></select><label class="id" style="align-self:center" for="addb">Deadline</label><input type="date" id="addb" aria-label="Deadline"><button class="btn" type="submit">Add</button></form>
+  <h2 style="margin-top:8px">Customer chats</h2>${(D.G_Chats||[]).length?`<table class="stack"><thead><tr><th>When</th><th>Customer</th><th>Summary</th><th>Needs you</th></tr></thead><tbody>${D.G_Chats.slice().reverse().slice(0,30).map(c=>`<tr><td>${fd(c.Started||c.Date)}</td><td><b>${esc(c.Name||c.Customer)}</b> ${esc(c.Company||'')}</td><td>${esc(c.Summary)}</td><td>${yes(c['Needs Tam'])?'<span class="tag r">Yes</span>':'No'}</td></tr>`).join('')}</tbody></table>`:empty('No customer chats yet','The website chat isn’t live yet. When it is, each chat’s summary lands here, and anything that needs you becomes a task above.')}`;
+}
+function micBtn(field){return `${field==='tchat'?langChips():''}<button class="btn ${listening&&micField===field?'rec':'sec'}" type="button" data-mic="${field}">${listening&&micField===field?'Stop recording':'Speak'}</button>${micMsg&&micField===field?`<span class="micmsg" role="status">${esc(micMsg)}</span>`:''}`}
+function taskDetail(t){
+  if(!t)return `<p><a href="#tasks">‹ All tasks</a></p>${empty('Task not found','It may have been removed.')}`;
+  if(F.id!==t.id)Object.assign(F,{id:t.id,choice:'',text:'',note:'',files:[],cmt:'',run:'',rfiles:[]});
+  const done=t.status==='done',r=t.response||{};
+  let op='';
+  if(done)op=`<div class="card" style="margin-bottom:18px"><h2>Done${t.doneAt?' · '+fd(t.doneAt.slice(0,10)):''}</h2>${r.decision?`<p><b>${r.decision==='approved'?'Approved':'Declined'}</b></p>`:''}${r.choice?`<p><b>Your choice:</b> ${esc(r.choice)}</p>`:''}${r.text?`<p style="white-space:pre-wrap"><b>Your answer:</b> ${esc(r.text)}</p>`:''}${(r.files||[]).length?`<p><b>Files:</b> ${r.files.map(f=>`<a href="/_blob/${esc(f.id)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(', ')}</p>`:''}${r.note?`<p style="white-space:pre-wrap"><b>Note:</b> ${esc(r.note)}</p>`:''}<button class="btn no" type="button" id="reopen">Reopen task</button></div>`;
+  else{
+    const q=t.question?`<p class="q">${esc(t.question)}</p>`:'';
+    if(t.type==='choice')op=`${q}${t.recommend?`<p class="id">Claude recommends: ${esc(t.recommend)}</p>`:''}<div class="opts" role="radiogroup">${(t.options||[]).map((o,i)=>`<label class="opt ${F.choice===o?'on':''}"><input type="radio" name="tch" value="${esc(o)}" ${F.choice===o?'checked':''}> ${esc(o)}</label>`).join('')}</div>`;
+    else if(t.type==='text')op=`${q}<textarea id="ft" class="fa" aria-label="Your answer" placeholder="Type your answer…">${esc(F.text)}</textarea><div class="row2">${micBtn('text')}</div>`;
+    else if(t.type==='upload')op=`${q}${attachUI('tup',F.files,'Choose file')}`;
+    else if(t.type==='approve')op=`${q}${t.recommend?`<p class="id">Claude recommends: ${esc(t.recommend)}</p>`:''}`;
+    if(t.type!=='upload')op+=attachUI('tup',F.files,'Attach files');
+    op+=`<label class="id" for="fn" style="display:block;margin-top:14px">Note to Claude (optional)</label><textarea id="fn" class="fa sm" aria-label="Note">${esc(F.note)}</textarea><div class="row2">${micBtn('note')}</div>
+    <div class="row2" style="margin-top:14px">${t.type==='approve'?`<button class="btn ok" type="button" data-sub="approved">Approve</button><button class="btn no" type="button" data-sub="declined">Decline</button>`:`<button class="btn ok" type="button" data-sub="done" ${uploading?'disabled':''}>${t.type==='do'?'Mark done':'Submit'}</button>`}</div>`;
+  }
+  const edit=!t.auto&&!done;
+  return `<p style="margin:0 0 10px"><a href="#tasks">‹ All tasks</a></p>
+  <div class="tdh"><span class="p p${t.pri||'M'}">${PN[t.pri||'M']} priority</span><span class="tag">${esc(TY[t.type]||'To do')}</span>${t.from?`<span class="tag">${esc(t.from)}</span>`:''}</div>
+  <h1 style="margin-top:8px">${esc(t.title)}</h1><p class="lede" style="margin-bottom:10px">${done?'Completed':byTxt(t.by)}</p>
+  ${edit?`<div class="ctl" style="margin:0 0 16px"><select data-pri="${esc(t.id)}" aria-label="Priority">${['H','M','L'].map(k=>`<option value="${k}" ${k===(t.pri||'M')?'selected':''}>${PN[k]} priority</option>`).join('')}</select><span>Deadline</span><input type="date" data-by="${esc(t.id)}" value="${esc(t.by||'')}" aria-label="Deadline"></div>`:''}
+  ${t.detail?`<div class="tdd">${esc(t.detail)}</div>`:''}
+  ${(t.images||[]).filter(i=>/^\/_blob\/[A-Za-z0-9]+$/.test(i.src||'')).length?`<div class="gal">${t.images.filter(i=>/^\/_blob\/[A-Za-z0-9]+$/.test(i.src||'')).map(i=>`<figure><a href="${esc(i.src)}" target="_blank" rel="noopener"><img src="${esc(i.src)}" alt="${esc(i.label||'')}" loading="lazy"></a><figcaption>${esc(i.label||'')}</figcaption></figure>`).join('')}</div>`:''}
+  ${runPanel(t)}
+  <div class="tdo">${op}</div>
+  ${taskChat(t)}
+  ${!t.auto?`<details class="sc" style="margin-top:22px"><summary>Comment without finishing the task</summary><textarea id="fc" class="fa sm" aria-label="Comment">${esc(F.cmt)}</textarea><div class="row2">${micBtn('cmt')}<button class="btn sec" type="button" id="sendc">Send comment to Claude</button>${t.from==='You'?'<button class="btn no" type="button" id="deltask">Delete task</button>':''}</div></details>`:''}`;
+}
+/* ---------- per-task live chat: answered in the page, history saved on the task ---------- */
+const TCH={};const tch=id=>TCH[id]||(TCH[id]={log:null,busy:false,draft:''});let tcAbort=null;
+function tcLog(t){const c=tch(t.id);if(!c.log)c.log=Array.isArray(t.chat)?t.chat.slice():[];return c.log}
+function taskChat(t){const c=tch(t.id),log=tcLog(t);
+  const intro=`Ask me anything about this task: what it means, what I'd recommend, how to do it, or what to write. I answer straight away here. To have Claude actually do something (update records, draft or send emails), press “Send chat to Claude”.`;
+  return `<div class="card tchat" style="margin-top:22px"><h2>Chat about this task</h2>
+  ${SM?`<div class="chat" id="tclog" aria-live="polite">${log.length?log.map(m=>`<div class="bub ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join(''):`<div class="bub a">${intro}</div>`}</div>
+  <div class="ask"><textarea id="tct" placeholder="Type or speak a question about this task…" aria-label="Chat message">${esc(c.draft)}</textarea>${micBtn('tchat')}<button class="btn" type="button" id="tcs" ${c.busy?'disabled':''}>${c.busy?'Thinking…':'Send'}</button></div>
+  ${log.length?`<div class="row2" style="margin-top:10px"><button class="btn sec" type="button" id="tch">Send chat to Claude</button><button class="btn sec" type="button" id="tcc">Clear chat</button></div>`:''}`
+  :`<p class="id">Chat works when the dashboard is open on claude.ai, signed in. You can still comment below.</p>`}</div>`}
+function taskCtx(t){const txt=JSON.stringify(t).toLowerCase();
+  const B=(D.A_Builders||[]).filter(b=>b['Company name']&&txt.includes(String(b['Company name']).toLowerCase())),S=(D.B_Subcontractors||[]).filter(x=>x['Company name']&&txt.includes(String(x['Company name']).toLowerCase()));
+  const {chat:_c,...task}=t;return JSON.stringify({today:TK,task,relatedBuilders:B.slice(0,10),relatedSubbies:S.slice(0,10),otherOpenTasks:allTasks().filter(x=>x.status!=='done'&&x.id!==t.id).map(x=>({title:x.title,priority:x.pri,deadline:x.by}))}).slice(0,60000)}
+async function taskSend(){const t=allTasks().find(x=>x.id===taskOpen);if(!t||!SM)return;const c=tch(t.id),log=tcLog(t),q=(c.draft||'').trim();if(!q||c.busy)return;
+  if(listening)micStop();
+  log.push({role:'user',content:q,at:new Date().toISOString()});c.draft='';c.busy=true;log.push({role:'assistant',content:'…'});render();scrollTc();
+  const sys=`You are Claude, Tam's business partner for WeQuote, chatting inside his private operations dashboard about ONE task. WeQuote is a pre-launch Melbourne service: it sources, chases and compares subcontractor quotes for commercial builders and estimators (starter trades painting, plasterboard/ceilings, floor coverings, builders clean). Tam is the founder (civil engineer, works full time elsewhere; never use his employer's information). Brand: red/white, slogan "WeQuote. You build.". Domain wequote.com.au on Google Workspace; Google Sheet is the system of record; n8n will send and chase RFQs. Prices are proposed, ex-GST, shown as "+ GST"; not GST-registered yet.
+Rules: plain, friendly Australian English, short and practical, answer the question first. Give a clear recommendation when asked. Separate facts from guesses. Never invent contacts, prices, quotes or legal facts; if unsure, say what to check and where (official sources). You cannot take actions or change anything from this chat: if Tam wants something done (update records, draft or send emails, change the task), tell him to press "Send chat to Claude", or to fill in the task above and press Submit. Anything sent outside WeQuote needs his approval.
+TASK AND CONTEXT (JSON): ${taskCtx(t)}`;
+  let msgs=log.slice(0,-1).slice(-16).map(m=>({role:m.role,content:m.content}));while(msgs.length&&msgs[0].role!=='user')msgs.shift();msgs[0].content=sys+'\n\nTAM: '+msgs[0].content;
+  tcAbort=new AbortController();const last=log[log.length-1];
+  try{const r=await SM(msgs,{cache:false,signal:tcAbort.signal,onText:({text})=>{last.content=text;const l=$('#tclog');if(l&&l.lastElementChild){l.lastElementChild.textContent=text;l.scrollTop=l.scrollHeight}}});last.content=r.text}
+  catch(e){last.content=e.code==='rate_limited'?'Too many messages at once. Try again in a minute.':e.code==='not_granted'?'Chat was not allowed for this dashboard.':e.name==='AbortError'||e.code==='aborted'?'(stopped)':'Sorry, that didn’t work ('+(e.code||'error')+').';last.err=1}
+  last.at=new Date().toISOString();c.busy=false;
+  if(!t.auto&&db)write('tasks/'+t.id,{chat:log.filter(m=>!m.err).slice(-40)},true).catch(()=>{});
+  render();scrollTc()}
+function scrollTc(){const l=$('#tclog');if(l)l.scrollTop=l.scrollHeight}
+async function taskHand(){const t=allTasks().find(x=>x.id===taskOpen);if(!t)return;const log=tcLog(t);
+  const txt=log.slice(-10).map(m=>(m.role==='user'?'Tam: ':'Dashboard chat: ')+m.content).join('\n').slice(-3400);
+  const ok=await tellClaude(`CHAT on task: ${t.title} [task ${t.id}]\nPlease action this:\n${txt}`,$('#tclog'));
+  msg(ok?'Sent to Claude. The reply will appear in the comments panel, and any changes show up here.':'Couldn’t send it here. Allow this dashboard to comment for you, or open it on claude.ai.')}
+function attachUI(id,list,label){return `<div class="row2" style="margin-top:10px">${AS?`<label class="btn sec" for="${id}" style="display:inline-flex;align-items:center;cursor:pointer">${label}</label><input type="file" id="${id}" multiple class="hidf" accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.gif,.mp4,.webm">`:'<span class="id">Attaching works when the dashboard is open on claude.ai.</span>'}<span class="id">Or paste a screenshot (Ctrl+V). PDF, image, text, CSV or MP4; save Word or Excel as PDF or CSV first.</span></div>${list.length||uploading?`<div class="files">${list.map((f,i)=>`<span>${esc(f.name)}<button type="button" data-unx="${id}:${i}" aria-label="Remove">×</button></span>`).join('')}${uploading?'<span>Uploading…</span>':''}</div>`:''}`}
+function runPanel(t){if(t.auto)return '';const ups=(t.updates||[]).slice(-8);
+  const upH=ups.length?`<div class="card" style="margin-bottom:16px"><h2>Updates</h2>${ups.map(u=>`<p style="white-space:pre-wrap;margin:0 0 10px"><span class="id">${esc(u.by||'Claude')} · ${u.at?fd(String(u.at).slice(0,10)):''}</span><br>${esc(u.text)}</p>`).join('')}</div>`:'';
+  if(t.status==='claude')return upH+`<div class="card wcard" style="margin-bottom:16px"><h2>With Claude</h2><p style="white-space:pre-wrap">${esc((t.run&&t.run.text)||'')}</p>${t.run&&(t.run.files||[]).length?`<p><b>Files:</b> ${t.run.files.map(f=>`<a href="/_blob/${esc(f.id)}" target="_blank" rel="noopener">${esc(f.name)}</a>`).join(', ')}</p>`:''}<p class="id">Sent ${t.run&&t.run.at?fd(t.run.at.slice(0,10)):''}. Waiting for Claude: it ticks the task off when it's finished, or updates it and hands it back to you.</p><div class="row2"><button class="btn sec" type="button" id="runx">Take it back</button></div></div>`;
+  if(t.status==='done')return upH;
+  return upH+`<details class="sc" style="margin-bottom:16px" ${F.run||F.rfiles.length?'open':''}><summary><b>Ask Claude to run this task</b></summary><p class="id" style="margin:8px 0">Tell Claude what to do. The task shows “With Claude” until it's done or handed back. Anything sent outside WeQuote still comes back to you to approve.</p><textarea id="fr" class="fa sm" aria-label="Instruction for Claude" placeholder="e.g. Here’s what I did, check it and update the Sheet">${esc(F.run)}</textarea>${attachUI('rup',F.rfiles,'Attach files')}<div class="row2">${micBtn('run')}<button class="btn" type="button" id="runc">Send to Claude</button></div></details>`}
+async function runTask(){const t=allTasks().find(x=>x.id===taskOpen);if(!t||t.auto)return;if(listening)micStop();if(uploading){msg('Wait for the upload to finish.');return}const txt=F.run.trim()||(F.rfiles.length?'See attached.':'');if(!txt){msg('Tell Claude what to do first.');return}const rf=F.rfiles.slice();
+  const run={text:txt.slice(0,3000),at:new Date().toISOString(),prev:t.status||'open'};if(rf.length)run.files=rf;const prev={...t};Object.assign(t,{status:'claude',run});render();
+  try{await write('tasks/'+t.id,{status:'claude',run},true)}catch(e){Object.assign(t,prev);render();return}
+  const ok=await tellClaude(`RUN TASK: ${t.title} [task ${t.id}]\n${txt}${rf.length?'\nFiles: '+rf.map(f=>`${f.name} [asset ${f.id}]`).join('; '):''}`);F.run='';F.rfiles=[];
+  msg(ok?'Sent. The task shows “With Claude” until it’s done.':'Saved as With Claude, but the message didn’t go through. Allow this dashboard to comment for you, or open it on claude.ai.');render()}
+async function tellClaude(text,el){if(!CM||canSend!=='available')return false;try{const anchor=await CM.anchorFor(el||$('#view'));await CM.sendToClaude({anchor,text:text.slice(0,3900)});return true}catch(e){if(e.code==='consent_required')msg('Allow this dashboard to comment for you so Claude gets told.');return false}}
+async function submitTask(kind){const t=allTasks().find(x=>x.id===taskOpen);if(!t)return;if(uploading){msg('Wait for the upload to finish.');return}
+  if(listening)micStop();
+  if(t.type==='choice'&&!F.choice&&kind==='done'){msg('Pick an option first.');return}
+  if(t.type==='text'&&!F.text.trim()){msg('Type or say your answer first.');return}
+  if(t.type==='upload'&&!F.files.length){msg('Choose a file first.');return}
+  const resp={at:new Date().toISOString()};if(F.choice)resp.choice=F.choice;if(F.text.trim())resp.text=F.text.trim().slice(0,8000);if(F.note.trim())resp.note=F.note.trim().slice(0,2000);if(F.files.length)resp.files=F.files.slice();if(kind!=='done')resp.decision=kind;
+  if(t.auto){TD.auto[t.k]=TK;saveAuto();msg('Marked done.');location.hash='#tasks';return}
+  const prev={...t};Object.assign(t,{status:'done',doneAt:resp.at,response:resp});render();
+  try{await write('tasks/'+t.id,{status:'done',doneAt:resp.at,response:resp},true)}catch(e){Object.assign(t,prev);render();return}
+  const head=kind==='approved'?'APPROVED':kind==='declined'?'DECLINED':'TASK DONE';
+  const body=[resp.choice&&'Choice: '+resp.choice,resp.text&&'Answer: '+resp.text,resp.files&&'Files: '+resp.files.map(f=>`${f.name} [asset ${f.id}]`).join('; '),resp.note&&'Note: '+resp.note].filter(Boolean).join('\n');
+  const sent=await tellClaude(`${head}: ${t.title} [task ${t.id}]${body?'\n'+body:''}`);
+  msg(sent?'Done. Claude has been told and will take it from here.':'Done and saved. Claude will pick it up next time it checks.');location.hash='#tasks'}
+async function initDb(){
+  db=await claude.use('db');if(!db){tState='off';render();return}
+  const t=setTimeout(()=>{if(tState==='loading'){tState='slow';render()}},10000);
+  db.collection('tasks').onSnapshot(q=>{if(!q.metadata.fromCache)clearTimeout(t);TS=q.docs.map(d=>({id:d.id,...d.data()}));TS.forEach(x=>{const c=TCH[x.id];if(c&&!c.busy&&Array.isArray(x.chat))c.log=x.chat.slice()});tState='ok';render()},()=>{clearTimeout(t);tState='off';render()});
+  db.doc('todo/auto').onSnapshot(s=>{TD.auto=s.exists?{...(s.data().done||{})}:{};render()},()=>{});
+}
+
+/* ---------- ask Claude: quick questions about the dashboard, answered in the page ---------- */
+let SM=null;const chat={log:[],busy:false,draft:''};let chatAbort=null;
+function ctxData(){const B=D.A_Builders||[],S=D.B_Subcontractors||[];const m=D.A_Builders?mstats():null;
+  return JSON.stringify({today:TK,builders:B.map(b=>({id:b['Builder ID'],name:b['Company name'],type:b['Builder type'],size:b['Size band (staff)'],region:b.Region,stage:b.Stage,consent:b['Consent status'],next:b['Next action'],nextDate:b['Next action date'],contact:b['Main contact'],role:b.Role})),
+   subbies:S.map(x=>({id:x['Sub ID'],name:x['Company name'],trade:x['Primary trade'],regions:x['Regions served'],consent:x['Consent status'],insurance:x['Insurance status'],ready:x['Ready to invite']})),
+   jobs:D.C_Jobs,packages:(D.C_Packages||[]).map(p=>({id:p['Package ID'],trade:p.Trade,status:p.Status,invites:p['Invites sent'],quotes:p['Quotes received'],fee:p['Fee ex-GST']})),rfqs:D.D_RFQ_Log,money:m&&{jobs:m.J.length,live:m.live.length,completed:m.done.length,fees:m.fees,invoiced:m.inv,cash:m.cash,expenses:m.exp},
+   tasksOpen:allTasks().filter(t=>t.status!=='done').map(t=>({title:t.title,type:t.type,priority:t.pri,deadline:t.by}))}).slice(0,150000)}
+function askView(){
+  if(!SM)return `<h1>Ask Claude</h1>${empty('Chat isn’t available in this view','Open the dashboard on claude.ai, signed in. You can still use Tell Claude on the Today tab.')}`;
+  return `<h1>Ask Claude</h1><p class="lede">Quick answers about your builders, subbies, jobs, tasks and money, straight from the dashboard data. To get something done, press “Hand to Claude”: it goes to the Claude that runs WeQuote, which can update records and draft emails for your approval.</p>
+  <div class="chat" id="chatlog" aria-live="polite">${chat.log.length?chat.log.map(m=>`<div class="bub ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join(''):'<div class="bub a">Hi Tam. Ask me things like “Which builders should I call first?”, “How many painters are ready to invite?” or “What’s left on today’s list?”</div>'}</div>
+  <div class="ask"><textarea id="askt" placeholder="Ask a question…" aria-label="Question">${esc(chat.draft)}</textarea><button class="btn" type="button" id="asks" ${chat.busy?'disabled':''}>${chat.busy?'Thinking…':'Ask'}</button>${chat.log.length?`<button class="btn sec" type="button" id="askh">Hand to Claude</button><button class="btn sec" type="button" id="askc">Clear</button>`:''}</div>`;
+}
+async function ask(){const q=(chat.draft||'').trim();if(!q||chat.busy||!SM)return;chat.log.push({role:'user',content:q});chat.draft='';chat.busy=true;chat.log.push({role:'assistant',content:'…'});render();
+  const sys=`You are WeQuote's operations assistant inside Tam's private dashboard. WeQuote is a pre-launch Melbourne service that sources and levels subcontractor quotes for commercial builders. Answer in plain Australian English, short and practical, AUD ex-GST. Use ONLY the data below; if it isn't there, say so. Never invent contacts, prices or quotes. You can't take actions: if Tam wants something done, tell him to press "Hand to Claude".\nDATA (JSON): ${ctxData()}`;
+  let msgs=chat.log.slice(0,-1).slice(-12).map(m=>({...m}));while(msgs.length&&msgs[0].role!=='user')msgs.shift();msgs[0].content=sys+'\n\nQUESTION: '+msgs[0].content;
+  chatAbort=new AbortController();
+  try{const r=await SM(msgs,{cache:false,signal:chatAbort.signal,onText:({text})=>{chat.log[chat.log.length-1].content=text;const l=$('#chatlog');if(l&&l.lastElementChild){l.lastElementChild.textContent=text;l.scrollTop=l.scrollHeight}}});chat.log[chat.log.length-1].content=r.text}
+  catch(e){chat.log[chat.log.length-1].content=e.code==='rate_limited'?'Too many questions at once. Try again in a minute.':e.code==='not_granted'?'Chat was not allowed for this dashboard.':'Sorry, that didn’t work ('+(e.code||'error')+').'}
+  chat.busy=false;render();const l=$('#chatlog');if(l)l.scrollTop=l.scrollHeight}
+async function handOff(){if(!CM||canSend!=='available'){msg('Hand-off isn’t available here. Copy the question into Tell Claude on the Today tab.');return}
+  const last=chat.log.slice(-6).map(m=>(m.role==='user'?'Tam: ':'Dashboard chat: ')+m.content).join('\n').slice(-3500);
+  try{const anchor=await CM.anchorFor($('#chatlog')||$('#view'));await CM.sendToClaude({anchor,text:'From the Ask Claude chat, please action this:\n'+last});msg('Handed to Claude. The reply will appear in the comments panel.')}catch(e){msg(e.code==='consent_required'?'Allow this dashboard to comment for you, then press Hand to Claude again.':'Could not hand it over ('+e.code+').')}}
+
+/* ---------- tell Claude: typed or spoken notes, sent as a comment to Claude ---------- */
+let CM=null,DIC=null,AS=null,canSend='off',listening=false,uploading=0,micField='tell';const note={text:'',ctx:null,key:null,files:[]};
+const EXT={txt:'text/plain',md:'text/markdown',csv:'text/csv',json:'application/json',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',webm:'video/webm'};
+async function addFiles(list,target){target=target||note.files;for(const f of list){const ext=(f.name.split('.').pop()||'').toLowerCase();const type=EXT[ext];
+  if(!type){msg(/^(mp3|m4a|wav|aac|ogg|opus)$/.test(ext)?`${f.name}: audio files can't be attached. Export the transcript or summary from Pocket AI (text or PDF) and attach that.`:/^(docx?|xlsx?|pptx?)$/.test(ext)?`${f.name}: save it as PDF first, then attach.`:`${f.name}: this file type can't be attached (use PDF, text, Markdown, CSV, JSON, an image or MP4).`);continue}
+  if(f.size>20*1048576){msg(f.name+' is over 20 MB.');continue}
+  uploading++;render();try{const r=await AS.upload(f,{type});target.push({id:r.id,name:f.name,size:r.sizeBytes});
+    if(db){const d=await db.doc('inbox/uploads').get().catch(()=>null);const it=(d&&d.exists&&d.data().items)||[];await db.doc('inbox/uploads').set({items:[...it,{id:r.id,name:f.name,type,size:r.sizeBytes,at:new Date().toISOString()}].slice(-300)}).catch(()=>{})}}
+  catch(e){msg(`${f.name} did not upload (${e&&e.code||'error'}).`)}finally{uploading--;render()}}}
+async function initTell(){SM=await claude.use('sample');CM=await claude.use('comments');DIC=await claude.use('dictation');AS=await claude.use('assets');
+  if(CM&&CM.canSendToClaude)canSend=await CM.canSendToClaude().catch(()=>'off');
+  if(DIC){DIC.onFinal(({text})=>micFinal(text));DIC.onPartial(({text})=>micPartial(text));DIC.onState(({state,reason})=>micState(state,reason));}
+  if(cur==='tasks'||cur==='ask')render()}
+/* ---------- voice: platform dictation, or the browser's recogniser when a language is picked ---------- */
+let LANG='auto';try{LANG=localStorage.getItem('wq-lang')||'auto'}catch(e){}
+const LANGS=[['auto','Auto'],['en-AU','English'],['vi-VN','Tiếng Việt']];
+const SRC_=window.SpeechRecognition||window.webkitSpeechRecognition;let wsr=null,wsrBad=false;
+const canMic=()=>!!(DIC||SRC_);
+function micFinal(text){const M={tell:['tellt',note,'text'],text:['ft',F,'text'],note:['fn',F,'note'],cmt:['fc',F,'cmt'],tchat:['tct',null,'draft'],run:['fr',F,'run']}[micField]||['tellt',note,'text'];const o=M[1]||tch(taskOpen),k=M[2];o[k]=(o[k]?o[k].replace(/\s*$/,' ')+text.replace(/^\s+/,''):text.replace(/^\s+/,''));const t=document.getElementById(M[0]);if(t)t.value=o[k];const pp=$('#partial');if(pp)pp.textContent=''}
+function micPartial(text){const pp=$('#partial');if(pp)pp.textContent=text}
+function micState(state,reason){listening=state!=='idle';if(cur==='tasks')render();else{const b=$('#mic');if(b){b.textContent=listening?'Stop recording':'Record voice note';b.className='btn '+(listening?'rec':'sec')}}if(state==='idle'&&reason&&!['stopped','viewer_stopped','end'].includes(reason))msg(reason==='not_granted'?'Microphone not allowed for this dashboard. You can still type.':'Recording stopped ('+reason+').')}
+let micMsg='';const MICF={tell:'tellt',text:'ft',note:'fn',cmt:'fc',tchat:'tct',run:'fr'};
+try{wsrBad=localStorage.getItem('wq-wsrbad')==='1'}catch(e){}
+const NOVOICE='Voice recording isn’t available in this view. Tap the text box and use your keyboard’s microphone instead (it works in Vietnamese too), or open the dashboard in Chrome or Edge, or the Claude desktop app.';
+function micNote(t){micMsg=t;render();const f=document.getElementById(MICF[micField]||'tellt');if(f&&/keyboard/.test(t))f.focus()}
+function markWsrBad(){wsrBad=true;try{localStorage.setItem('wq-wsrbad','1')}catch(e){}}
+function micStart(){micMsg='';
+  const useW=SRC_&&!wsrBad&&(LANG!=='auto'||!DIC);
+  if(useW){try{wsr=new SRC_();if(LANG!=='auto')wsr.lang=LANG;wsr.continuous=true;wsr.interimResults=true;
+      wsr.onresult=ev=>{let part='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)micFinal(r[0].transcript);else part+=r[0].transcript}micPartial(part)};
+      wsr.onerror=ev=>{if(['not-allowed','service-not-allowed','audio-capture','network'].includes(ev.error)){markWsrBad();wsr=null;listening=false;
+          if(DIC){LANG='auto';try{localStorage.setItem('wq-lang','auto')}catch(x){}micNote('This view doesn’t allow picking a language, so the mic now uses Auto. Tap the mic again.')}else micNote(NOVOICE)}
+        else if(ev.error==='no-speech')micNote('Didn’t hear anything. Tap the mic and try again.')};
+      wsr.onend=()=>{wsr=null;micState('idle','end')};wsr.start();micState('listening');return}catch(e){markWsrBad();wsr=null}}
+  if(!DIC){micNote(NOVOICE);return}
+  DIC.start().catch(er=>micNote(er.code==='not_granted'?'Microphone access was declined for this dashboard. To turn it back on, allow the microphone in your browser’s site settings for claude.ai, or use your keyboard’s microphone.':er.code==='dismissed'?'The microphone prompt was closed. Tap the mic again and choose Allow.':'Could not start recording ('+er.code+'). Try again, or use your keyboard’s microphone.'))}
+function micStop(){if(wsr){try{wsr.stop()}catch(e){}return}if(DIC)DIC.stop().catch(()=>{})}
+function langChips(){if(!SRC_||wsrBad||!DIC)return '';return `<span class="lang" role="group" aria-label="Voice language">${LANGS.map(([k,l])=>`<button type="button" class="chip" data-lang="${k}" aria-pressed="${LANG===k}">${l}</button>`).join('')}</span>`}
+function tellBox(){return `<div class="tell" id="tell"><div class="vb">${true?`<button class="bigmic ${listening&&micField==='tell'?'on':''}" type="button" id="mic" aria-label="${listening?'Stop recording':'Tap to speak'}"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`:''}<div><h2 style="margin:0">Tell Claude</h2><span class="id">${listening&&micField==='tell'?'Listening… tap again to stop':'Tap the mic and say what you need'}</span>${micMsg&&micField==='tell'?`<div class="micmsg" role="status">${esc(micMsg)}</div>`:''}<div style="margin-top:6px">${langChips()}</div></div></div><p>Type or speak what needs doing, paste a screenshot, or attach a Pocket AI transcript (text or PDF). It goes to Claude as a comment, and Claude replies there and gets it done (anything sent outside WeQuote still needs your OK).</p>
+  ${note.ctx?`<span class="ctx">About: ${esc(note.ctx)}<button type="button" id="ctxx" aria-label="Clear task">×</button></span>`:''}
+  <textarea id="tellt" maxlength="3800" placeholder="e.g. Called Figurehead, Daniel wants a trial in January. Add a follow-up for 12 Jan and mark the conversation done." aria-label="Note for Claude">${esc(note.text)}</textarea><div id="partial" aria-live="polite"></div>${note.files.length||uploading?`<div class="files">${note.files.map((f,i)=>`<span>${esc(f.name)}<button type="button" data-unf="${i}" aria-label="Remove attachment">×</button></span>`).join('')}${uploading?'<span>Uploading…</span>':''}</div>`:''}
+  <div class="row2">${AS?'<label class="btn sec" for="upf" style="display:inline-flex;align-items:center;cursor:pointer">Attach file</label><input type="file" id="upf" multiple accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.gif,.mp4,.webm">':''}<button class="btn" type="button" id="tells" ${uploading?'disabled':''}>Send to Claude</button></div></div>`}
+async function sendTell(){
+  if(listening&&DIC){await DIC.stop().catch(()=>{})}
+  const t=(note.text||'').trim();if(!t&&!note.files.length){msg('Type, record or attach something first.');return}
+  const text=(note.ctx?`About the task "${note.ctx}":\n`:'')+(t||'Please process the attached file(s).')+(note.files.length?'\n\nAttached (dashboard assets): '+note.files.map(f=>`${f.name} [asset ${f.id}]`).join('; '):'');
+  const el=(note.key&&document.querySelector(`[data-key="${CSS.escape(note.key)}"]`))?.closest('li')||$('#tell');
+  const done=m=>{note.text='';note.ctx=null;note.key=null;note.files=[];msg(m);render()};
+  try{
+    if(!CM)throw {code:'none'};const anchor=await CM.anchorFor(el);
+    if(canSend==='available'){try{await CM.sendToClaude({anchor,text});return done('Sent to Claude. The reply will appear in the comments panel.')}catch(e){if(e.code!=='claude_unavailable')throw e}}
+    await CM.create({anchor,text});done('Saved as a comment, but it did not reach Claude automatically. Ask Claude in the project chat to pick it up.');
+  }catch(e){
+    if(e&&e.code==='consent_required'){msg('Not sent: allow this dashboard to comment for you, then press Send again.');return}
+    if(db){const d=await db.doc('inbox/notes').get().catch(()=>null);const items=(d&&d.exists&&d.data().items)||[];await db.doc('inbox/notes').set({items:[...items,{at:new Date().toISOString(),text}].slice(-100)}).then(()=>done('Saved to your inbox. Ask Claude in the project chat to process it.')).catch(()=>msg('Could not send or save the note. Copy it before leaving the page.'));return}
+    msg('Could not send the note ('+(e&&e.code||'error')+'). Copy it before leaving the page.');
+  }
+}
+
+/* ---------- views ---------- */
+/* ---------- M Marketing (Contacts + M_Activity / M_Campaigns / M_Content; read-only, nothing is sent from here) ---------- */
+const MST=['Not contacted','Called no answer','Reached','Conversation booked','Conversation held','Trial offered','Trial agreed','Paid trial','Not interested','Do not contact'];
+const MCON=['None','Call yes','LinkedIn yes','Form opt-in','Unsubscribed'];
+const LST=['New','Replied','Call booked','Call held','Quote sent','Trial agreed','Paid trial','Not a fit'];
+const CMP0=[['CMP-0001','Pre-Christmas estimator calls','Closed','2026-12-07','2026-12-18','Calls',''],['CMP-0002','January restart','Closed','2027-01-11','2027-01-22','Calls',''],
+ ['CMP-0003','Painter panel','Active','2026-12-07','2027-01-08','Painters',''],['CMP-0004','Inbound funnel build','Active','2026-12-10','2026-12-18','Website',0],
+ ['CMP-0005','Channel test: Meta Reels','Planned','2027-01-11','2027-02-06','Meta',150,40,2,1],['CMP-0006','Channel test: LinkedIn','Planned','2027-01-11','2027-02-06','LinkedIn',0,80,4,2]]
+ .map(r=>({'Campaign ID':r[0],Name:r[1],Status:r[2],Start:r[3],End:r[4],Channel:r[5],'Budget $':r[6],'Target visits':r[7]||'','Target opt-ins':r[8]||'','Target quote requests':r[9]||'','Target painters':r[0]==='CMP-0003'?15:''}));
+const CNT0=[['2026-12-15','LinkedIn','CMP-0004','','Why I’m starting WeQuote (Tam’s story, in his words)'],['2026-12-15','Meta','CMP-0005','','Set up Facebook Page and ad account only (no posts)'],
+ ['2026-12-22','LinkedIn','CMP-0004','','RFQ checklist tip 1: send drawings with the revision'],['2026-12-29','LinkedIn','CMP-0004','','RFQ checklist tip 2: a clear scope with exclusions'],
+ ['2027-01-05','LinkedIn','CMP-0004','','RFQ checklist tip 3: a real deadline'],['2027-01-11','Meta','CMP-0005','V1','Ad: Tender closes Friday ($37.50 a week shared with V4)'],
+ ['2027-01-11','Meta','CMP-0005','V4','Ad: The cost of chasing (72 calls, illustration)'],['2027-01-12','LinkedIn','CMP-0006','V1','Video 1: Tender closes Friday'],
+ ['2027-01-18','Meta','CMP-0005','V2','Ad: Three quotes, three different jobs (plus best of V1/V4)'],['2027-01-19','LinkedIn','CMP-0006','V2','Video 2: Three quotes, three different jobs'],
+ ['2027-01-25','Meta','CMP-0005','','Ads: run the best two only'],['2027-01-26','LinkedIn','CMP-0006','V3','Video 3: What painters need in an RFQ'],
+ ['2027-02-01','Meta','CMP-0005','','Ads: best two; channel decision Sat 6 Feb'],['2027-02-02','LinkedIn','CMP-0006','V4','Video 4: The cost of chasing']]
+ .map((r,i)=>({'Content ID':'CNT-'+String(i+1).padStart(4,'0'),'Planned date':r[0],Channel:r[1],'Campaign ID':r[2],Video:r[3],Topic:r[4],Status:'Planned',Link:''}));
+/* plan phases (inbound-first, 10 Dec 2026). Weekly numbers are the strategy's estimates, not results */
+const MT=[{from:'2026-12-10',to:'2026-12-18',name:'Build the funnel'},{from:'2026-12-19',to:'2027-01-10',name:'Make the content'},{from:'2027-01-11',to:'2027-02-06',name:'Channel test',visits:30,optins:2,qr:1},{from:'2027-02-07',to:'2027-02-26',name:'Back the winner',visits:30,optins:2,qr:1}];
+const TEST={from:'2027-01-11',to:'2027-02-06',decide:'2027-02-06',fallback:'2027-02-07'};
+function wkStart(d){const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return x}
+function mdata(){
+  const C=(D.Contacts||[]).filter(c=>!c.Type||/builder/i.test(c.Type));
+  const hasNew=C.some(c=>'Outreach stage' in c);
+  const stage=c=>{const s=String(c['Outreach stage']||'').trim();if(s)return s;const o=String(c['Consent status']||'');return /not contacted/i.test(o)||!o?'Not contacted':'Reached'};
+  const cons=c=>{const s=String(c.Consent||'').trim();return s||'None'};
+  const act=(D.M_Activity&&D.M_Activity.length?D.M_Activity:(D.D_Calls||[]).map(r=>({Date:r.Date,'Contact ID':r['Contact ID'],Channel:'Call',Outcome:r.Outcome,Minutes:r.Minutes,Notes:r.Notes})));
+  const L=(D.M_Leads||[]).filter(l=>!blank(l['Lead ID'])||!blank(l.Email)||!blank(l.Name)),T=(D.M_Traffic||[]).filter(r=>!blank(r['Week of'])||num(r.Visits)||num(r['Spend $']));
+  return {C,hasNew,stage,cons,act,L,T,hasLeads:!!(SRC&&SRC.kind==='live'),cmp:(D.M_Campaigns&&D.M_Campaigns.length)?D.M_Campaigns:CMP0,cmpSeed:!(D.M_Campaigns&&D.M_Campaigns.length),cnt:(D.M_Content&&D.M_Content.length)?D.M_Content:CNT0,cntSeed:!(D.M_Content&&D.M_Content.length)}}
+const sIdx=s=>{const i=MST.indexOf(s);return i<0?1:i};
+const lSt=l=>{const s=String(l.Status||'').trim();const f=LST.find(x=>x.toLowerCase()===s.toLowerCase());return f||'New'};
+const lIdx=l=>LST.indexOf(lSt(l));
+const isQR=l=>/quote/i.test(l.Form||''),isOpt=l=>/pack|opt/i.test(l.Form||'')||(!isQR(l));
+const srcOf=s=>{s=String(s||'');return /meta|facebook|insta|\bfb\b|\big\b|reel/i.test(s)?'Meta':/linked/i.test(s)?'LinkedIn':/google|search|cpc/i.test(s)?'Google':/refer/i.test(s)?'Referral':/mail/i.test(s)?'Email':s.trim()?'Direct':'Direct'};
+function callList(m){const due=[],fresh=[];
+  m.C.forEach(c=>{const st=m.stage(c);if(/not interested|do not contact|paid trial/i.test(st))return;const d=days(c['Next action date']);
+    if(d!=null&&d<=0)due.push({c,d,why:c['Next action']||'Follow up'})});
+  due.sort((a,b)=>a.d-b.d);return {due,fresh}}
+/* results for a campaign or a channel inside the test window */
+function cres(m,c){const id=c['Campaign ID'],ch=String(c.Channel||''),s=dt(c.Start),e=dt(c.End);const e1=e&&new Date(e.getTime()+864e5);
+  const inWin=v=>{const d=dt(v);return d&&s&&e1&&d>=s&&d<e1};
+  const chOk=v=>ch&&/meta|linkedin|google/i.test(ch)&&srcOf(v)===srcOf(ch);
+  const tr=m.T.filter(r=>(r['Campaign ID']&&r['Campaign ID']===id)||(!r['Campaign ID']&&chOk(r.Source)&&inWin(r['Week of'])));
+  const ld=m.L.filter(l=>(l['Campaign ID']&&l['Campaign ID']===id)||(!l['Campaign ID']&&chOk(l.Source)&&inWin(l.Date)));
+  const visits=tr.reduce((a,r)=>a+num(r.Visits),0),spend=tr.reduce((a,r)=>a+num(r['Spend $']),0);
+  const opt=ld.filter(isOpt).length,qr=ld.filter(isQR).length;
+  return {visits,spend,opt,qr,res:opt+qr,cpr:(opt+qr)?spend/(opt+qr):null,leads:ld}}
+const mny=v=>v==null?'–':'$'+(Math.round(v*100)/100).toLocaleString('en-AU',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+function scoreboard(m){
+  const meta=m.cmp.find(c=>c['Campaign ID']==='CMP-0005')||CMP0[4],li=m.cmp.find(c=>c['Campaign ID']==='CMP-0006')||CMP0[5];
+  const A=cres(m,meta),B=cres(m,li),tk=dk(today);
+  const pre=tk<TEST.from,run=tk>=TEST.from&&tk<TEST.decide,done=tk>=TEST.decide;
+  let win=null;if(A.qr!==B.qr)win=A.qr>B.qr?'M':'L';else if(A.opt!==B.opt)win=A.opt>B.opt?'M':'L';else if(A.res||B.res)win=(A.cpr??1e9)<(B.cpr??1e9)?'M':'L';
+  const wn=win==='M'?'Meta Reels':win==='L'?'LinkedIn':null;
+  const dayN=Math.min(27,Math.max(1,Math.round((dt(tk)-dt(TEST.from))/864e5)+1));
+  const badge=pre?`<span class="tag">Starts Mon 11 Jan · decision Sat 6 Feb</span>`:run?`<span class="tag">Running · day ${dayN} of 27</span> ${wn?`<span class="tag g">Leading: ${wn}</span>`:'<span class="tag">No leader yet</span>'}`:
+   (wn?`<span class="tag g">Decision 6 Feb: back ${wn}</span>`:`<span class="tag r">Decision 6 Feb: no winner, neither channel brought a lead</span>`);
+  const noEnq=tk>=TEST.fallback&&!m.L.some(isQR);
+  const col=(name,c,r,w)=>{const tv=num(c['Target visits']),to=num(c['Target opt-ins']),tq=num(c['Target quote requests']),bud=num(c['Budget $']);
+    return `<div class="card sb${w?' win':''}"><div class="sbh"><b>${name}</b><span class="id">${esc(c['Campaign ID'])} · ${bud?'budget '+mny(bud):'free'}</span></div>
+    <div class="mini">${[['Visits',`${r.visits}${tv?` <small>/ ${tv}</small>`:''}`],['Tender-pack opt-ins',`${r.opt}${to?` <small>/ ${to}</small>`:''}`],['Quote requests',`${r.qr}${tq?` <small>/ ${tq}</small>`:''}`],['Spent',`${mny(r.spend)}${bud?` <small>of ${mny(bud)}</small>`:''}`],['Cost per result',r.res?mny(r.cpr):'–'],['Opt-in rate',r.visits?Math.round(r.opt/r.visits*1000)/10+'%':'–']].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    ${bud?`<div class="meter" style="margin-top:10px"><span style="width:${Math.min(100,r.spend/bud*100)}%"></span></div><div class="s id">Budget used</div>`:''}</div>`};
+  return `<h2>Channel test <span class="id" style="font-size:14px">11 Jan to Sat 6 Feb 2027</span></h2>
+  <div class="note" style="margin-bottom:12px">${badge}<br><span class="id">Winner = more quote requests; if tied, more opt-ins; if still tied, lower cost per result. Targets are the strategy’s mid estimates, not results.${noEnq?' <b>No builder enquiry by 7 Feb: the plan falls back to warm-then-cold calling.</b>':' Fallback: if no builder enquiry by 7 Feb, calling comes back.'}</span></div>
+  <div class="grid2">${col('Meta Reels (paid)',meta,A,done&&win==='M')}${col('LinkedIn (free)',li,B,done&&win==='L')}</div>`}
+const CHN=[['Calls',/call|phone/i],['Emails',/e-?mail/i],['LinkedIn',/linkedin/i],['Referrals',/referr|intro/i],['Website enquiries',/website|web form|enquir/i],['Events',/event|meetup|expo/i]];
+const chOf=a=>{const c=String(a.Channel||'Call');const f=CHN.find(([,re])=>re.test(c));return f?f[0]:'Other'};
+const PLAYS=[
+ {id:'sameday',t:'Reply to every quote request the same day',w:'Speed wins inbound: a builder with a closing tender asks two or three people at once.',h:'New quote requests appear as High tasks. Claude drafts the reply as an Approve task; nothing sends without your OK.',m:x=>`${x.newQR} quote request${x.newQR===1?'':'s'} waiting for a reply`},
+ {id:'landing',t:'Publish the landing page with prices',w:'Showing the price upfront filters tyre-kickers and makes the quote form the next step.',h:'V6 design on wequote.com.au: prices + GST, quote form, tender pack form, FAQ, privacy notice. Needs your OK to publish.',m:x=>`${x.visits} visits logged`},
+ {id:'referral',t:'Ask every warm call for a referral',w:'Warm intros convert far better than ads and cost nothing.',h:'End each call with: “Who else prices jobs like this that I should talk to?” Log it in M_Activity as Channel “Referral”.',m:x=>`${x.ref} referral${x.ref===1?'':'s'} logged`},
+ {id:'founding',t:'Founding-client offer for the first 5 builders',w:'Gives estimators a reason to say yes now.',h:'Trial: 3 packages for $450 + GST, with a deadline promise. Proposed only: needs your OK before anyone hears it.',m:x=>`${x.paid} of 5 paid trials`},
+ {id:'linkedin',t:'Connect on LinkedIn after every warm call',w:'Keeps you visible, and your videos land in their feed.',h:'Send a short personal note, never automated. Log it as Channel “LinkedIn”.',m:x=>`${x.li} LinkedIn touches logged`},
+ {id:'painters',t:'Use the painter panel as a lead source',w:'Painters know which builders are pricing right now and who’s short-staffed.',h:'When recruiting painters, ask which builders they quote for and whether they’d introduce you.',m:x=>`${x.painters} painters on the panel`},
+ {id:'casestudy',t:'Turn the first trial into a case study',w:'One real result (quotes in, hours saved) sells better than any ad.',h:'Ask the estimator’s permission, then use it in a post and in the email series.',m:x=>`${x.paid} paid trial${x.paid===1?'':'s'} so far`},
+ {id:'lost',t:'Record a reason for every “Not a fit”',w:'Shows whether it’s price, trust or timing, and that decides the next fix.',h:'Add the reason in Next action or Notes. Claude summarises them in the Friday review.',m:x=>`${x.lost} not a fit`},
+ {id:'gbp',t:'Set up a free Google Business Profile',w:'Shows WeQuote with a phone and website when people search the name.',h:'Service-area business (no public address), Melbourne. Free, about 20 minutes.',m:()=>'Free'},
+ {id:'friday',t:'Friday 15-minute marketing review',w:'Keeps the numbers honest and decides what to post and spend next week.',h:'Claude raises it as a task each Friday with this week’s numbers vs plan.',m:()=>'Weekly'}];
+function mktMore(m,A,ws,we,inWk,paid,painters){
+  const em=A.filter(a=>chOf(a)==='Emails'),isRep=a=>/repl/i.test(a.Outcome||''),isUns=a=>/unsub/i.test(a.Outcome||''),isBn=a=>/bounce/i.test(a.Outcome||'');
+  const sent=em.filter(a=>!isRep(a)&&!isUns(a)&&!isBn(a)),sentWk=sent.filter(inWk).length,reps=em.filter(isRep).length,uns=em.filter(isUns).length,bn=em.filter(isBn).length;
+  const cnt=m.cnt,posted=cnt.filter(c=>/posted/i.test(c.Status||'')),postedWk=posted.filter(c=>{const d=dt(c['Posted date']||c['Planned date']);return d&&d>=ws&&d<we}).length;
+  const plannedWk=cnt.filter(c=>{const d=dt(c['Planned date']);return d&&d>=ws&&d<we}).length;
+  const pipe=['Planned','Drafted','Approved','Posted'].map(k=>({k,n:cnt.filter(c=>String(c.Status||'Planned').replace(/^idea$/i,'Planned').toLowerCase()===k.toLowerCase()).length}));
+  const eng=cnt.reduce((s,c)=>s+num(c.Reactions)+num(c.Comments),0),imp=cnt.reduce((s,c)=>s+num(c.Impressions),0);
+  const li=A.filter(a=>chOf(a)==='LinkedIn'),liWk=li.filter(inWk).length,ref=A.filter(a=>chOf(a)==='Referrals').length;
+  const optY=m.L.filter(l=>isOpt(l)&&/^y/i.test(l.Consent||'')).length;
+  const lost=m.L.filter(l=>lSt(l)==='Not a fit').length,newQR=m.L.filter(l=>isQR(l)&&lSt(l)==='New').length;
+  const wks=[];for(let i=5;i>=0;i--){const s=new Date(ws);s.setDate(ws.getDate()-7*i);const e=new Date(s);e.setDate(s.getDate()+7);const inD=v=>{const d=dt(v);return d&&d>=s&&d<e};const inW=a=>inD(a.Date);
+    wks.push({k:s.toLocaleDateString('en-AU',{day:'numeric',month:'short'}),v:m.T.filter(r=>inD(r['Week of'])).reduce((a,r)=>a+num(r.Visits),0),o:m.L.filter(l=>inD(l.Date)&&isOpt(l)).length,q:m.L.filter(l=>inD(l.Date)&&isQR(l)).length,calls:A.filter(a=>inW(a)&&chOf(a)==='Calls').length,li:li.filter(inW).length})}
+  const chT=CHN.map(([k])=>({k,n:A.filter(a=>chOf(a)===k).length,w:A.filter(a=>inWk(a)&&chOf(a)===k).length}));
+  const x={ref,paid,li:li.length,painters,lost,newQR,visits:m.T.reduce((a,r)=>a+num(r.Visits),0)};
+  const have=new Set(TS.map(t=>t.id));
+  return `<div class="grid2"><div class="card"><h2>Email</h2>
+   <div class="mini">${[['Opt-ins with consent',optY],['Sent this week',sentWk],['Sent all time',sent.length],['Replies',reps+(sent.length?` <small>${Math.round(reps/sent.length*100)}%</small>`:'')],['Unsubscribes',uns],['Bounced',bn]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+   <p class="id" style="margin:10px 0 0">Tender-pack opt-ins get the 5-email series (day 0, 2, 5, 10, 20) from MailerLite, only if they ticked the consent box. One-off emails go from hello@ with your name, ABN and an unsubscribe line, drafted by Claude as Approve tasks. No bought lists, no cold email.</p></div>
+   <div class="card"><h2>Social media</h2>
+   <div class="mini">${[['Posted this week',`${postedWk}${plannedWk?' / '+plannedWk:''}`],['Planned this week',plannedWk],['Posted all time',posted.length],['Reactions + comments',eng],['Impressions',imp||'–'],['LinkedIn touches this week',liWk]].map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+   <p style="margin:12px 0 6px"><b>Content pipeline</b></p>${bars(pipe)}
+   <p class="id" style="margin-top:8px">LinkedIn: you post from your own profile (weekly, then Videos 1 to 4 from 11 Jan). Meta: Reels ads from Ads Manager, $37.50 a week during the test. Mark each one Posted in M_Content and add visits and opt-ins from the utm tags. No automated posting or messaging.</p></div></div>
+  <h2>Channels <span class="id" style="font-size:14px">activity log · this week · all time</span></h2>
+  <div class="kpis">${chT.map(c=>kpi(c.k,c.w,`${c.n} all time`)).join('')}</div>
+  <div class="card" style="margin-bottom:26px"><h2>Activity by week</h2><table class="stack"><thead><tr><th>Week of</th><th>Visits</th><th>Opt-ins</th><th>Quote requests</th><th>Calls</th><th>LinkedIn</th></tr></thead><tbody>${wks.map(w=>`<tr><td>${w.k}</td><td>${w.v}</td><td>${w.o}</td><td>${w.q}</td><td>${w.calls}</td><td>${w.li}</td></tr>`).join('')}</tbody></table></div>
+  <h2>How marketing runs</h2><div class="howm">${[['Inbound','Builders find the site through LinkedIn, Reels or search, then ask for a price or download the free Painting Tender Pack. Each form lands in M_Leads (LEAD-0001 up).'],['Reply','A new quote request becomes a High task the same day. Claude drafts the reply as an Approve task and you send it.'],['Calls','Only with people who asked: 5 to 10 warm calls a week, booked through your calendar link. No cold calling unless there’s no builder enquiry by 7 Feb.'],['Review','Every Friday Claude raises a task with visits, opt-ins, quote requests and spend vs plan, and what to post next week.']].map(([h,b])=>`<div class="card"><b>${h}</b><p style="margin:6px 0 0;font-size:14.5px">${b}</p></div>`).join('')}</div>
+  <h2 style="margin-top:26px">Ways to lift sales</h2><p class="lede" style="margin-top:-4px">Low-cost plays that fit the plan. Tap “Make it a task” for any you want to do. Anything that goes public or makes an offer waits for your OK.</p>
+  <div class="plays">${PLAYS.map(p=>`<div class="card play"><b>${esc(p.t)}</b><p>${esc(p.w)}</p><p class="id">${esc(p.h)}</p><div class="pf"><span class="tag">${esc(p.m(x))}</span>${have.has('p-'+p.id)?'<a href="#task-p-'+p.id+'">On your tasks ›</a>':(db&&tState==='ok'?`<button class="btn sec" type="button" data-play="${p.id}">Make it a task</button>`:'')}</div></div>`).join('')}</div>`;
+}
+function marketing(){
+  const m=mdata(),ws=wkStart(today),we=new Date(ws);we.setDate(ws.getDate()+7);
+  const A=m.act,inD=v=>{const d=dt(v);return d&&d>=ws&&d<we},inWk=a=>inD(a.Date);
+  const isCall=a=>/call|phone/i.test(a.Channel||'Call'),heldRe=/held|spoke|talk|conversation|meeting|reached/i;
+  const L=m.L,T=m.T,live=L.filter(l=>lSt(l)!=='Not a fit');
+  const atLeast=s=>live.filter(l=>lIdx(l)>=LST.indexOf(s)).length;
+  const wkT=T.filter(r=>inD(r['Week of'])),wkVis=wkT.reduce((a,r)=>a+num(r.Visits),0),allVis=T.reduce((a,r)=>a+num(r.Visits),0),spend=T.reduce((a,r)=>a+num(r['Spend $']),0);
+  const wkL=L.filter(l=>inD(l.Date)),wkOpt=wkL.filter(isOpt).length,wkQR=wkL.filter(isQR).length,allOpt=L.filter(isOpt).length,allQR=L.filter(isQR).length;
+  const wkHeld=A.filter(a=>inWk(a)&&isCall(a)&&heldRe.test(a.Outcome||'')).length;
+  const booked=atLeast('Call booked'),held=atLeast('Call held'),trials=atLeast('Trial agreed'),paid=atLeast('Paid trial');
+  const uns=A.filter(a=>/unsub/i.test(a.Outcome||'')).length+m.C.filter(c=>/unsub/i.test(m.cons(c))).length;
+  const painters=(D.B_Subcontractors||[]).filter(s=>/paint/i.test(s['Primary trade']||'')&&yes(s['Ready to invite'])).length;
+  const tk=dk(today),ph=MT.find(t=>tk>=t.from&&tk<=t.to)||MT.find(t=>tk<t.from)||MT[MT.length-1];
+  const bySrc={};T.forEach(r=>{const s=srcOf(r.Source);bySrc[s]=bySrc[s]||{k:s,n:0,b:0};bySrc[s].n+=num(r.Visits)});wkT.forEach(r=>{const s=srcOf(r.Source);bySrc[s].b+=num(r.Visits)});
+  const srcs=Object.values(bySrc).sort((a,b)=>b.n-a.n);
+  const funnel=[['Visits',allVis],['Opt-ins or quote requests',live.length],['Call booked',booked],['Call held',held],['Trial agreed',trials],['Paid trial',paid]];
+  const due=L.filter(l=>!/not a fit|paid trial/i.test(lSt(l))&&((isQR(l)&&lSt(l)==='New')||(()=>{const d=days(l['Next action date']);return d!=null&&d<=0})())).map(l=>({l,d:days(l['Next action date'])??days(l.Date)}));
+  const {due:cdue}=callList(m);
+  const byStage=LST.map(s=>({s,list:L.filter(l=>lSt(l)===s)}));
+  const lcY=L.filter(l=>/^y/i.test(l.Consent||'')).length,lcN=L.length-lcY;
+  const consC=[{k:'Leads: ticked consent',n:lcY},{k:'Leads: no consent',n:lcN},...MCON.filter(k=>k!=='None').map(k=>({k:'Contacts: '+k,n:m.C.filter(c=>m.cons(c)===k).length}))];
+  const cById={};m.C.forEach(c=>cById[c['Contact ID']]=c);
+  const badEmail=A.filter(a=>/email/i.test(a.Channel||'')&&(()=>{const c=cById[a['Contact ID']];return !c||/^(none|unsubscribed)$/i.test(m.cons(c))})()&&!L.some(l=>l['Lead ID']&&l['Lead ID']===a['Contact ID']&&/^y/i.test(l.Consent||'')));
+  const hrs=m.C.map(c=>num(c['Chasing hours reported'])).filter(x=>x>0),avgH=hrs.length?(hrs.reduce((a,b)=>a+b,0)/hrs.length):null;
+  const pr={};m.C.forEach(c=>{const p=String(c['Price reaction']||'').trim();if(p)pr[p]=(pr[p]||0)+1});
+  const notes=A.filter(a=>!blank(a.Notes)).slice(-6).reverse();
+  const nmL=l=>`<b>${esc(l.Name||l.Email||l['Lead ID'])}</b>${l.Company?` <span class="id">${esc(l.Company)}</span>`:''}`;
+  const pct=(a,b)=>b?Math.round(a/b*1000)/10+'%':'–';
+  const tgt=(v,t)=>t?(v/t*100):null;
+  const recent=L.slice().sort((a,b)=>String(dk(dt(b.Date)||today)).localeCompare(dk(dt(a.Date)||today))).slice(0,8);
+  return `<div class="mk"><h1>Marketing</h1><p class="lede">Inbound first: builders find WeQuote, ask for a price or the free tender pack, and you only call people who asked. Read-only: nothing is sent or posted from here. <a href="https://claude.ai/artifact/VqvdeHx81RdC1ANPevbYd9" target="_blank" rel="noopener">Strategy</a></p>
+  ${!m.hasLeads?`<div class="note" style="margin-bottom:20px"><b>Leads not connected yet.</b> The Sheet now has tabs M_Leads and M_Traffic. Press Connect live sheet to read them. Until then, campaigns and content show the plan from the strategy.</div>`:''}
+  <h2>This week <span class="id" style="font-size:14px">${fd(dk(ws))} to ${fd(dk(new Date(we.getTime()-864e5)))} · phase: ${esc(ph.name)} (${fd(ph.from)} to ${fd(ph.to)})</span></h2>
+  <div class="kpis">${kpi('Site visits',wkVis,`${ph.visits?'Plan ~'+ph.visits+' a week · ':''}${allVis} all time`,tgt(wkVis,ph.visits))}${kpi('Tender-pack opt-ins',wkOpt,`${ph.optins?'Plan ~'+ph.optins+' a week · ':''}${allOpt} all time`,tgt(wkOpt,ph.optins))}${kpi('Opt-in rate',pct(wkOpt,wkVis),`All time ${pct(allOpt,allVis)}`)}${kpi('Quote requests',wkQR,`${ph.qr?'Plan ~'+ph.qr+' a week · ':''}${allQR} all time`,tgt(wkQR,ph.qr))}${kpi('Calls booked',booked,'All leads to date')}${kpi('Warm calls held',wkHeld,'Target 5 to 10 a week',wkHeld/5*100)}${kpi('Trials agreed',trials,'All leads to date')}${kpi('Paid trials',paid,'Goal 3 by 26 Feb (5 is optimistic)',paid/3*100)}${kpi('Cost per opt-in',allOpt?mny(spend/allOpt):'–',`Spend ${mny(spend)} to date`)}${kpi('Cost per quote request',allQR?mny(spend/allQR):'–','Max $300 spend to end Feb')}${kpi('Unsubscribes',uns,'Email series and contacts')}${kpi('Painters on panel',painters,'Goal 15 by 8 Jan',painters/15*100)}</div>
+  <div class="grid2"><div class="card"><h2>Funnel <span class="id" style="font-size:14px">to date</span></h2>${bars(funnel.map(([k,n])=>({k,n})),Math.max(1,...funnel.map(f=>f[1])))}<p class="id" style="margin-top:8px">${funnel.slice(1).map(([k,n],i)=>{const p=funnel[i][1];return `${k}: ${p?Math.round(n/p*100)+'%':'–'}`}).join(' · ')} of the stage before. Not a fit leads are left out.</p></div>
+   <div class="card"><h2>Visits by source <span class="id" style="font-size:14px">pale bar = all time, solid = this week</span></h2>${srcs.length?bars(srcs):empty('No visits logged yet','Add a row a week per source in M_Traffic (visits from site analytics, spend from Ads Manager).')}</div></div>
+  ${scoreboard(m)}
+  <div class="grid2" style="margin-top:26px"><div class="card"><h2>Reply and follow up <span class="id" style="font-size:14px">${due.length} lead${due.length===1?'':'s'} · ${cdue.length} contact${cdue.length===1?'':'s'}</span></h2>
+   ${due.length||cdue.length?`<ul class="todo">${due.slice(0,8).map(x=>`<li><span class="dot ${isQR(x.l)&&lSt(x.l)==='New'||x.d<0?'r':''}"></span><span>${nmL(x.l)}<br><span class="id">${isQR(x.l)&&lSt(x.l)==='New'?'New quote request: reply today':esc(x.l['Next action']||lSt(x.l))}${x.l['Tender close date']?' · tender closes '+fd(x.l['Tender close date']):''}${x.l.Phone?' · '+esc(x.l.Phone):''}</span></span></li>`).join('')}${cdue.slice(0,4).map(x=>`<li><span class="dot ${x.d<0?'r':''}"></span><span><b>${esc(x.c.Person||x.c.Company)}</b> <span class="id">${esc(x.c.Person?x.c.Company:'')}</span><br><span class="id">${esc(x.why)}${x.d<0?' · overdue '+(-x.d)+'d':''}</span></span></li>`).join('')}</ul>`:empty('Nothing to follow up today','New quote requests and booked calls appear here and on Tasks.')}
+   <p class="id" style="margin-top:8px">These also show on the <a href="#tasks">Tasks</a> tab. After a call, record a voice note in Tell Claude: Claude drafts the Sheet update for you.</p></div>
+   <div class="card"><h2>Latest leads</h2>${recent.length?`<ul class="todo">${recent.map(l=>`<li><span class="dot ${isQR(l)?'r':''}"></span><span>${nmL(l)} <span class="tag ${/paid|trial/i.test(lSt(l))?'g':lSt(l)==='New'?'r':''}">${esc(lSt(l))}</span><br><span class="id">${esc(l['Lead ID']||'')} · ${fd(l.Date)} · ${esc(l.Form||'')} · ${esc(srcOf(l.Source))}${l['Campaign ID']?' · '+esc(l['Campaign ID']):''}${/^y/i.test(l.Consent||'')?' · consent':' · no consent'}</span></span></li>`).join('')}</ul>`:empty('No leads yet','Quote requests and tender-pack opt-ins land in M_Leads once the site forms are live.')}</div></div>
+  <h2>Lead pipeline</h2><div class="pipe">${byStage.map(g=>`<div class="pcol"><div class="ph"><b>${esc(g.s)}</b><span>${g.list.length}</span></div>${g.list.slice(0,6).map(l=>`<div class="pc">${esc(l.Name||l.Email||l['Lead ID'])}<span class="id">${esc(l.Company||'')}</span></div>`).join('')}${g.list.length>6?`<div class="id">+${g.list.length-6} more</div>`:''}</div>`).join('')}</div>
+  <div class="grid2" style="margin-top:26px"><div class="card"><h2>Consent</h2>${bars(consC)}${badEmail.length?`<p style="margin-top:10px"><span class="tag r">Check</span> ${badEmail.length} email${badEmail.length===1?'':'s'} logged to people with no consent: ${badEmail.slice(0,5).map(a=>esc(a['Contact ID'])).join(', ')}</p>`:'<p class="id" style="margin-top:10px">No marketing emails logged to anyone without consent. The email series only goes to leads who ticked the box.</p>'}</div>
+   <div class="card"><h2>Insights</h2><p><b>Chasing hours per package (reported):</b> ${avgH!=null?avgH.toFixed(1)+' h avg from '+hrs.length+' estimator'+(hrs.length===1?'':'s'):'none yet. Ask it on every warm call: this number sets the price.'}</p>
+    <p><b>Price reactions:</b> ${Object.keys(pr).length?Object.entries(pr).map(([k,n])=>`${esc(k)} (${n})`).join(', '):'none yet. Don’t discount before 10 reactions.'}</p>
+    ${notes.length?`<p><b>Latest notes and objections</b></p><ul class="todo">${notes.map(a=>`<li><span class="dot"></span><span>${esc(a.Notes)}<br><span class="id">${fd(a.Date)} · ${esc(a.Channel||'')} · ${esc(a.Outcome||'')}</span></span></li>`).join('')}</ul>`:'<p class="id">Call notes and objections show here once calls are logged.</p>'}</div></div>
+  ${mktMore(m,A,ws,we,inWk,paid,painters)}
+  <h2>Campaigns${m.cmpSeed?' <span class="id" style="font-size:14px">plan from the strategy</span>':''}</h2>
+  <table class="stack"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th>Budget</th><th>Target</th><th>Actual</th></tr></thead><tbody>${m.cmp.map(c=>{const pnt=/painter/i.test(c.Name||''),inb=num(c['Target visits'])||/meta|linkedin|google|website/i.test(c.Channel||''),r=cres(m,c),st=String(c.Status||'').trim()||'Active';
+    const target=pnt?esc(c['Target painters']||15)+' painters':inb?(num(c['Target visits'])?`${num(c['Target visits'])} visits, ${num(c['Target opt-ins'])} opt-ins, ${num(c['Target quote requests'])} quote request${num(c['Target quote requests'])===1?'':'s'}`:'Funnel live'):(num(c['Target calls'])?`${num(c['Target calls'])} calls, ${num(c['Target conversations'])} conversations`:'–');
+    const actual=pnt?painters+' painters':inb?`${r.visits} visits, ${r.opt} opt-ins, ${r.qr} quote requests`:(/closed/i.test(st)?'Closed':'–');
+    return `<tr><td><b>${esc(c.Name)}</b> <span class="id">${esc(c['Campaign ID'])}</span></td><td><span class="tag ${/closed/i.test(st)?'':/active/i.test(st)?'g':'r'}">${esc(st)}</span></td><td>${fd(c.Start)} to ${fd(c.End)}</td><td>${blank(c['Budget $'])?'–':num(c['Budget $'])?mny(num(c['Budget $'])):'Free'}${num(c['Budget $'])&&r.spend?` <span class="id">spent ${mny(r.spend)}</span>`:''}</td><td>${target}</td><td>${actual}</td></tr>`}).join('')}</tbody></table>
+  <h2 style="margin-top:26px">Content calendar${m.cntSeed?' <span class="id" style="font-size:14px">plan from the strategy</span>':''}</h2>
+  <table class="stack"><thead><tr><th>Date</th><th>Channel</th><th>Topic</th><th>Status</th><th>Visits</th><th>Opt-ins</th></tr></thead><tbody>${m.cnt.slice().sort((a,b)=>String(dk(dt(a['Planned date'])||today)).localeCompare(dk(dt(b['Planned date'])||today))).map(c=>`<tr><td>${fd(c['Planned date'])}</td><td>${esc(c.Channel)}</td><td>${c.Video?`<span class="tag">${esc(c.Video)}</span> `:''}${esc(c.Topic)}${c.Link?' · '+link(c.Link):''}</td><td><span class="tag ${/posted|live|running/i.test(c.Status)?'g':/approved/i.test(c.Status)?'':'r'}">${esc(c.Status||'Planned')}</span></td><td>${blank(c.Visits)?'–':num(c.Visits)}</td><td>${blank(c['Opt-ins'])?'–':num(c['Opt-ins'])}</td></tr>`).join('')}</tbody></table>
+  <p class="id" style="margin-top:10px">Claude drafts each post and ad script as an Approve task; you post LinkedIn yourself and run Meta from Ads Manager. Videos: V1 Tender closes Friday, V2 Three quotes three different jobs, V3 What painters need in an RFQ, V4 The cost of chasing.</p></div>`;
+}
+function kpi(l,v,s,m){return `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${m!=null?`<div class="meter"><span style="width:${Math.min(100,m)}%"></span></div>`:''}${s?`<div class="s">${s}</div>`:''}</div>`}
+function bars(items,max){max=max||Math.max(1,...items.map(i=>i.n));return `<div class="rows">${items.map(i=>`<div class="row"><span>${esc(i.k)}</span><span class="t">${i.b!=null?`<span class="b" style="width:${i.n/max*100}%"></span><span style="width:${i.b/max*100}%"></span>`:`<span style="width:${i.n/max*100}%"></span>`}</span><span class="n">${i.n}</span></div>`).join('')}</div>`}
+function empty(t,s){return `<div class="empty"><b>${t}</b><br>${s}</div>`}
+
+function mstats(){const I=D.F_Invoices,X=D.F_Expenses,T=D.F_TimeLog,J=D.C_Jobs,P=D.C_Packages;
+  const inv=I.reduce((a,i)=>a+num(i['Amount ex-GST']),0),cash=I.reduce((a,i)=>a+num(i['Amount paid']),0),exp=X.reduce((a,x)=>a+num(x['Amount ex-GST']),0),mins=T.reduce((a,t)=>a+num(t.Minutes),0);
+  const over=I.filter(i=>num(i['Days overdue'])>0),live=J.filter(j=>!/sample|cancelled|delivered/i.test(j['Job no.']+' '+j.Stage)),done=J.filter(j=>/delivered/i.test(j.Stage)&&!/sample/i.test(j['Job no.'])),dlv=P.filter(p=>/delivered/i.test(p.Status)).length,fees=P.reduce((a,p)=>a+num(p['Fee ex-GST']),0);
+  return {I,X,inv,cash,exp,mins,over,J,P,live,done,dlv,fees,owed:inv-cash}}
+function mkpis(m){return `${kpi('Total jobs',m.J.length,`Incl. ${m.J.length-m.live.length-m.done.length} sample/cancelled · ${m.P.length} packages`)}${kpi('Live jobs',m.live.length,'In progress, not yet delivered')}${kpi('Completed jobs',m.done.length,`${m.dlv} package${m.dlv==1?'':'s'} delivered`)}${kpi('Package fees',aud(m.fees),'All packages on C_Packages')}${kpi('Invoiced',aud(m.inv),`${m.I.length} invoice${m.I.length==1?'':'s'}`)}${kpi('Cash received',aud(m.cash),m.over.length?`${m.over.length} overdue · ${aud(m.owed)} owed`:(m.owed>0?aud(m.owed)+' still owed':'Nothing owed'))}${kpi('Expenses',aud(m.exp),`${m.X.length} logged`)}${kpi('Profit to date',aud(m.inv-m.exp),'Invoiced less expenses')}`}
+function overview(){
+  const B=D.A_Builders,S=D.B_Subcontractors,J=D.C_Jobs,P=D.C_Packages,R=D.D_RFQ_Log;
+  const stages=list('Builder stage',['Prospect','Contacted','Conversation booked','Conversation done','Trial offered','Trial paid','Active client','Paused','Not a fit']);
+  const conv=B.filter(b=>yes(b['Estimator conversation done'])).length;
+  const trials=B.filter(b=>/trial paid|active client/i.test(b.Stage)).length;
+  const contacted=B.filter(b=>b.Stage&&!/^prospect$/i.test(b.Stage)).length;
+  const ready=S.filter(s=>yes(s['Ready to invite'])).length;
+  const consent=S.filter(s=>!/^not contacted$/i.test(s['Consent status']||'')).length;
+  const openJobs=J.filter(j=>!/delivered|cancelled/i.test(j.Stage)).length;
+  const awaiting=R.filter(r=>!blank(r['Date sent'])&&blank(r['Response date'])).length;
+  const chase=R.filter(r=>!blank(r['Chase action today'])).length;
+  const trades=list('Trade code',[]);const tc=trades.map(t=>({k:t,n:S.filter(s=>s['Primary trade']===t).length,b:S.filter(s=>s['Primary trade']===t&&yes(s['Ready to invite'])).length})).filter(x=>x.n);
+  const thisM=v=>{const d=dt(v);return d&&d.getFullYear()===today.getFullYear()&&d.getMonth()===today.getMonth()};
+  const jm=J.filter(j=>thisM(blank(j['Docs received date'])?j['Tender close date']:j['Docs received date'])),pm=P.filter(p=>jm.some(j=>j['Job no.']===p['Job no.'])),dueM=J.filter(j=>thisM(j['Quotes due to builder'])).length;
+  const mon=today.toLocaleDateString('en-AU',{month:'long'});
+  const todo=[];
+  B.filter(b=>!blank(b['Next action date'])&&days(b['Next action date'])<=0).forEach(b=>todo.push({c:'r',t:`<b>${esc(b['Company name'])}</b>: ${esc(b['Next action'])} <span class="id">${fd(b['Next action date'])}</span>`}));
+  R.filter(r=>!blank(r['Chase action today'])).forEach(r=>todo.push({c:'r',t:`<b>${esc(r.Subcontractor)}</b> (${esc(r['Package ID'])}): ${esc(r['Chase action today'])}`}));
+  if(conv<20)todo.push({c:'',t:`<b>Estimator conversations:</b> ${conv} of 20 done. ${B.length-contacted} builders still at Prospect; call priority 1 contacts first (Contacts tab).`});
+  if(!ready)todo.push({c:'',t:`<b>No subcontractor is ready to invite yet.</b> Each needs consent recorded and current insurance before an RFQ can go out (Spam Act).`});
+  J.filter(j=>!blank(j['Quotes due to builder'])).forEach(j=>{const d=days(j['Quotes due to builder']);if(d!=null&&d>=0&&d<=7)todo.push({c:'r',t:`<b>${esc(j['Project name'])}</b>: quotes due to builder in ${d} day${d==1?'':'s'}`})});
+  const title=contacted?`${contacted} of ${B.length} builders contacted, ${conv} estimator conversation${conv==1?'':'s'} done`:`${B.length} builders and ${S.length} subcontractors on file. Nobody has been contacted yet.`;
+  return `<h1>${title}</h1><p class="lede">Pre-launch, Melbourne, commercial painting first. The gate to the next phase is 20 estimator conversations and 5 paid trials.</p>
+  <div class="kpis">${kpi('Estimator conversations',`${conv}<small> / 20</small>`,'Target before paid trials',conv/20*100)}${kpi('Paid trials and clients',`${trials}<small> / 5</small>`,'Gate: 3 of 5 pay and want more',trials/5*100)}${kpi('Subbies ready to invite',`${ready}<small> / ${S.length}</small>`,`${consent} with consent recorded`,ready/Math.max(1,S.length)*100)}${kpi(`Projects in ${mon}`,jm.length,`${pm.length} package${pm.length==1?'':'s'} · ${dueM} with quotes due this month`)}${kpi('Open jobs',openJobs,`${P.length} trade package${P.length==1?'':'s'}`)}${kpi('RFQs awaiting reply',awaiting,`${R.length} RFQs logged`)}${kpi('Chase actions today',chase,'From the D_RFQ_Log cadence')}</div>
+  <h2>Money <span style="font-weight:500;color:var(--mut);font-size:15px">ex-GST · <a href="#money">details</a></span></h2><div class="kpis">${mkpis(mstats())}</div>
+  <div class="grid2"><div class="card"><h2>Builders by stage</h2>${bars(stages.map(s=>({k:s,n:B.filter(b=>b.Stage===s).length})),B.length)}</div>
+  <div class="card"><h2>What needs you <span style="font-weight:500;font-size:15px"><a href="#tasks">open tasks</a></span></h2><ul class="todo">${todo.slice(0,8).map(t=>`<li><span class="dot ${t.c}"></span><span>${t.t}</span></li>`).join('')||'<li><span class="dot g"></span><span>Nothing due today.</span></li>'}</ul></div></div>
+  <div class="grid2"><div class="card"><h2>Subcontractors by trade</h2>${tc.length?bars(tc):empty('No subcontractors yet','Add them on B_Subcontractors.')}<div class="key"><span><i style="background:var(--blush)"></i>On file</span><span><i style="background:var(--red)"></i>Ready to invite</span></div></div>
+  <div class="card"><h2>Automation</h2><ul class="todo">${(D.Automation||[]).filter(a=>a.Workflow).map(a=>`<li><span class="dot ${/live|running|active/i.test(a.Status)?'g':''}"></span><span><b>${esc(a['#'])} ${esc(a.Workflow)}</b> · ${esc(a.Status||'Not set')}<br><span class="id">${esc(a['Saves per package (est.)'])} saved per package (estimate)</span></span></li>`).join('')}</ul></div></div>`;
+}
+
+function builders(){
+  const B=D.A_Builders,C=D.Contacts;const stages=[...new Set(B.map(b=>b.Stage).filter(Boolean))];const regions=[...new Set(B.map(b=>b.Region).filter(Boolean))].sort();
+  const q=state.q.toLowerCase();
+  const rows=B.filter(b=>(!state.stage||b.Stage===state.stage)&&(!state.region||b.Region===state.region)&&(!q||Object.values(b).join(' ').toLowerCase().includes(q)));
+  return `<h1>A. Builders</h1><p class="lede">${B.length} builder companies. ${B.filter(b=>/^not contacted$/i.test(b['Consent status'])).length} have no consent recorded, so first contact is a phone call, not an email.</p>
+  <div class="tools"><input type="search" id="q" placeholder="Search company, contact, region…" value="${esc(state.q)}" aria-label="Search builders">
+  <select id="region" aria-label="Region"><option value="">All regions</option>${regions.map(r=>`<option ${r===state.region?'selected':''}>${esc(r)}</option>`).join('')}</select></div>
+  <div class="tools"><button class="chip" data-stage="" aria-pressed="${!state.stage}">All<small>${B.length}</small></button>${stages.map(s=>`<button class="chip" data-stage="${esc(s)}" aria-pressed="${state.stage===s}">${esc(s)}<small>${B.filter(b=>b.Stage===s).length}</small></button>`).join('')}<span class="count">${rows.length} shown</span></div>
+  ${rows.length?`<table class="stack"><thead><tr><th>ID</th><th>Company</th><th>Type</th><th>Size</th><th>Region</th><th>Stage</th><th>Next action</th></tr></thead><tbody>${rows.map(b=>{const id=b['Builder ID'],o=state.open===id,cs=C.filter(c=>c['Org ID']===id).sort((a,b)=>num(a.Priority)-num(b.Priority));return `<tr tabindex="0" data-open="${esc(id)}" aria-expanded="${o}"><td class="id">${esc(id)}</td><td><b>${esc(b['Company name'])}</b></td><td>${esc(b['Builder type'])}</td><td>${esc(b['Size band (staff)'])}</td><td>${esc(b.Region)}</td><td><span class="tag ${/trial paid|active/i.test(b.Stage)?'g':/prospect/i.test(b.Stage)?'':'r'}">${esc(b.Stage)}</span></td><td>${esc(b['Next action'])}${blank(b['Next action date'])?'':` <span class="id">${fd(b['Next action date'])}</span>`}</td></tr>${o?`<tr class="det"><td colspan="7"><div class="dl"><div><span>Main contact</span>${esc(b['Main contact'])} ${b.Role?'· '+esc(b.Role):''}</div><div><span>Email (published)</span>${esc(b.Email)}</div><div><span>Phone</span>${esc(b.Phone)}</div><div><span>Website</span>${link(b.Website)}</div><div><span>ABN · BPC</span>${esc(b.ABN)} · ${esc(b['BPC registration no.'])}</div><div><span>Consent</span>${esc(b['Consent status'])} ${esc(b['Consent date / evidence'])}</div><div><span>Source</span>${esc(b.Source)}</div><div><span>Willingness to pay</span>${esc(b['Willingness-to-pay notes'])||'Not asked yet'}</div></div>${cs.length?`<h2 style="margin-top:16px;font-size:16px">People to call (${cs.length})</h2><div class="dl">${cs.map(c=>`<div><span>Priority ${esc(c.Priority)} · ${esc(c.Position)}</span>${esc(c.Person)} · ${esc(c['Phone (as published)'])}<br><span>${esc(c['Next action'])}</span></div>`).join('')}</div>`:''}${b.Notes?`<p style="margin:12px 0 0;font-size:14px">${esc(b.Notes)}</p>`:''}</td></tr>`:''}`}).join('')}</tbody></table>`:empty('No builders match','Clear the search or pick another stage.')}`;
+}
+
+function subbies(){
+  const S=D.B_Subcontractors;const trades=[...new Set(S.map(s=>s['Primary trade']).filter(Boolean))];const q=state.q.toLowerCase();
+  const rows=S.filter(s=>(!state.trade||s['Primary trade']===state.trade)&&(!state.ready||yes(s['Ready to invite']))&&(!q||Object.values(s).join(' ').toLowerCase().includes(q)));
+  const ins=S.filter(s=>/expired|missing/i.test(s['Insurance status'])).length;
+  return `<h1>B. Subcontractors</h1><p class="lede">${S.length} subcontractors across ${trades.length} trades. ${ins} have expired or missing insurance on file; an RFQ only goes to a sub marked ready to invite (consent + insurance + not do-not-contact).</p>
+  <div class="tools"><input type="search" id="q" placeholder="Search company, region, email…" value="${esc(state.q)}" aria-label="Search subcontractors"><button class="chip" id="ready" aria-pressed="${state.ready}">Ready to invite only</button></div>
+  <div class="tools"><button class="chip" data-trade="" aria-pressed="${!state.trade}">All<small>${S.length}</small></button>${trades.map(t=>`<button class="chip" data-trade="${esc(t)}" aria-pressed="${state.trade===t}">${esc(t)}<small>${S.filter(s=>s['Primary trade']===t).length}</small></button>`).join('')}<span class="count">${rows.length} shown</span></div>
+  ${rows.length?`<table class="stack"><thead><tr><th>ID</th><th>Company</th><th>Trade</th><th>Regions</th><th>Consent</th><th>Insurance</th><th class="num">Quote rate</th><th>Ready</th></tr></thead><tbody>${rows.map(s=>{const id=s['Sub ID'],o=state.open===id;return `<tr tabindex="0" data-open="${esc(id)}" aria-expanded="${o}"><td class="id">${esc(id)}</td><td><b>${esc(s['Company name'])}</b></td><td>${esc(s['Primary trade'])}${s['Second trade']?' · '+esc(s['Second trade']):''}</td><td>${esc(s['Regions served'])}</td><td>${esc(s['Consent status'])}</td><td><span class="tag ${/ok|current|valid/i.test(s['Insurance status'])?'g':'r'}">${esc(s['Insurance status']||'Unknown')}</span></td><td class="num">${blank(s['Quote rate'])?'–':esc(s['Quote rate'])}</td><td>${yes(s['Ready to invite'])?'<span class="tag g">Yes</span>':'<span class="tag">No</span>'}</td></tr>${o?`<tr class="det"><td colspan="8"><div class="dl"><div><span>Contact</span>${esc(s['Contact name'])||'Not known'}</div><div><span>Email (published)</span>${esc(s.Email)}</div><div><span>Phone</span>${esc(s.Phone)}</div><div><span>ABN</span>${esc(s.ABN)||'–'}</div><div><span>Licence</span>${esc(s['Licence / registration no.'])||'–'}</div><div><span>Public liability</span>${blank(s['Public liability expiry'])?'No certificate':fd(s['Public liability expiry'])} ${s['PL cover ($m)']?'· $'+esc(s['PL cover ($m)'])+'m':''}</div><div><span>WorkSafe · SWMS</span>${esc(s['WorkCover / WorkSafe Vic'])||'–'} · ${esc(s['SWMS on file'])||'–'}</div><div><span>Invites · quotes · avg days</span>${num(s['Invites sent (auto)'])} · ${num(s['Quotes returned (auto)'])} · ${blank(s['Avg working days to quote (auto)'])?'–':esc(s['Avg working days to quote (auto)'])}</div><div><span>Source</span>${esc(s.Source)}</div><div><span>Do not contact · related party</span>${esc(s['Do not contact'])} · ${esc(s["Related party (Tam's business)"])}</div></div>${s.Notes?`<p style="margin:12px 0 0;font-size:14px">${esc(s.Notes)}</p>`:''}</td></tr>`:''}`}).join('')}</tbody></table>`:empty('No subcontractors match','Clear the search or switch off "Ready to invite only".')}`;
+}
+
+function jobs(){
+  const J=D.C_Jobs,P=D.C_Packages,Dc=D.C_Docs;const steps=['Not started','RFQs sent','Chasing','Levelling','Delivered'];
+  if(!J.length)return `<h1>C. Jobs and tenders</h1>${empty('No jobs yet','A job starts when a builder sends tender documents. Add it on C_Jobs.')}`;
+  return `<h1>C. Jobs and tenders</h1><p class="lede">${J.length} job${J.length==1?'':'s'} · ${P.length} trade packages · ${Dc.length} documents registered.</p>`+J.map(j=>{const id=j['Job no.'],pk=P.filter(p=>p['Job no.']===id),dc=Dc.filter(d=>d['Job no.']===id),due=days(j['Quotes due to builder']),sample=/sample/i.test(id);
+  return `<section class="job"><div class="jhead"><div><span class="id">${esc(id)}</span><h2>${esc(j['Project name'])}</h2><div style="color:var(--mut);font-size:14px">${esc(j['Site address']||j.Suburb)}</div></div><div>${sample?'<span class="tag r">Sample, not a live job</span> ':''}<span class="tag">${esc(j.Stage)}</span></div></div>
+  <div class="facts"><div><span>Builder</span>${esc(j['Builder name'])||'None yet'}</div><div><span>Client / tenant</span>${esc(j['Client / tenant'])||'–'}</div><div><span>Type</span>${esc(j['Job type'])||'–'}</div><div><span>Floor area</span>${blank(j['Floor area (m²)'])?'–':num(j['Floor area (m²)']).toLocaleString('en-AU')+' m²'}</div><div><span>Quotes due to builder</span>${blank(j['Quotes due to builder'])?'Not set':fd(j['Quotes due to builder'])+(due!=null?` (${due<0?Math.abs(due)+' days ago':due+' days'})`:'')}</div><div><span>Value ex-GST</span>${aud(j['Value ex-GST'])}</div><div><span>Current docs</span>${num(j['Current docs'])} · latest ${fd(j['Latest doc date'])}</div></div>
+  ${pk.map(p=>{const i=Math.max(0,steps.findIndex(s=>s.toLowerCase()===String(p.Status).toLowerCase()));return `<div class="pk"><div><b>${esc(p.Trade)}</b><div class="id">${esc(p['Package ID'])} · ${num(p['Invites sent'])} invited · ${num(p['Quotes received'])} quotes</div></div><div><div class="steps">${steps.map((s,k)=>`<span class="${k<=i&&String(p.Status)!==''&&!(i===0&&/not started/i.test(p.Status))?'on':''}" title="${s}"></span>`).join('')}</div><small>${esc(p.Status)}${blank(p['RFQ due date'])?'':' · RFQs due '+fd(p['RFQ due date'])}</small></div><details class="sc"><summary>Scope and exclusions</summary><p><b>Docs:</b> ${esc(p['Scope sheets / spec refs'])}</p><p><b>Supply / install:</b> ${esc(p['Supply / install responsibility'])}</p><p><b>Clarifications:</b> ${esc(p['Clarifications / exclusions'])}</p></details></div>`}).join('')}
+  ${dc.length?`<h2 style="margin-top:18px;font-size:16px">Document register</h2><div class="scroll"><table class="stack"><thead><tr><th>Doc</th><th>Discipline</th><th>Title</th><th>Rev</th><th>Rev date</th><th>Trades</th></tr></thead><tbody>${dc.map(d=>`<tr><td class="id">${esc(d['Doc / drawing no.'])}</td><td>${esc(d.Discipline)}</td><td>${esc(d.Title)}${yes(d.Superseded)?' <span class="tag">Superseded</span>':''}</td><td>${esc(d.Revision)}</td><td>${fd(d['Revision date'])}</td><td>${esc(d['Relevant trades'])}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`}).join('');
+}
+
+function rfqs(){
+  const R=D.D_RFQ_Log,C=D.D_Calls;const sent=R.filter(r=>!blank(r['Date sent'])),got=R.filter(r=>!blank(r['Response date'])),chase=R.filter(r=>!blank(r['Chase action today']));
+  const cad=[['0','Sent',''],['2','Email',''],['4','Email',''],['5','Call','call'],['6','Call','call'],['7','Email',''],['9','Final email','']];
+  return `<h1>D. RFQs and chasing</h1><p class="lede">Every RFQ needs your approval before it is sent. Chasing follows working days from the send date.</p>
+  <div class="kpis">${kpi('RFQs sent',sent.length)}${kpi('Quotes back',got.length,sent.length?Math.round(got.length/sent.length*100)+'% response':'')}${kpi('Awaiting reply',sent.length-got.length)}${kpi('Chase actions today',chase.length)}${kpi('Calls logged',C.length,`${C.filter(c=>yes(c['Consent to email? (Y/N)'])).length} gave consent to email`)}</div>
+  <h2>Chasing cadence (working day)</h2><div class="cad">${cad.map(c=>`<div class="${c[2]}"><b>Day ${c[0]}</b>${c[1]}</div>`).join('')}</div>
+  <h2>RFQ log</h2>${R.length?`<table class="stack"><thead><tr><th>RFQ</th><th>Package</th><th>Subcontractor</th><th>Sent</th><th>Due</th><th>Status</th><th>Today</th><th class="num">Quote ex-GST</th></tr></thead><tbody>${R.map(r=>`<tr><td class="id">${esc(r['RFQ ID'])}</td><td class="id">${esc(r['Package ID'])}</td><td><b>${esc(r.Subcontractor)}</b></td><td>${fd(r['Date sent'])}</td><td>${fd(r['Quote due'])}</td><td><span class="tag">${esc(r.Status)}</span></td><td>${esc(r['Chase action today'])}</td><td class="num">${blank(r['Quote ex-GST'])?'–':aud(r['Quote ex-GST'])}</td></tr>`).join('')}</tbody></table>`:empty('No RFQs logged yet','RFQs appear here once subcontractors are invited on D_RFQ_Log. The n8n send and chase workflows are built as files but not running live yet.')}
+  <h2 style="margin-top:26px">Call log</h2>${C.length?`<table class="stack"><thead><tr><th>Date</th><th>Person</th><th>Company</th><th>Outcome</th><th>Consent</th><th>Next action</th></tr></thead><tbody>${C.slice().reverse().map(c=>`<tr><td>${fd(c.Date)}</td><td>${esc(c.Person)}</td><td>${esc(c.Company)}</td><td>${esc(c.Outcome)}</td><td>${esc(c['Consent to email? (Y/N)'])}</td><td>${esc(c['Next action'])} ${blank(c['Next action date'])?'':'<span class="id">'+fd(c['Next action date'])+'</span>'}</td></tr>`).join('')}</tbody></table>`:empty('No calls logged yet','Log each estimator or subbie call on D_CALLS; consent given on a call is what allows the first email.')}`;
+}
+
+function levelling(){
+  const E=D.E_Levelling,Sm=D.E_Summary;const byP={};E.forEach(e=>{(byP[e['Package ID']]=byP[e['Package ID']]||[]).push(e)});
+  const charts=Object.entries(byP).map(([p,l])=>{const max=Math.max(...l.map(x=>Math.max(num(x['Adjusted ex-GST']),num(x['Quoted ex-GST']))),1);return `<div class="card" style="margin-bottom:16px"><h2>${esc(p)}</h2><div class="rows">${l.sort((a,b)=>num(a['Adjusted ex-GST'])-num(b['Adjusted ex-GST'])).map(x=>`<div class="row" style="grid-template-columns:minmax(0,11em) minmax(0,1fr) 6.5em"><span>${yes(x['Recommend (Y)'])?'★ ':''}${esc(x.Subcontractor)}</span><span class="t"><span class="b" style="width:${num(x['Adjusted ex-GST'])/max*100}%"></span><span style="width:${num(x['Quoted ex-GST'])/max*100}%"></span></span><span class="n">${aud(x['Adjusted ex-GST'])}</span></div>`).join('')}</div><div class="key"><span><i style="background:var(--red)"></i>As quoted</span><span><i style="background:var(--blush)"></i>Gap adjustment (levelled)</span><span>★ recommended</span></div></div>`}).join('');
+  return `<h1>E. Quote levelling</h1><p class="lede">Quotes compared like for like: quoted price plus the cost of anything excluded that the scope needs.</p>${charts||empty('No quotes levelled yet','Quotes land here from the quote-form importer once RFQs go out. The dry run on 6 Dec used a copy of the workbook, so it is not shown.')}
+  <h2 style="margin-top:26px">Package summary</h2>${Sm.length?`<table class="stack"><thead><tr><th>Package</th><th>Status</th><th class="num">Invited</th><th class="num">Quotes</th><th>Min met</th><th class="num">Lowest</th><th class="num">Spread</th><th>Recommended</th></tr></thead><tbody>${Sm.map(s=>`<tr><td class="id">${esc(s['Package ID'])}</td><td>${esc(s.Status)}</td><td class="num">${num(s['Invites sent'])}</td><td class="num">${num(s['Quotes received'])}</td><td>${esc(s['Min quotes met?'])}</td><td class="num">${blank(s['Lowest adjusted'])?'–':aud(s['Lowest adjusted'])}</td><td class="num">${blank(s.Spread)?'–':esc(s.Spread)}</td><td>${esc(s['Recommended sub'])||'–'}${blank(s['Recommended price'])?'':' · '+aud(s['Recommended price'])}</td></tr>`).join('')}</tbody></table>`:empty('No packages yet','')}`;
+}
+
+function money(){
+  const M=D.F_Monthly,m=mstats(),I=m.I,X=m.X,inv=m.inv,mins=m.mins;const mmax=Math.max(1,...M.map(m=>num(m['Invoiced ex-GST'])));
+  const prices=(D.Lists||[]).filter(r=>!blank(r['Price type'])).map(r=>`<tr><td>${esc(r['Price type'])}</td><td class="num">${aud(r['Price ex-GST'])}</td><td>${esc(r.Notes)}</td></tr>`).join('');
+  return `<h1>F. Money and reporting</h1><p class="lede">All figures ex-GST. Profit is before income tax and super. Not GST registered yet, so no GST is charged on invoices.</p>
+  <div class="kpis">${mkpis(m)}${kpi('Your hours',(mins/60).toFixed(1),mins&&inv?aud(inv/(mins/60))+' per hour':'Target under 90 min a package')}</div>
+  <div class="grid2"><div class="card"><h2>Invoiced by month</h2>${M.some(m=>num(m['Invoiced ex-GST']))?`<div class="cols">${M.map(m=>`<div><span style="height:${num(m['Invoiced ex-GST'])/mmax*100}%"></span>${dt(m.Month)?dt(m.Month).toLocaleDateString('en-AU',{month:'short'}):esc(m.Month)}</div>`).join('')}</div>`:empty('Nothing invoiced yet','The first paid trial will show here.')}</div>
+  <div class="card"><h2>Proposed price list</h2><table><tbody>${prices}</tbody></table><p class="id" style="margin-top:8px">Proposed, not yet tested with builders.</p></div></div>
+  <h2>Monthly report</h2><div class="scroll"><table><thead><tr><th>Month</th><th class="num">Delivered</th><th class="num">Invoiced</th><th class="num">Cash</th><th class="num">Expenses</th><th class="num">Profit</th><th class="num">Hours</th><th class="num">RFQs</th><th class="num">Quotes</th><th class="num">Calls</th></tr></thead><tbody>${M.map(m=>`<tr><td>${dt(m.Month)?dt(m.Month).toLocaleDateString('en-AU',{month:'short',year:'numeric'}):esc(m.Month)}</td><td class="num">${num(m['Packages delivered'])}</td><td class="num">${aud(m['Invoiced ex-GST'])}</td><td class="num">${aud(m['Cash received'])}</td><td class="num">${aud(m['Expenses ex-GST'])}</td><td class="num">${aud(m['Profit ex-GST (before tax)'])}</td><td class="num">${num(m['Your hours'])}</td><td class="num">${num(m['RFQs sent'])}</td><td class="num">${num(m['Quotes received'])}</td><td class="num">${num(m['Calls made'])}</td></tr>`).join('')}</tbody></table></div>
+  <h2 style="margin-top:26px">Invoices</h2>${I.length?`<table class="stack"><thead><tr><th>Invoice</th><th>Date</th><th>Builder</th><th class="num">Total</th><th>Due</th><th>Status</th></tr></thead><tbody>${I.map(i=>`<tr><td class="id">${esc(i['Invoice no.'])}</td><td>${fd(i['Invoice date'])}</td><td>${esc(i['Builder name'])}</td><td class="num">${aud(i.Total)}</td><td>${fd(i['Due date'])}</td><td><span class="tag ${num(i['Days overdue'])>0?'r':''}">${esc(i.Status)}</span></td></tr>`).join('')}</tbody></table>`:empty('No invoices yet','Terms are 14 days. Invoices go on F_Invoices.')}
+  <h2 style="margin-top:26px">Expenses</h2>${X.length?`<table class="stack"><thead><tr><th>Date</th><th>Category</th><th>Supplier</th><th>Description</th><th class="num">Ex-GST</th></tr></thead><tbody>${X.map(x=>`<tr><td>${fd(x.Date)}</td><td>${esc(x.Category)}</td><td>${esc(x.Supplier)}</td><td>${esc(x.Description)}</td><td class="num">${aud(x['Amount ex-GST'])}</td></tr>`).join('')}</tbody></table>`:empty('No expenses logged in the workbook yet','Setup costs already paid (ASIC business name, domain, Google Workspace) can be added on F_Expenses with receipts.')}`;
+}
+
+const VIEWS={tasks:tasksView,ask:askView,overview,builders,subbies,jobs,rfqs,levelling,money,marketing};
+let cur='';
+function render(){
+  let h=(location.hash||'#overview').slice(1);if(h==='today'||h==='inbox')h='tasks';taskOpen=/^task-/.test(h)?h.slice(5):null;if(taskOpen)h='tasks';const v=VIEWS[h]?h:'overview';
+  if(v!==cur){state.q='';state.open=null;cur=v}
+  document.querySelectorAll('.tab').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(!D.A_Builders&&!['tasks','ask'].includes(v)){badge();return}
+  const ae=document.activeElement,fid=ae&&ae.id&&$('#view').contains(ae)?ae.id:'',fv=ae&&ae.value,ss=ae&&ae.selectionStart;
+  $('#view').innerHTML=VIEWS[v]()+`<p class="foot">Source: ${SRC.kind==='live'?'live Google Sheet':'snapshot of WeQuote_Operations_A-C (7 Dec 2026)'} · <a href="${SHEET}" target="_blank" rel="noopener">Open the sheet</a> to edit. Internal use only: contractor details are not for sharing.</p>`;
+  badge();if(fid){const q=document.getElementById(fid);if(q){q.focus();if(q.type==='text'||q.type==='search'||q.tagName==='TEXTAREA'){if(fid==='addt')q.value=fv;try{q.setSelectionRange(ss,ss)}catch(e){}}}}
+}
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+document.addEventListener('paste',e=>{
+  const items=[...((e.clipboardData&&e.clipboardData.items)||[])].filter(i=>i.kind==='file');if(!items.length)return;if([...e.clipboardData.items].some(i=>i.kind==='string'&&i.type==='text/plain'))return;
+  const v=location.hash.slice(1)||'overview';if(!/^(tasks|task-|today|inbox)/.test(v))return;
+  if(!AS){msg('Pasting files works when the dashboard is open on claude.ai.');return}
+  e.preventDefault();const ae=document.activeElement;const ts=new Date().toTimeString().slice(0,8).replace(/:/g,'');
+  const fl=items.map((i,n)=>{const f=i.getAsFile();if(!f)return null;const ext=((f.type||'').split('/')[1]||'png').replace('jpeg','jpg');return /^image\//.test(f.type)&&/^image\.\w+$/i.test(f.name||'image.png')?new File([f],`screenshot-${ts}${n?'-'+n:''}.${ext}`,{type:f.type}):f}).filter(Boolean);
+  if(!fl.length)return;
+  let L;if(taskOpen){L=(ae&&ae.closest&&ae.closest('details.sc')&&ae.id==='fr')||(ae&&ae.id==='fr')?F.rfiles:F.files}else L=note.files;
+  addFiles(fl,L).then(()=>msg(`${fl.length===1?'Screenshot':fl.length+' files'} attached.`));
+});
+$('#view').addEventListener('input',e=>{if(e.target.id==='tellt'){note.text=e.target.value;return}if(e.target.id==='ft'){F.text=e.target.value;return}if(e.target.id==='fn'){F.note=e.target.value;return}if(e.target.id==='fc'){F.cmt=e.target.value;return}if(e.target.id==='fr'){F.run=e.target.value;return}if(e.target.id==='tct'){tch(taskOpen).draft=e.target.value;return}if(e.target.id==='askt'){chat.draft=e.target.value;return}if(e.target.id==='q'){state.q=e.target.value;render()}});
+$('#view').addEventListener('change',e=>{if(e.target.id==='upf'){const fl=[...e.target.files];e.target.value='';if(AS&&fl.length)addFiles(fl);return}if(e.target.id==='region'){state.region=e.target.value;save();render()}});
+$('#view').addEventListener('click',e=>{
+  const c=e.target.closest('[data-stage]');if(c){state.stage=c.dataset.stage;save();render();return}
+  const t=e.target.closest('[data-trade]');if(t){state.trade=t.dataset.trade;save();render();return}
+  if(e.target.closest('#ready')){state.ready=!state.ready;save();render();return}
+  const lg=e.target.closest('[data-lang]');if(lg){LANG=lg.dataset.lang;try{localStorage.setItem('wq-lang',LANG)}catch(x){}if(listening)micStop();render();return}
+  const mb=e.target.closest('#mic,[data-mic]');if(mb){micField=mb.dataset.mic||'tell';if(listening){micStop()}else{micStart()}return}
+  if(e.target.closest('#tells')){sendTell();return}
+  const tf=e.target.closest('[data-tf]');if(tf){tFilter=tf.dataset.tf;render();return}
+  const sb=e.target.closest('[data-sub]');if(sb){submitTask(sb.dataset.sub);return}
+  if(e.target.closest('#reopen')){const t=TS.find(x=>x.id===taskOpen);if(t){t.status='open';render();write('tasks/'+t.id,{status:'open'},true).catch(()=>{});tellClaude(`REOPENED: ${t.title} [task ${t.id}]`)}return}
+  if(e.target.closest('#sendc')){const t=allTasks().find(x=>x.id===taskOpen);const c=F.cmt.trim();if(!t||!c){msg('Type or say a comment first.');return}tellClaude(`COMMENT on task: ${t.title} [task ${t.id}]\n${c}`).then(ok=>{if(ok){F.cmt='';msg('Comment sent to Claude.');render()}else msg('Could not send the comment.')});return}
+  if(e.target.closest('#deltask')){const t=TS.find(x=>x.id===taskOpen);if(t){write('tasks/'+t.id,{hidden:true,status:'done'},true).catch(()=>{});location.hash='#tasks'}return}
+  const uft=e.target.closest('[data-unx]');if(uft){const [k,i]=uft.dataset.unx.split(':');(k==='rup'?F.rfiles:F.files).splice(+i,1);render();return}
+  const pl=e.target.closest('[data-play]');if(pl){const p=PLAYS.find(x=>x.id===pl.dataset.play);if(p){pl.disabled=true;write('tasks/p-'+p.id,{title:p.t,type:'do',detail:p.w+'\n\n'+p.h,pri:'M',by:'',status:'open',from:'Claude',created:new Date().toISOString()}).then(()=>msg('Added to Tasks.')).catch(()=>{pl.disabled=false})}return}
+  if(e.target.closest('#runc')){runTask();return}if(e.target.closest('#runx')){const t=TS.find(x=>x.id===taskOpen);if(t){t.status='open';render();write('tasks/'+t.id,{status:'open'},true).catch(()=>{});tellClaude(`TAKEN BACK by Tam: ${t.title} [task ${t.id}] (stop work on it)`)}return}
+  if(e.target.closest('#tcs')){taskSend();return}if(e.target.closest('#tch')){taskHand();return}if(e.target.closest('#tcc')){const t=allTasks().find(x=>x.id===taskOpen);if(t){tcAbort&&tcAbort.abort();const c=tch(t.id);c.log=[];c.busy=false;if(!t.auto&&db)write('tasks/'+t.id,{chat:[]},true).catch(()=>{});render()}return}
+  if(e.target.closest('#asks')){ask();return}if(e.target.closest('#askh')){handOff();return}if(e.target.closest('#askc')){chatAbort&&chatAbort.abort();chat.log=[];chat.busy=false;render();return}
+  const unf=e.target.closest('[data-unf]');if(unf){note.files.splice(+unf.dataset.unf,1);render();return}
+  if(e.target.closest('#ctxx')){note.ctx=null;note.key=null;render();return}
+  const r=e.target.closest('tr[data-open]');if(r&&!e.target.closest('a')){state.open=state.open===r.dataset.open?null:r.dataset.open;render()}
+});
+$('#view').addEventListener('change',e=>{const ps=e.target.closest('[data-pri],[data-by]');if(ps){const id=ps.dataset.pri||ps.dataset.by,t=TS.find(x=>x.id===id);if(t){const f=ps.dataset.pri?{pri:ps.value}:{by:ps.value};Object.assign(t,f);write('tasks/'+id,f,true).catch(()=>{});render()}return}
+  if(e.target.name==='tch'){F.choice=e.target.value;render();return}
+  if(e.target.id==='tup'||e.target.id==='rup'){const fl=[...e.target.files];const L=e.target.id==='rup'?F.rfiles:F.files;e.target.value='';if(AS&&fl.length)addFiles(fl,L);return}});
+$('#view').addEventListener('submit',e=>{if(e.target.id!=='addf')return;e.preventDefault();const t=$('#addt').value.trim();if(!t||!db)return;
+  const id='u-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);write('tasks/'+id,{title:t.slice(0,200),type:'do',pri:$('#addp').value,by:$('#addb').value||'',status:'open',from:'You',created:new Date().toISOString()}).catch(()=>{});$('#addt').value='';msg('Task added.')});
+$('#view').addEventListener('keydown',e=>{if(e.target.id==='askt'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();return}if(e.target.id==='tct'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();taskSend();return}const r=e.target.closest('tr[data-open]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();state.open=state.open===r.dataset.open?null:r.dataset.open;render();const n=document.querySelector(`tr[data-open="${CSS.escape(r.dataset.open)}"]`);n&&n.focus()}});
+
+/* ---------- intro ---------- */
+const intro=$('#intro'),IQS=$('#iqs').innerHTML;let introT;
+function endIntro(){clearTimeout(introT);intro.classList.add('out');setTimeout(()=>{if(intro.classList.contains('out'))intro.style.display='none'},650)}
+function playIntro(){intro.style.display='';$('#iqs').innerHTML=IQS;void intro.offsetWidth;intro.classList.remove('out');clearTimeout(introT);introT=setTimeout(endIntro,3900)}
+let seen=false;try{seen=sessionStorage.getItem('wq-intro')==='1';sessionStorage.setItem('wq-intro','1')}catch(e){}
+if(seen)intro.style.display='none';else introT=setTimeout(endIntro,3900);
+$('#skip').addEventListener('click',endIntro);intro.addEventListener('click',endIntro);
+$('#brand').addEventListener('click',playIntro);
+
+/* ---------- live Google Sheet ---------- */
+let keys=null;
+async function argKeys(mcp){try{const d=await mcp.describeTool(SV,TL);const p=(d.inputSchema&&d.inputSchema.properties)||{},ks=Object.keys(p);const id=ks.find(k=>/spreadsheet.?id/i.test(k))||ks.find(k=>/(file|doc|sheet).?id|^id$/i.test(k));const r=ks.find(k=>/range/i.test(k));return id&&r?{id,r,arr:p[r].type==='array'}:null}catch(e){return null}}
+const inp=(k,t)=>{const range=`'${t}'!A1:AD1100`;return {[k.id]:SID,[k.r]:k.arr?[range]:range}};
+function grid(p,dep=0){if(dep>6||p==null)return null;if(typeof p==='string'){try{return grid(JSON.parse(p),dep+1)}catch(e){return null}}
+  if(Array.isArray(p)){if(p.length&&p.every(Array.isArray))return p;for(const v of p){const g=grid(v,dep+1);if(g)return g}return null}
+  if(typeof p==='object'){if(Array.isArray(p.values))return p.values;for(const v of Object.values(p)){const g=grid(v,dep+1);if(g)return g}}return null}
+const why=e=>({server_not_connected:'Google Sheets is not connected. Add it in claude.ai Settings → Connectors, then press Connect live sheet.',needs_reauth:'Google Sheets sign-in has expired. Reconnect it in claude.ai Settings → Connectors.',approval_required:'This page needs your OK to read Google Sheets. Press Connect live sheet and allow it.',not_in_manifest:'Google Sheets is turned off for this page. Turn it back on from the page’s connector settings.',selection_required:'You have more than one Google Sheets connection. Pick one when claude.ai asks.',blocked_by_policy:'Your organisation’s policy blocks Google Sheets here.'})[e&&e.code]||('Could not read the live sheet'+(e&&e.message?': '+e.message:'.'));
+async function goLive(fresh){
+  const mcp=await claude.use('mcp');
+  if(!mcp){msg('The live link works when this dashboard is open on claude.ai. Showing the snapshot.');return}
+  msg('Reading the live sheet…');$('#live').disabled=true;
+  try{
+    const opt={cache:{staleTime:120000,gcTime:900000,refresh:!!fresh}};
+    const OPT=['G_Chats','M_Activity','M_Campaigns','M_Content','M_Leads','M_Traffic'];
+    const call=async t=>{let k=keys||{id:'spreadsheetId',r:'range',arr:false},res;
+      try{res=await mcp.callTool(SV,TL,inp(k,t),opt)}
+      catch(e){if(e.code==='tool_error'&&!keys){keys=await argKeys(mcp);if(!keys)throw e;res=await mcp.callTool(SV,TL,inp(keys,t),opt)}else throw e}
+      const g=grid(res.payload);if(!g)throw {code:'shape',message:'unexpected reply for '+t};return [t,g,res.cache&&res.cache.storedAt]};
+    const first=await call(TABS[0]);
+    const rest=await Promise.all(TABS.slice(1).map(call));
+    for(const t of OPT){try{rest.push(await call(t))}catch(e){}}
+    const raw={},all=[first,...rest];all.forEach(([t,g])=>raw[t]=g);
+    const at=Math.min(...all.map(x=>x[2]||Date.now()));
+    load(raw,'live',at);msg('');try{localStorage.setItem('wq-live','1')}catch(e){}
+  }catch(e){msg(why(e));if(['needs_reauth','server_not_connected','not_in_manifest','blocked_by_policy'].includes(e&&e.code)){try{localStorage.removeItem('wq-live')}catch(x){}}}
+  finally{$('#live').disabled=false}
+}
+$('#live').addEventListener('click',()=>goLive(SRC.kind==='live'));
+
+/* ---------- boot ---------- */
+render();initDb();initTell();
+fetch('data/snapshot.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{if(SRC.kind!=='live')load(j,'snapshot');let auto=false;try{auto=localStorage.getItem('wq-live')==='1'}catch(e){}if(auto)goLive(false)}).catch(()=>{$('#view').innerHTML='<p class="lede">Could not load the workbook snapshot. Press Connect live sheet to read the Google Sheet directly.</p>'});
+}
+</script>
+</body>
+</html>

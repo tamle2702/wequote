@@ -1,0 +1,581 @@
+{
+  "name": "WeQuote W3 - Daily chasing (8:00 working days)",
+  "nodes": [
+    {
+      "id": "84e9a195-3ebb-848e-38fd-46c1a161bf8d",
+      "name": "8:00 weekdays",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8e6557bd-0cfc-86b0-857f-b5afb6b281f8",
+      "name": "Run now (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "2a8875cd-29b6-45e9-dec4-fd7f056fbcd1",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// WeQuote settings. Change values here, then save the workflow. Same block in W2, W3 and W4.\nreturn [{ json: {\n  SPREADSHEET_ID: '1bNQRCPdrK0As0_4tf0T2BOPik7BsVnr34iiuNWOjy6E',\n  SHEETS_BASE: 'https://sheets.googleapis.com/v4',\n  GMAIL_BASE: 'https://gmail.googleapis.com/gmail/v1',\n  GMAIL_WEB: 'https://mail.google.com/mail/?authuser=tam@wequote.com.au#all/',\n  SENDER_NAME: 'Tam Le',\n  SENDER_EMAIL: 'tam@wequote.com.au',\n  SENDER_PHONE: '',            // e.g. '04xx xxx xxx' - shown in the email signature when filled\n  OWN_DOMAIN: 'wequote.com.au',\n  NOTIFY_EMAIL: 'tam@wequote.com.au',\n  TEST_MODE: true,             // true = every email goes to TEST_RECIPIENT with [TEST] in the subject. Set false only after the dry run.\n  TEST_RECIPIENT: 'tam@wequote.com.au',\n  MAX_SENDS_PER_RUN: 15,       // safety cap for W2\n  MIN_WORKING_DAYS_TO_DUE: 3,  // W2 will not send an RFQ due sooner than this\n  // Victorian public holidays (business.vic.gov.au, checked 07/12/2026). W3 does not run on these. Add the AFL Grand Final Friday 2027 once set.\n  HOLIDAYS: ['2026-12-25','2026-12-28','2027-01-01','2027-01-26','2027-03-08','2027-03-26','2027-03-29','2027-06-14','2027-11-02','2027-12-27','2027-12-28'],\n  SHUTDOWN_FROM: '',           // e.g. '2026-12-21': W3 sends no reminders from this date...\n  SHUTDOWN_TO: '',             // ...to this date inclusive (Christmas shutdown)\n  CLAUDE_MODEL: 'claude-opus-5-5',\n  PROCESSED_LABEL: 'wq-processed',\n} }];\n"
+      }
+    },
+    {
+      "id": "c74be772-c382-fa17-7f04-1cc2a2060058",
+      "name": "Read sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.SHEETS_BASE }}/spreadsheets/{{ $('Config').first().json.SPREADSHEET_ID }}/values:batchGet?ranges=D_RFQ_Log!A4:AZ1004&ranges=B_Subcontractors!A4:AZ1004&ranges=C_Packages!A4:AZ1004&ranges=C_Jobs!A4:AZ1004&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets (tam@wequote.com.au)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "e4983725-e316-6a78-8873-eb2992f7b74e",
+      "name": "Plan chase",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- WeQuote shared helpers (copied into each Code node at build time) ----\nconst TZ = 'Australia/Melbourne';\nconst HDR_ROW = 4; // header row on every tab\n\nfunction todayISO(now) {\n  // yyyy-mm-dd in Melbourne time\n  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());\n  return p;\n}\nfunction nowStamp(now) {\n  return new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(now || new Date());\n}\nfunction serialToISO(v) {\n  // Sheets serial number (days since 1899-12-30) or ISO/dd/mm/yyyy string -> yyyy-mm-dd, '' if blank\n  if (v === null || v === undefined || v === '') return '';\n  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\nfunction niceDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);\n}\nfunction shortDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(d);\n}\nfunction isWorkingDay(iso, holidays) {\n  const dow = new Date(iso + 'T12:00:00Z').getUTCDay();\n  return dow !== 0 && dow !== 6 && !(holidays || []).includes(iso);\n}\nfunction addWorkingDays(iso, n, holidays) {\n  let d = new Date(iso + 'T12:00:00Z');\n  let left = n;\n  while (left > 0) {\n    d = new Date(d.getTime() + 86400000);\n    if (isWorkingDay(d.toISOString().slice(0, 10), holidays)) left--;\n  }\n  return d.toISOString().slice(0, 10);\n}\nfunction colLetter(i) { // 0-based -> A, B, ..., AA\n  let s = ''; i += 1;\n  while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }\n  return s;\n}\n// Parse a values:batchGet response into tables keyed by tab name\nfunction parseTables(resp) {\n  const out = {};\n  for (const vr of resp.valueRanges || []) {\n    const tab = vr.range.split('!')[0].replace(/^'|'$/g, '');\n    const vals = vr.values || [];\n    const headers = (vals[0] || []).map(h => String(h || '').trim());\n    const col = {}; headers.forEach((h, i) => { if (h && !(h in col)) col[h] = i; });\n    const rows = [];\n    for (let i = 1; i < vals.length; i++) {\n      const r = vals[i] || [];\n      const o = { _row: HDR_ROW + i };\n      headers.forEach((h, j) => { if (h) o[h] = r[j] === undefined ? '' : r[j]; });\n      rows.push(o);\n    }\n    out[tab] = { headers, col, rows };\n  }\n  return out;\n}\nfunction requireCols(t, tab, names) {\n  const miss = names.filter(n => !(n in t[tab].col));\n  if (miss.length) throw new Error(`Sheet tab ${tab} is missing header(s) in row ${HDR_ROW}: ${miss.join(', ')}. Add them exactly as spelt (see setup guide).`);\n}\nfunction cell(t, tab, header, row, value) {\n  return { range: `'${tab}'!${colLetter(t[tab].col[header])}${row}`, values: [[value]] };\n}\nfunction str(v) { return v === null || v === undefined ? '' : String(v).trim(); }\nfunction firstName(full) {\n  const f = str(full).split(/\\s+/)[0];\n  return f && /^[A-Za-z][A-Za-z'\\-]+$/.test(f) ? f : '';\n}\nfunction validEmail(e) { return /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[a-z]{2,}$/i.test(str(e)); }\n\n// ---- Email building ----\nfunction b64(s) { return Buffer.from(s, 'utf8').toString('base64'); }\nfunction b64url(s) { return b64(s).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, ''); }\nfunction encHeader(s) { return /^[\\x20-\\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`; }\nfunction buildRaw({ fromName, fromEmail, to, subject, body, inReplyTo, replyTo, unsubscribeTo }) {\n  const h = [\n    `From: ${encHeader(fromName)} <${fromEmail}>`,\n    `To: ${to}`,\n    `Subject: ${encHeader(subject)}`,\n    'MIME-Version: 1.0',\n    'Content-Type: text/plain; charset=UTF-8',\n    'Content-Transfer-Encoding: base64',\n  ];\n  if (replyTo) h.push(`Reply-To: ${replyTo}`);\n  if (inReplyTo) { h.push(`In-Reply-To: ${inReplyTo}`); h.push(`References: ${inReplyTo}`); }\n  if (unsubscribeTo) h.push(`List-Unsubscribe: <mailto:${unsubscribeTo}?subject=unsubscribe>`);\n  const bodyB64 = b64(body).replace(/(.{76})/g, '$1\\r\\n');\n  return b64url(h.join('\\r\\n') + '\\r\\n\\r\\n' + bodyB64);\n}\nfunction signature(cfg) {\n  return ['Thanks,', cfg.SENDER_NAME, 'WeQuote', cfg.SENDER_EMAIL + (cfg.SENDER_PHONE ? ' | ' + cfg.SENDER_PHONE : '')].join('\\n');\n}\nconst CONSENT_TEXT = {\n  'Existing relationship': \"we've worked with you before\",\n  'Opted in (written)': 'you asked to receive quote requests from WeQuote',\n  'Verbal consent (call)': \"you told us on the phone you're happy to receive quote requests\",\n};\nfunction footer(cfg, consent) {\n  const why = CONSENT_TEXT[consent] || 'you agreed to receive quote requests from WeQuote';\n  return `\\n\\n--\\nYou're getting this because ${why}. Reply \"unsubscribe\" and we won't email you again.`;\n}\nfunction isTestJob(cfg, jobNo) {\n  return cfg.TEST_MODE === true || /^WQ-SAMPLE|^TEST/i.test(str(jobNo));\n}\n// Everything needed to write to one RFQ row, from the four tabs\nfunction rfqContext(t, r) {\n  const sub = t.B_Subcontractors.rows.find(s => str(s['Sub ID']) === str(r['Sub ID'])) || null;\n  const pkg = t.C_Packages.rows.find(p => str(p['Package ID']) === str(r['Package ID'])) || null;\n  const jobNo = pkg ? str(pkg['Job no.']) : str(r['Package ID']).replace(/-[A-Z]+$/, '');\n  const job = t.C_Jobs.rows.find(j => str(j['Job no.']) === jobNo) || null;\n  return { sub, pkg, job, jobNo };\n}\nfunction subjectFor(ctx, r, dueISO) {\n  const trade = ctx.pkg ? str(ctx.pkg['Trade']) || str(ctx.pkg['Trade code']) : str(r['Trade']);\n  const proj = ctx.job ? str(ctx.job['Project name']).replace(/^SAMPLE - /, '') : '';\n  const sub = ctx.job ? str(ctx.job['Suburb']) : '';\n  return `Quote request: ${trade} - ${proj}${sub ? ', ' + sub : ''} - due ${shortDate(dueISO)} [${str(r['Package ID'])}]`;\n}\n// ---- end shared helpers ----\n\nconst cfg = $('Config').first().json;\nconst today = todayISO();\nif (!isWorkingDay(today, cfg.HOLIDAYS)) return [];\nif (cfg.SHUTDOWN_FROM && cfg.SHUTDOWN_TO && today >= cfg.SHUTDOWN_FROM && today <= cfg.SHUTDOWN_TO) return [];\nconst t = parseTables($('Read sheet').first().json);\nrequireCols(t, 'D_RFQ_Log', ['RFQ ID','Package ID','Sub ID','Approved to send (Y)','Date sent','Quote due','Status','Chase action today','Reminder 1 sent','Reminder 2 sent','Email 3 sent','Final email sent','Gmail thread ID','Gmail message ID','Automation log']);\nrequireCols(t, 'B_Subcontractors', ['Sub ID','Company name','Contact name','Email','Phone','Consent status']);\nconst EMAIL = { 'SEND REMINDER 1': 'Reminder 1 sent', 'SEND REMINDER 2': 'Reminder 2 sent', 'SEND EMAIL 3': 'Email 3 sent', 'SEND FINAL EMAIL': 'Final email sent' };\nconst out = [], calls = [], noresp = [], flags = [], queued = [], dueSoon = [];\nconst tomorrow = addWorkingDays(today, 1, cfg.HOLIDAYS);\nfor (const r of t.D_RFQ_Log.rows) {\n  const rfqId = str(r['RFQ ID']);\n  if (!rfqId) continue;\n  const status = str(r['Status']);\n  const action = str(r['Chase action today']).toUpperCase();\n  const ctx = rfqContext(t, r);\n  const company = ctx.sub ? str(ctx.sub['Company name']) : str(r['Sub ID']);\n  const due = serialToISO(r['Quote due']);\n  if (str(r['Approved to send (Y)']).toUpperCase() === 'Y' && !str(r['Date sent']))\n    flags.push(`${rfqId}: approved but not sent yet${/^W2 blocked/.test(str(r['Automation log'])) ? ' - ' + str(r['Automation log']) : ''}`);\n  if (status === 'Will quote' && due && due <= tomorrow && due >= today)\n    dueSoon.push(`${rfqId} (${company}${ctx.sub && str(ctx.sub['Phone']) ? ', ' + str(ctx.sub['Phone']) : ''}): said they'll quote, due ${shortDate(due)}`);\n  if (status !== 'Invited' || !action) continue;\n  const R = h => cell(t, 'D_RFQ_Log', h, r._row, '').range;\n  if (action === 'MARK NO RESPONSE') { noresp.push({ rfqId, company, range: R('Status'), logRange: R('Automation log') }); continue; }\n  if (action === 'CALL 1' || action === 'CALL 2') {\n    calls.push(`${action}: ${company} - ${ctx.sub ? str(ctx.sub['Contact name']) || 'no contact name' : ''} - ${ctx.sub ? str(ctx.sub['Phone']) || 'no phone on file' : ''} - ${str(r['Package ID'])}, due ${shortDate(due)}. Then enter the date in \"${action === 'CALL 1' ? 'Call 1 done' : 'Call 2 done'}\".`);\n    continue;\n  }\n  if (!EMAIL[action]) continue;\n  const threadId = str(r['Gmail thread ID']);\n  if (!threadId || !ctx.sub) { flags.push(`${rfqId}: ${action} due but ${!threadId ? 'no Gmail thread ID (was it sent by hand?)' : 'sub not found'} - send it by hand`); continue; }\n  const test = isTestJob(cfg, ctx.jobNo);\n  const realTo = str(ctx.sub['Email']);\n  const to = test ? cfg.TEST_RECIPIENT : realTo;\n  const hi = firstName(ctx.sub['Contact name']) ? `Hi ${firstName(ctx.sub['Contact name'])},` : 'Hi there,';\n  const trade = ctx.pkg ? str(ctx.pkg['Trade']).toLowerCase() : 'trade';\n  const proj = ctx.job ? str(ctx.job['Project name']).replace(/^SAMPLE - /, '') : str(r['Package ID']);\n  const link = ctx.job ? str(ctx.job['Docs folder link']) : '';\n  const closeDate = addWorkingDays(today, 2, cfg.HOLIDAYS);\n  const TEXT = {\n    'SEND REMINDER 1': `Just checking you got the quote request below for the ${trade} package at ${proj}. Quotes are due ${niceDate(due)}.\\n\\nIf it's not one for you, a quick \"no thanks\" is fine and I'll take you off this job.`,\n    'SEND REMINDER 2': `Following up on the ${trade} quote for ${proj}, due ${niceDate(due)}. Are you able to price it? Just reply \"yes\" or \"no\" so I can plan around it.\\n\\nDocs and quote form: ${link}`,\n    'SEND EMAIL 3': `Quotes for the ${trade} package at ${proj} close ${niceDate(due)}. I'd still like to include you. If you need more time or have a question on the scope, reply and let me know.`,\n    'SEND FINAL EMAIL': `Last email from me on this one. If I don't hear back by ${niceDate(closeDate)} I'll close off your invite for the ${trade} package at ${proj}. No problem at all if the timing doesn't suit, and I'll keep you in mind for the next job.`,\n  };\n  let subject = 'Re: ' + subjectFor(ctx, r, due);\n  if (test) subject = 'Re: [TEST - not a real RFQ] ' + subjectFor(ctx, r, due);\n  const pre = test ? `TEST EMAIL (${action}). In live mode this would go to ${realTo || '(no email)'}.\\n\\n` : '';\n  const body = pre + hi + '\\n\\n' + TEXT[action] + '\\n\\n' + signature(cfg) + footer(cfg, str(ctx.sub['Consent status'])) + `\\nRef: ${rfqId}`;\n  queued.push(`${action}: ${rfqId} (${company})`);\n  out.push({ json: {\n    kind: 'email', rfqId, action, threadId, to, test,\n    raw: buildRaw({ fromName: `${cfg.SENDER_NAME} | WeQuote`, fromEmail: cfg.SENDER_EMAIL, to, subject, body, inReplyTo: str(r['Gmail message ID']), unsubscribeTo: cfg.SENDER_EMAIL }),\n    sentRange: R(EMAIL[action]), logRange: R('Automation log'),\n  } });\n}\nconst updates = [];\nfor (const n of noresp) {\n  updates.push({ range: n.range, values: [['No response']] });\n  updates.push({ range: n.logRange, values: [[`W3 ${nowStamp()}: marked No response after final email`]] });\n}\nconst sec = (title, arr) => arr.length ? `${title}\\n${arr.map(x => '- ' + x).join('\\n')}\\n\\n` : '';\nconst text = sec(`CALLS TODAY (${calls.length})`, calls) + sec(`CHECK-INS: due tomorrow or today (${dueSoon.length})`, dueSoon)\n  + sec(`REMINDER EMAILS GOING OUT NOW (${queued.length}) - skipped automatically if the sub has already replied in the thread`, queued)\n  + sec(`MARKED NO RESPONSE (${noresp.length})`, noresp.map(n => `${n.rfqId} (${n.company})`)) + sec(`NEEDS YOU (${flags.length})`, flags);\nif (text) {\n  const raw = buildRaw({ fromName: 'WeQuote bot', fromEmail: cfg.SENDER_EMAIL, to: cfg.NOTIFY_EMAIL,\n    subject: `[WeQuote bot] Chasing ${shortDate(today)}: ${calls.length} call(s), ${queued.length} email(s)${flags.length ? ', ' + flags.length + ' to check' : ''}`,\n    body: `Morning Tam,\\n\\n${text}Sheet: https://docs.google.com/spreadsheets/d/${cfg.SPREADSHEET_ID}`, });\n  out.push({ json: { kind: 'digest', raw, hasUpdates: updates.length > 0, body: { valueInputOption: 'USER_ENTERED', data: updates } } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "693e0849-ddfb-441e-9b74-786ce32bf842",
+      "name": "Reminder or digest?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "11e1a989-a05b-b94f-a4ab-e9b95299f433",
+              "leftValue": "={{ $json.kind }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "email"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "928c5f0a-7797-0042-0141-e8f374f710c1",
+      "name": "Get thread",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        -100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Config').first().json.GMAIL_BASE }}/users/me/threads/{{ $json.threadId }}",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "metadata"
+            },
+            {
+              "name": "metadataHeaders",
+              "value": "From"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail (tam@wequote.com.au)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "11680fda-308e-5a16-e7be-a49a7e7fc292",
+      "name": "Reply check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// ---- WeQuote shared helpers (copied into each Code node at build time) ----\nconst TZ = 'Australia/Melbourne';\nconst HDR_ROW = 4; // header row on every tab\n\nfunction todayISO(now) {\n  // yyyy-mm-dd in Melbourne time\n  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());\n  return p;\n}\nfunction nowStamp(now) {\n  return new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(now || new Date());\n}\nfunction serialToISO(v) {\n  // Sheets serial number (days since 1899-12-30) or ISO/dd/mm/yyyy string -> yyyy-mm-dd, '' if blank\n  if (v === null || v === undefined || v === '') return '';\n  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\nfunction niceDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);\n}\nfunction shortDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(d);\n}\nfunction isWorkingDay(iso, holidays) {\n  const dow = new Date(iso + 'T12:00:00Z').getUTCDay();\n  return dow !== 0 && dow !== 6 && !(holidays || []).includes(iso);\n}\nfunction addWorkingDays(iso, n, holidays) {\n  let d = new Date(iso + 'T12:00:00Z');\n  let left = n;\n  while (left > 0) {\n    d = new Date(d.getTime() + 86400000);\n    if (isWorkingDay(d.toISOString().slice(0, 10), holidays)) left--;\n  }\n  return d.toISOString().slice(0, 10);\n}\nfunction colLetter(i) { // 0-based -> A, B, ..., AA\n  let s = ''; i += 1;\n  while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }\n  return s;\n}\n// Parse a values:batchGet response into tables keyed by tab name\nfunction parseTables(resp) {\n  const out = {};\n  for (const vr of resp.valueRanges || []) {\n    const tab = vr.range.split('!')[0].replace(/^'|'$/g, '');\n    const vals = vr.values || [];\n    const headers = (vals[0] || []).map(h => String(h || '').trim());\n    const col = {}; headers.forEach((h, i) => { if (h && !(h in col)) col[h] = i; });\n    const rows = [];\n    for (let i = 1; i < vals.length; i++) {\n      const r = vals[i] || [];\n      const o = { _row: HDR_ROW + i };\n      headers.forEach((h, j) => { if (h) o[h] = r[j] === undefined ? '' : r[j]; });\n      rows.push(o);\n    }\n    out[tab] = { headers, col, rows };\n  }\n  return out;\n}\nfunction requireCols(t, tab, names) {\n  const miss = names.filter(n => !(n in t[tab].col));\n  if (miss.length) throw new Error(`Sheet tab ${tab} is missing header(s) in row ${HDR_ROW}: ${miss.join(', ')}. Add them exactly as spelt (see setup guide).`);\n}\nfunction cell(t, tab, header, row, value) {\n  return { range: `'${tab}'!${colLetter(t[tab].col[header])}${row}`, values: [[value]] };\n}\nfunction str(v) { return v === null || v === undefined ? '' : String(v).trim(); }\nfunction firstName(full) {\n  const f = str(full).split(/\\s+/)[0];\n  return f && /^[A-Za-z][A-Za-z'\\-]+$/.test(f) ? f : '';\n}\nfunction validEmail(e) { return /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[a-z]{2,}$/i.test(str(e)); }\n\n// ---- Email building ----\nfunction b64(s) { return Buffer.from(s, 'utf8').toString('base64'); }\nfunction b64url(s) { return b64(s).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, ''); }\nfunction encHeader(s) { return /^[\\x20-\\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`; }\nfunction buildRaw({ fromName, fromEmail, to, subject, body, inReplyTo, replyTo, unsubscribeTo }) {\n  const h = [\n    `From: ${encHeader(fromName)} <${fromEmail}>`,\n    `To: ${to}`,\n    `Subject: ${encHeader(subject)}`,\n    'MIME-Version: 1.0',\n    'Content-Type: text/plain; charset=UTF-8',\n    'Content-Transfer-Encoding: base64',\n  ];\n  if (replyTo) h.push(`Reply-To: ${replyTo}`);\n  if (inReplyTo) { h.push(`In-Reply-To: ${inReplyTo}`); h.push(`References: ${inReplyTo}`); }\n  if (unsubscribeTo) h.push(`List-Unsubscribe: <mailto:${unsubscribeTo}?subject=unsubscribe>`);\n  const bodyB64 = b64(body).replace(/(.{76})/g, '$1\\r\\n');\n  return b64url(h.join('\\r\\n') + '\\r\\n\\r\\n' + bodyB64);\n}\nfunction signature(cfg) {\n  return ['Thanks,', cfg.SENDER_NAME, 'WeQuote', cfg.SENDER_EMAIL + (cfg.SENDER_PHONE ? ' | ' + cfg.SENDER_PHONE : '')].join('\\n');\n}\nconst CONSENT_TEXT = {\n  'Existing relationship': \"we've worked with you before\",\n  'Opted in (written)': 'you asked to receive quote requests from WeQuote',\n  'Verbal consent (call)': \"you told us on the phone you're happy to receive quote requests\",\n};\nfunction footer(cfg, consent) {\n  const why = CONSENT_TEXT[consent] || 'you agreed to receive quote requests from WeQuote';\n  return `\\n\\n--\\nYou're getting this because ${why}. Reply \"unsubscribe\" and we won't email you again.`;\n}\nfunction isTestJob(cfg, jobNo) {\n  return cfg.TEST_MODE === true || /^WQ-SAMPLE|^TEST/i.test(str(jobNo));\n}\n// Everything needed to write to one RFQ row, from the four tabs\nfunction rfqContext(t, r) {\n  const sub = t.B_Subcontractors.rows.find(s => str(s['Sub ID']) === str(r['Sub ID'])) || null;\n  const pkg = t.C_Packages.rows.find(p => str(p['Package ID']) === str(r['Package ID'])) || null;\n  const jobNo = pkg ? str(pkg['Job no.']) : str(r['Package ID']).replace(/-[A-Z]+$/, '');\n  const job = t.C_Jobs.rows.find(j => str(j['Job no.']) === jobNo) || null;\n  return { sub, pkg, job, jobNo };\n}\nfunction subjectFor(ctx, r, dueISO) {\n  const trade = ctx.pkg ? str(ctx.pkg['Trade']) || str(ctx.pkg['Trade code']) : str(r['Trade']);\n  const proj = ctx.job ? str(ctx.job['Project name']).replace(/^SAMPLE - /, '') : '';\n  const sub = ctx.job ? str(ctx.job['Suburb']) : '';\n  return `Quote request: ${trade} - ${proj}${sub ? ', ' + sub : ''} - due ${shortDate(dueISO)} [${str(r['Package ID'])}]`;\n}\n// ---- end shared helpers ----\n\n// Did anyone outside WeQuote write in this thread? If so, don't chase.\nconst cfg = $('Config').first().json;\nconst p = $('Plan chase').item.json;\nconst msgs = $json.messages || [];\nconst others = msgs.filter(m => {\n  const from = (((m.payload && m.payload.headers) || []).find(h => h.name.toLowerCase() === 'from') || {}).value || '';\n  return from && !from.toLowerCase().includes('@' + cfg.OWN_DOMAIN.toLowerCase());\n});\nreturn { json: { ...p, replied: others.length > 0 } };\n",
+        "mode": "runOnceForEachItem"
+      }
+    },
+    {
+      "id": "4be03c83-6659-9300-90be-1e412398047d",
+      "name": "No reply yet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "57ffa3de-bfce-c65b-2bf7-2bea0c958dda",
+              "leftValue": "={{ $json.replied }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1dabe457-50de-1d54-c5ad-ad6614d63df9",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.GMAIL_BASE }}/users/me/messages/send",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ raw: $('Reply check').item.json.raw, threadId: $('Reply check').item.json.threadId }) }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail (tam@wequote.com.au)"
+        }
+      }
+    },
+    {
+      "id": "9b94ce17-f627-e958-8167-5d2ca681a077",
+      "name": "Row update (sent)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "// ---- WeQuote shared helpers (copied into each Code node at build time) ----\nconst TZ = 'Australia/Melbourne';\nconst HDR_ROW = 4; // header row on every tab\n\nfunction todayISO(now) {\n  // yyyy-mm-dd in Melbourne time\n  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());\n  return p;\n}\nfunction nowStamp(now) {\n  return new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(now || new Date());\n}\nfunction serialToISO(v) {\n  // Sheets serial number (days since 1899-12-30) or ISO/dd/mm/yyyy string -> yyyy-mm-dd, '' if blank\n  if (v === null || v === undefined || v === '') return '';\n  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\nfunction niceDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);\n}\nfunction shortDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(d);\n}\nfunction isWorkingDay(iso, holidays) {\n  const dow = new Date(iso + 'T12:00:00Z').getUTCDay();\n  return dow !== 0 && dow !== 6 && !(holidays || []).includes(iso);\n}\nfunction addWorkingDays(iso, n, holidays) {\n  let d = new Date(iso + 'T12:00:00Z');\n  let left = n;\n  while (left > 0) {\n    d = new Date(d.getTime() + 86400000);\n    if (isWorkingDay(d.toISOString().slice(0, 10), holidays)) left--;\n  }\n  return d.toISOString().slice(0, 10);\n}\nfunction colLetter(i) { // 0-based -> A, B, ..., AA\n  let s = ''; i += 1;\n  while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }\n  return s;\n}\n// Parse a values:batchGet response into tables keyed by tab name\nfunction parseTables(resp) {\n  const out = {};\n  for (const vr of resp.valueRanges || []) {\n    const tab = vr.range.split('!')[0].replace(/^'|'$/g, '');\n    const vals = vr.values || [];\n    const headers = (vals[0] || []).map(h => String(h || '').trim());\n    const col = {}; headers.forEach((h, i) => { if (h && !(h in col)) col[h] = i; });\n    const rows = [];\n    for (let i = 1; i < vals.length; i++) {\n      const r = vals[i] || [];\n      const o = { _row: HDR_ROW + i };\n      headers.forEach((h, j) => { if (h) o[h] = r[j] === undefined ? '' : r[j]; });\n      rows.push(o);\n    }\n    out[tab] = { headers, col, rows };\n  }\n  return out;\n}\nfunction requireCols(t, tab, names) {\n  const miss = names.filter(n => !(n in t[tab].col));\n  if (miss.length) throw new Error(`Sheet tab ${tab} is missing header(s) in row ${HDR_ROW}: ${miss.join(', ')}. Add them exactly as spelt (see setup guide).`);\n}\nfunction cell(t, tab, header, row, value) {\n  return { range: `'${tab}'!${colLetter(t[tab].col[header])}${row}`, values: [[value]] };\n}\nfunction str(v) { return v === null || v === undefined ? '' : String(v).trim(); }\nfunction firstName(full) {\n  const f = str(full).split(/\\s+/)[0];\n  return f && /^[A-Za-z][A-Za-z'\\-]+$/.test(f) ? f : '';\n}\nfunction validEmail(e) { return /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[a-z]{2,}$/i.test(str(e)); }\n\n// ---- Email building ----\nfunction b64(s) { return Buffer.from(s, 'utf8').toString('base64'); }\nfunction b64url(s) { return b64(s).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, ''); }\nfunction encHeader(s) { return /^[\\x20-\\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`; }\nfunction buildRaw({ fromName, fromEmail, to, subject, body, inReplyTo, replyTo, unsubscribeTo }) {\n  const h = [\n    `From: ${encHeader(fromName)} <${fromEmail}>`,\n    `To: ${to}`,\n    `Subject: ${encHeader(subject)}`,\n    'MIME-Version: 1.0',\n    'Content-Type: text/plain; charset=UTF-8',\n    'Content-Transfer-Encoding: base64',\n  ];\n  if (replyTo) h.push(`Reply-To: ${replyTo}`);\n  if (inReplyTo) { h.push(`In-Reply-To: ${inReplyTo}`); h.push(`References: ${inReplyTo}`); }\n  if (unsubscribeTo) h.push(`List-Unsubscribe: <mailto:${unsubscribeTo}?subject=unsubscribe>`);\n  const bodyB64 = b64(body).replace(/(.{76})/g, '$1\\r\\n');\n  return b64url(h.join('\\r\\n') + '\\r\\n\\r\\n' + bodyB64);\n}\nfunction signature(cfg) {\n  return ['Thanks,', cfg.SENDER_NAME, 'WeQuote', cfg.SENDER_EMAIL + (cfg.SENDER_PHONE ? ' | ' + cfg.SENDER_PHONE : '')].join('\\n');\n}\nconst CONSENT_TEXT = {\n  'Existing relationship': \"we've worked with you before\",\n  'Opted in (written)': 'you asked to receive quote requests from WeQuote',\n  'Verbal consent (call)': \"you told us on the phone you're happy to receive quote requests\",\n};\nfunction footer(cfg, consent) {\n  const why = CONSENT_TEXT[consent] || 'you agreed to receive quote requests from WeQuote';\n  return `\\n\\n--\\nYou're getting this because ${why}. Reply \"unsubscribe\" and we won't email you again.`;\n}\nfunction isTestJob(cfg, jobNo) {\n  return cfg.TEST_MODE === true || /^WQ-SAMPLE|^TEST/i.test(str(jobNo));\n}\n// Everything needed to write to one RFQ row, from the four tabs\nfunction rfqContext(t, r) {\n  const sub = t.B_Subcontractors.rows.find(s => str(s['Sub ID']) === str(r['Sub ID'])) || null;\n  const pkg = t.C_Packages.rows.find(p => str(p['Package ID']) === str(r['Package ID'])) || null;\n  const jobNo = pkg ? str(pkg['Job no.']) : str(r['Package ID']).replace(/-[A-Z]+$/, '');\n  const job = t.C_Jobs.rows.find(j => str(j['Job no.']) === jobNo) || null;\n  return { sub, pkg, job, jobNo };\n}\nfunction subjectFor(ctx, r, dueISO) {\n  const trade = ctx.pkg ? str(ctx.pkg['Trade']) || str(ctx.pkg['Trade code']) : str(r['Trade']);\n  const proj = ctx.job ? str(ctx.job['Project name']).replace(/^SAMPLE - /, '') : '';\n  const sub = ctx.job ? str(ctx.job['Suburb']) : '';\n  return `Quote request: ${trade} - ${proj}${sub ? ', ' + sub : ''} - due ${shortDate(dueISO)} [${str(r['Package ID'])}]`;\n}\n// ---- end shared helpers ----\n\nconst p = $('Reply check').item.json;\nreturn { json: { body: { valueInputOption: 'USER_ENTERED', data: [\n  { range: p.sentRange, values: [[todayISO()]] },\n  { range: p.logRange, values: [[`W3 ${nowStamp()}: ${p.action} sent${p.test ? ' (TEST)' : ''}`]] },\n] } } };\n",
+        "mode": "runOnceForEachItem"
+      }
+    },
+    {
+      "id": "b06cf460-36db-5e5e-9bd3-cd227c097eb8",
+      "name": "Write reminder sent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SHEETS_BASE }}/spreadsheets/{{ $('Config').first().json.SPREADSHEET_ID }}/values:batchUpdate",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets (tam@wequote.com.au)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "fe502c04-9c62-0be6-0a8b-4d9c9fb7f2a5",
+      "name": "Row update (skipped)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// ---- WeQuote shared helpers (copied into each Code node at build time) ----\nconst TZ = 'Australia/Melbourne';\nconst HDR_ROW = 4; // header row on every tab\n\nfunction todayISO(now) {\n  // yyyy-mm-dd in Melbourne time\n  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now || new Date());\n  return p;\n}\nfunction nowStamp(now) {\n  return new Intl.DateTimeFormat('en-AU', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(now || new Date());\n}\nfunction serialToISO(v) {\n  // Sheets serial number (days since 1899-12-30) or ISO/dd/mm/yyyy string -> yyyy-mm-dd, '' if blank\n  if (v === null || v === undefined || v === '') return '';\n  if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000).toISOString().slice(0, 10);\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);\n  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;\n  return '';\n}\nfunction niceDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);\n}\nfunction shortDate(iso) {\n  if (!iso) return '';\n  const d = new Date(iso + 'T12:00:00Z');\n  return new Intl.DateTimeFormat('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(d);\n}\nfunction isWorkingDay(iso, holidays) {\n  const dow = new Date(iso + 'T12:00:00Z').getUTCDay();\n  return dow !== 0 && dow !== 6 && !(holidays || []).includes(iso);\n}\nfunction addWorkingDays(iso, n, holidays) {\n  let d = new Date(iso + 'T12:00:00Z');\n  let left = n;\n  while (left > 0) {\n    d = new Date(d.getTime() + 86400000);\n    if (isWorkingDay(d.toISOString().slice(0, 10), holidays)) left--;\n  }\n  return d.toISOString().slice(0, 10);\n}\nfunction colLetter(i) { // 0-based -> A, B, ..., AA\n  let s = ''; i += 1;\n  while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); }\n  return s;\n}\n// Parse a values:batchGet response into tables keyed by tab name\nfunction parseTables(resp) {\n  const out = {};\n  for (const vr of resp.valueRanges || []) {\n    const tab = vr.range.split('!')[0].replace(/^'|'$/g, '');\n    const vals = vr.values || [];\n    const headers = (vals[0] || []).map(h => String(h || '').trim());\n    const col = {}; headers.forEach((h, i) => { if (h && !(h in col)) col[h] = i; });\n    const rows = [];\n    for (let i = 1; i < vals.length; i++) {\n      const r = vals[i] || [];\n      const o = { _row: HDR_ROW + i };\n      headers.forEach((h, j) => { if (h) o[h] = r[j] === undefined ? '' : r[j]; });\n      rows.push(o);\n    }\n    out[tab] = { headers, col, rows };\n  }\n  return out;\n}\nfunction requireCols(t, tab, names) {\n  const miss = names.filter(n => !(n in t[tab].col));\n  if (miss.length) throw new Error(`Sheet tab ${tab} is missing header(s) in row ${HDR_ROW}: ${miss.join(', ')}. Add them exactly as spelt (see setup guide).`);\n}\nfunction cell(t, tab, header, row, value) {\n  return { range: `'${tab}'!${colLetter(t[tab].col[header])}${row}`, values: [[value]] };\n}\nfunction str(v) { return v === null || v === undefined ? '' : String(v).trim(); }\nfunction firstName(full) {\n  const f = str(full).split(/\\s+/)[0];\n  return f && /^[A-Za-z][A-Za-z'\\-]+$/.test(f) ? f : '';\n}\nfunction validEmail(e) { return /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[a-z]{2,}$/i.test(str(e)); }\n\n// ---- Email building ----\nfunction b64(s) { return Buffer.from(s, 'utf8').toString('base64'); }\nfunction b64url(s) { return b64(s).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, ''); }\nfunction encHeader(s) { return /^[\\x20-\\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`; }\nfunction buildRaw({ fromName, fromEmail, to, subject, body, inReplyTo, replyTo, unsubscribeTo }) {\n  const h = [\n    `From: ${encHeader(fromName)} <${fromEmail}>`,\n    `To: ${to}`,\n    `Subject: ${encHeader(subject)}`,\n    'MIME-Version: 1.0',\n    'Content-Type: text/plain; charset=UTF-8',\n    'Content-Transfer-Encoding: base64',\n  ];\n  if (replyTo) h.push(`Reply-To: ${replyTo}`);\n  if (inReplyTo) { h.push(`In-Reply-To: ${inReplyTo}`); h.push(`References: ${inReplyTo}`); }\n  if (unsubscribeTo) h.push(`List-Unsubscribe: <mailto:${unsubscribeTo}?subject=unsubscribe>`);\n  const bodyB64 = b64(body).replace(/(.{76})/g, '$1\\r\\n');\n  return b64url(h.join('\\r\\n') + '\\r\\n\\r\\n' + bodyB64);\n}\nfunction signature(cfg) {\n  return ['Thanks,', cfg.SENDER_NAME, 'WeQuote', cfg.SENDER_EMAIL + (cfg.SENDER_PHONE ? ' | ' + cfg.SENDER_PHONE : '')].join('\\n');\n}\nconst CONSENT_TEXT = {\n  'Existing relationship': \"we've worked with you before\",\n  'Opted in (written)': 'you asked to receive quote requests from WeQuote',\n  'Verbal consent (call)': \"you told us on the phone you're happy to receive quote requests\",\n};\nfunction footer(cfg, consent) {\n  const why = CONSENT_TEXT[consent] || 'you agreed to receive quote requests from WeQuote';\n  return `\\n\\n--\\nYou're getting this because ${why}. Reply \"unsubscribe\" and we won't email you again.`;\n}\nfunction isTestJob(cfg, jobNo) {\n  return cfg.TEST_MODE === true || /^WQ-SAMPLE|^TEST/i.test(str(jobNo));\n}\n// Everything needed to write to one RFQ row, from the four tabs\nfunction rfqContext(t, r) {\n  const sub = t.B_Subcontractors.rows.find(s => str(s['Sub ID']) === str(r['Sub ID'])) || null;\n  const pkg = t.C_Packages.rows.find(p => str(p['Package ID']) === str(r['Package ID'])) || null;\n  const jobNo = pkg ? str(pkg['Job no.']) : str(r['Package ID']).replace(/-[A-Z]+$/, '');\n  const job = t.C_Jobs.rows.find(j => str(j['Job no.']) === jobNo) || null;\n  return { sub, pkg, job, jobNo };\n}\nfunction subjectFor(ctx, r, dueISO) {\n  const trade = ctx.pkg ? str(ctx.pkg['Trade']) || str(ctx.pkg['Trade code']) : str(r['Trade']);\n  const proj = ctx.job ? str(ctx.job['Project name']).replace(/^SAMPLE - /, '') : '';\n  const sub = ctx.job ? str(ctx.job['Suburb']) : '';\n  return `Quote request: ${trade} - ${proj}${sub ? ', ' + sub : ''} - due ${shortDate(dueISO)} [${str(r['Package ID'])}]`;\n}\n// ---- end shared helpers ----\n\nreturn { json: { body: { valueInputOption: 'USER_ENTERED', data: [\n  { range: $json.logRange, values: [[`W3 ${nowStamp()}: ${$json.action} NOT sent - the sub has replied in the thread. Read it and update Status.`]] },\n] } } };\n",
+        "mode": "runOnceForEachItem"
+      }
+    },
+    {
+      "id": "176f1e16-7a0b-b168-3e15-f7c96250b899",
+      "name": "Write skipped note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SHEETS_BASE }}/spreadsheets/{{ $('Config').first().json.SPREADSHEET_ID }}/values:batchUpdate",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets (tam@wequote.com.au)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "567e748c-c3d8-45c8-3672-10bc6a5b68cf",
+      "name": "Email Tam digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.GMAIL_BASE }}/users/me/messages/send",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "gmailOAuth2",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ raw: $json.raw }) }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail (tam@wequote.com.au)"
+        }
+      }
+    },
+    {
+      "id": "52b8ed1d-0a43-0c9d-bd12-62570dd0563b",
+      "name": "Any No response marks?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "be5384c3-b047-e00d-97ea-ae7e97fb5913",
+              "leftValue": "={{ $('Plan chase').item.json.hasUpdates }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "692a8f5a-7e99-5754-b6a8-bcca8ae109a2",
+      "name": "Write No response",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.SHEETS_BASE }}/spreadsheets/{{ $('Config').first().json.SPREADSHEET_ID }}/values:batchUpdate",
+        "options": {},
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Plan chase').item.json.body) }}"
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets (tam@wequote.com.au)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "8:00 weekdays": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read sheet": {
+      "main": [
+        [
+          {
+            "node": "Plan chase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan chase": {
+      "main": [
+        [
+          {
+            "node": "Reminder or digest?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder or digest?": {
+      "main": [
+        [
+          {
+            "node": "Get thread",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Tam digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get thread": {
+      "main": [
+        [
+          {
+            "node": "Reply check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply check": {
+      "main": [
+        [
+          {
+            "node": "No reply yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No reply yet?": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Row update (skipped)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminder": {
+      "main": [
+        [
+          {
+            "node": "Row update (sent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row update (sent)": {
+      "main": [
+        [
+          {
+            "node": "Write reminder sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row update (skipped)": {
+      "main": [
+        [
+          {
+            "node": "Write skipped note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Tam digest": {
+      "main": [
+        [
+          {
+            "node": "Any No response marks?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any No response marks?": {
+      "main": [
+        [
+          {
+            "node": "Write No response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Australia/Melbourne",
+    "saveManualExecutions": true
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

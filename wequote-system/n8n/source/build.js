@@ -1,0 +1,156 @@
+// Builds the n8n workflow JSON files. Usage: node build.js <outDir> [--test <mockBaseUrl>]
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const outDir = process.argv[2];
+const TEST = process.argv[3] === '--test' ? process.argv[4] : null;
+const lib = fs.readFileSync(path.join(__dirname, 'lib.js'), 'utf8');
+const src = f => fs.readFileSync(path.join(__dirname, 'nodes', f), 'utf8');
+const uid = s => crypto.createHash('md5').update(s).digest('hex').replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/, '$1-$2-$3-$4-$5');
+
+function wf(name, nodes, edges, extraSettings = {}) {
+  const connections = {};
+  for (const [from, to, outIdx = 0] of edges) {
+    connections[from] = connections[from] || { main: [] };
+    while (connections[from].main.length <= outIdx) connections[from].main.push([]);
+    connections[from].main[outIdx].push({ node: to, type: 'main', index: 0 });
+  }
+  return { name, nodes, connections, active: false, pinData: {},
+    settings: { executionOrder: 'v1', timezone: 'Australia/Melbourne', saveManualExecutions: true, ...extraSettings },
+    meta: { templateCredsSetupCompleted: false }, tags: [] };
+}
+let px = 0;
+const pos = (x, y) => [x * 240, y * 200];
+function config(x, y) {
+  let code = src('config.js');
+  if (TEST) code = code.replace("'https://sheets.googleapis.com/v4'", `'${TEST}/sheets'`).replace("'https://gmail.googleapis.com/gmail/v1'", `'${TEST}/gmail'`);
+  return { id: uid('Config' + x), name: 'Config', type: 'n8n-nodes-base.code', typeVersion: 2, position: pos(x, y), parameters: { jsCode: code } };
+}
+function code(name, file, x, y, each = false) {
+  const p = { jsCode: lib + '\n' + src(file) };
+  if (each) p.mode = 'runOnceForEachItem';
+  return { id: uid(name + file), name, type: 'n8n-nodes-base.code', typeVersion: 2, position: pos(x, y), parameters: p };
+}
+const CRED = {
+  sheets: { authentication: 'predefinedCredentialType', nodeCredentialType: 'googleSheetsOAuth2Api', cred: { googleSheetsOAuth2Api: { id: 'REPLACE', name: 'Google Sheets (tam@wequote.com.au)' } } },
+  gmail: { authentication: 'predefinedCredentialType', nodeCredentialType: 'gmailOAuth2', cred: { gmailOAuth2: { id: 'REPLACE', name: 'Gmail (tam@wequote.com.au)' } } },
+  anthropic: { authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', cred: { httpHeaderAuth: { id: 'REPLACE', name: 'Anthropic API key' } } },
+};
+function http(name, { method = 'GET', url, query, body, headers, cred, retry, onError }, x, y) {
+  const c = CRED[cred];
+  const p = { method, url, options: {} };
+  if (TEST) { p.authentication = 'none'; } else {
+    p.authentication = c.authentication;
+    if (c.nodeCredentialType) p.nodeCredentialType = c.nodeCredentialType;
+    if (c.genericAuthType) p.genericAuthType = c.genericAuthType;
+  }
+  if (query) { p.sendQuery = true; p.queryParameters = { parameters: Object.entries(query).map(([name, value]) => ({ name, value })) }; }
+  if (headers) { p.sendHeaders = true; p.headerParameters = { parameters: Object.entries(headers).map(([name, value]) => ({ name, value })) }; }
+  if (body) { p.sendBody = true; p.specifyBody = 'json'; p.jsonBody = body; }
+  const n = { id: uid(name + url), name, type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(x, y), parameters: p };
+  if (!TEST) n.credentials = c.cred;
+  if (retry) { n.retryOnFail = true; n.maxTries = 3; n.waitBetweenTries = 5000; }
+  if (onError) n.onError = onError;
+  return n;
+}
+function cron(name, expr, x, y) {
+  return { id: uid(name + expr), name, type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: pos(x, y),
+    parameters: { rule: { interval: [{ field: 'cronExpression', expression: expr }] } } };
+}
+const manual = (x, y) => ({ id: uid('manual' + x + y), name: 'Run now (manual)', type: 'n8n-nodes-base.manualTrigger', typeVersion: 1, position: pos(x, y), parameters: {} });
+function iff(name, left, op, right, x, y) {
+  const operator = op === 'num0' ? { type: 'number', operation: 'equals' } : op === 'true' ? { type: 'boolean', operation: 'true', singleValue: true } : op === 'false' ? { type: 'boolean', operation: 'false', singleValue: true } : op === 'notEmpty' ? { type: 'string', operation: 'notEmpty', singleValue: true } : { type: 'string', operation: 'equals' };
+  const cond = { id: uid(name + left), leftValue: left, operator };
+  if (op === 'num0') cond.rightValue = 0; else if (op === 'equals') cond.rightValue = right;
+  return { id: uid(name), name, type: 'n8n-nodes-base.if', typeVersion: 2.2, position: pos(x, y),
+    parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose', version: 2 }, conditions: [cond], combinator: 'and' }, options: {} } };
+}
+const C = "$('Config').first().json";
+const SHEET_URL = `={{ ${C}.SHEETS_BASE }}/spreadsheets/{{ ${C}.SPREADSHEET_ID }}/values:batchGet?ranges=D_RFQ_Log!A4:AZ1004&ranges=B_Subcontractors!A4:AZ1004&ranges=C_Packages!A4:AZ1004&ranges=C_Jobs!A4:AZ1004&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`;
+const WRITE_URL = `={{ ${C}.SHEETS_BASE }}/spreadsheets/{{ ${C}.SPREADSHEET_ID }}/values:batchUpdate`;
+const SEND_URL = `={{ ${C}.GMAIL_BASE }}/users/me/messages/send`;
+const readSheet = (x, y) => http('Read sheet', { url: SHEET_URL, cred: 'sheets', retry: true }, x, y);
+const write = (name, x, y) => http(name, { method: 'POST', url: WRITE_URL, body: '={{ JSON.stringify($json.body) }}', cred: 'sheets', retry: true }, x, y);
+const send = (name, rawExpr, x, y, thread) => http(name, { method: 'POST', url: SEND_URL, cred: 'gmail',
+  body: thread ? `={{ JSON.stringify({ raw: ${rawExpr}, threadId: ${thread} }) }}` : `={{ JSON.stringify({ raw: ${rawExpr} }) }}` }, x, y);
+
+// ---------- W2 ----------
+const w2 = wf('WeQuote W2 - Send approved RFQs', [
+  cron('Every hour 8:05-16:05 weekdays', '5 8-16 * * 1-5', 0, 0), manual(0, 1), config(1, 0), readSheet(2, 0),
+  code('Plan sends', 'w2_plan.js', 3, 0),
+  iff('Send or block?', '={{ $json.action }}', 'equals', 'send', 4, 0),
+  http('Already sent?', { url: `={{ ${C}.GMAIL_BASE }}/users/me/messages`, query: { q: '={{ $json.searchQ }}', maxResults: '5' }, cred: 'gmail', retry: true }, 5, 0),
+  iff('Not sent before?', '={{ ($json.messages || []).length }}', 'num0', 0, 6, 0),
+  send('Send RFQ', "$('Plan sends').item.json.raw", 7, -0.5),
+  http('Get Message-ID', { url: `={{ ${C}.GMAIL_BASE }}/users/me/messages/{{ $json.id }}`, query: { format: 'metadata', metadataHeaders: 'Message-ID' }, cred: 'gmail', retry: true }, 8, -0.5),
+  code('Row update (sent)', 'w2_rowsent.js', 9, -0.5, true), write('Write sent row', 10, -0.5),
+  code('Summary email', 'w2_summary.js', 11, -0.5), send('Email Tam summary', '$json.raw', 12, -0.5),
+  code('Row update (found in Sent)', 'w2_rowexisting.js', 7, 0.8, true), write('Write found row', 8, 0.8),
+  code('Row update (blocked)', 'w2_blocked.js', 5, 1.5), write('Write blocked notes', 6, 1.5),
+], [
+  ['Every hour 8:05-16:05 weekdays', 'Config'], ['Run now (manual)', 'Config'], ['Config', 'Read sheet'], ['Read sheet', 'Plan sends'],
+  ['Plan sends', 'Send or block?'], ['Send or block?', 'Already sent?', 0], ['Send or block?', 'Row update (blocked)', 1],
+  ['Already sent?', 'Not sent before?'], ['Not sent before?', 'Send RFQ', 0], ['Not sent before?', 'Row update (found in Sent)', 1],
+  ['Send RFQ', 'Get Message-ID'], ['Get Message-ID', 'Row update (sent)'], ['Row update (sent)', 'Write sent row'],
+  ['Write sent row', 'Summary email'], ['Summary email', 'Email Tam summary'],
+  ['Row update (found in Sent)', 'Write found row'], ['Row update (blocked)', 'Write blocked notes'],
+]);
+// Summary must run once after all rows: make it run once for all items (default mode) - it reads Row update (sent).all()
+
+// ---------- W3 ----------
+const w3 = wf('WeQuote W3 - Daily chasing (8:00 working days)', [
+  cron('8:00 weekdays', '0 8 * * 1-5', 0, 0), manual(0, 1), config(1, 0), readSheet(2, 0),
+  code('Plan chase', 'w3_plan.js', 3, 0),
+  iff('Reminder or digest?', '={{ $json.kind }}', 'equals', 'email', 4, 0),
+  http('Get thread', { url: `={{ ${C}.GMAIL_BASE }}/users/me/threads/{{ $json.threadId }}`, query: { format: 'metadata', metadataHeaders: 'From' }, cred: 'gmail', retry: true }, 5, -0.5),
+  code('Reply check', 'w3_replycheck.js', 6, -0.5, true),
+  iff('No reply yet?', '={{ $json.replied }}', 'false', null, 7, -0.5),
+  send('Send reminder', "$('Reply check').item.json.raw", 8, -1, "$('Reply check').item.json.threadId"),
+  code('Row update (sent)', 'w3_rowsent.js', 9, -1, true), write('Write reminder sent', 10, -1),
+  code('Row update (skipped)', 'w3_rowskipped.js', 8, 0, true), write('Write skipped note', 9, 0),
+  send('Email Tam digest', '$json.raw', 5, 1),
+  iff('Any No response marks?', "={{ $('Plan chase').item.json.hasUpdates }}", 'true', null, 6, 1),
+  http('Write No response', { method: 'POST', url: WRITE_URL, body: "={{ JSON.stringify($('Plan chase').item.json.body) }}", cred: 'sheets', retry: true }, 7, 1),
+], [
+  ['8:00 weekdays', 'Config'], ['Run now (manual)', 'Config'], ['Config', 'Read sheet'], ['Read sheet', 'Plan chase'],
+  ['Plan chase', 'Reminder or digest?'], ['Reminder or digest?', 'Get thread', 0], ['Reminder or digest?', 'Email Tam digest', 1],
+  ['Get thread', 'Reply check'], ['Reply check', 'No reply yet?'], ['No reply yet?', 'Send reminder', 0], ['No reply yet?', 'Row update (skipped)', 1],
+  ['Send reminder', 'Row update (sent)'], ['Row update (sent)', 'Write reminder sent'], ['Row update (skipped)', 'Write skipped note'],
+  ['Email Tam digest', 'Any No response marks?'], ['Any No response marks?', 'Write No response', 0],
+]);
+
+// ---------- W4 ----------
+const ANTHROPIC_URL = TEST ? `${TEST}/anthropic/v1/messages` : 'https://api.anthropic.com/v1/messages';
+const w4 = wf('WeQuote W4 - Sort RFQ replies (every 15 min)', [
+  cron('Every 15 min 7:00-18:45 weekdays', '*/15 7-18 * * 1-5', 0, 0), manual(0, 1), config(1, 0), readSheet(2, 0),
+  http('Get labels', { url: `={{ ${C}.GMAIL_BASE }}/users/me/labels`, cred: 'gmail', retry: true }, 3, 0),
+  http('List new mail', { url: `={{ ${C}.GMAIL_BASE }}/users/me/messages`, query: { q: `=in:inbox -from:me newer_than:3d -label:{{ ${C}.PROCESSED_LABEL }}`, maxResults: '50' }, cred: 'gmail', retry: true }, 4, 0),
+  code('Match replies', 'w4_match.js', 5, 0),
+  http('Get message', { url: `={{ ${C}.GMAIL_BASE }}/users/me/messages/{{ $json.messageId }}`, query: { format: 'full' }, cred: 'gmail', retry: true }, 6, 0),
+  code('Parse email', 'w4_parse.js', 7, 0, true),
+  http('Classify with Claude', { method: 'POST', url: ANTHROPIC_URL, body: '={{ JSON.stringify($json.claudeBody) }}', cred: 'anthropic', retry: true,
+    headers: { 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01' } }, 8, 0),
+  code('Decide', 'w4_decide.js', 9, 0, true),
+  write('Update sheet', 10, 0),
+  http('Mark processed', { method: 'POST', url: `={{ ${C}.GMAIL_BASE }}/users/me/messages/{{ $('Decide').item.json.messageId }}/modify`, body: "={{ JSON.stringify({ addLabelIds: [$('Decide').item.json.labelId] }) }}", cred: 'gmail', retry: true }, 11, 0),
+  iff('Tell Tam?', "={{ $('Decide').item.json.notifyRaw }}", 'notEmpty', null, 12, -0.5),
+  send('Email Tam', "$('Decide').item.json.notifyRaw", 13, -0.5),
+  iff('Draft reply?', "={{ $('Decide').item.json.draftRaw }}", 'notEmpty', null, 12, 0.7),
+  http('Create Gmail draft', { method: 'POST', url: `={{ ${C}.GMAIL_BASE }}/users/me/drafts`, body: "={{ JSON.stringify({ message: { raw: $('Decide').item.json.draftRaw, threadId: $('Decide').item.json.threadId } }) }}", cred: 'gmail' }, 13, 0.7),
+], [
+  ['Every 15 min 7:00-18:45 weekdays', 'Config'], ['Run now (manual)', 'Config'], ['Config', 'Read sheet'], ['Read sheet', 'Get labels'],
+  ['Get labels', 'List new mail'], ['List new mail', 'Match replies'], ['Match replies', 'Get message'], ['Get message', 'Parse email'],
+  ['Parse email', 'Classify with Claude'], ['Classify with Claude', 'Decide'], ['Decide', 'Update sheet'], ['Update sheet', 'Mark processed'],
+  ['Mark processed', 'Tell Tam?'], ['Tell Tam?', 'Email Tam', 0], ['Mark processed', 'Draft reply?'], ['Draft reply?', 'Create Gmail draft', 0],
+]);
+
+// ---------- Error alert ----------
+const werr = wf('WeQuote - Error alert', [
+  { id: uid('errtrig'), name: 'When a WeQuote workflow fails', type: 'n8n-nodes-base.errorTrigger', typeVersion: 1, position: pos(0, 0), parameters: {} },
+  config(1, 0),
+  code('Build alert', 'err_alert.js', 2, 0),
+  send('Email Tam alert', '$json.raw', 3, 0),
+], [['When a WeQuote workflow fails', 'Config'], ['Config', 'Build alert'], ['Build alert', 'Email Tam alert']]);
+
+fs.mkdirSync(outDir, { recursive: true });
+for (const [f, w] of [['W2_send_RFQs.json', w2], ['W3_daily_chasing.json', w3], ['W4_sort_replies.json', w4], ['W0_error_alert.json', werr]])
+  fs.writeFileSync(path.join(outDir, f), JSON.stringify(w, null, 2));
+console.log('built', outDir, TEST ? '(TEST build)' : '');

@@ -1,0 +1,107 @@
+JOIN|kjoinery.com.au|KJoinery Services Pty Ltd|0422 630 203|-|Unit 2/140 Eucumbene Dr, Ravenhall VIC 3023|Kitchen joinery, cabinetry, shop fittings
+JOIN|cuttingedgeinteriors.com.au|Cutting Edge Interiors|0430 791 130|contact@cuttingedgeinteriors.com.au|2/14 Kempson Court, Keysborough VIC|Office fitouts, shopfitting, cabinetry
+DROP|emeraldcj.com.au|site not reachable
+JOIN|formlinejoinery.com.au|Formline Joinery|0401 869 565|admin@formlinejoinery.com.au|Campbellfield VIC|Commercial joinery, shop fitouts, cabinetry
+JOIN|meashopfitting.com.au|MEA Shopfitting|0426 380 404|info@meashopfitting.com.au|Williams Landing VIC|Retail, hospitality, office, healthcare fitouts
+JOIN|bestassembly.com.au|Best Assembly Pty Ltd|(03) 9587 4517|project@bestassembly.com.au|45 Renver Rd, Clayton VIC 3168|Commercial joinery fitout, office furniture
+ELEC|stlelectrical.com.au|STL Electrical|(03) 9889 3341|-|25 Carnarvon St, Hawthorn East VIC|Switchboards, lighting, rewiring (residential-leaning)
+ELEC|vuelectrical.com.au|VU Electrical|0475 666 999|-|51A Knight Ave, Sunshine North VIC 3020|Residential, commercial, industrial electrical
+ELEC|cammaelectrical.com.au|Camma Electrical|0480 094 291|cammaelectrical@gmail.com|Nunawading VIC|Residential and commercial electrical
+ELEC|j3telectrical.com.au|J3t Electrical Services|0401 704 374|info@j3telectrical.com|5 Dinah Parade, Keilor East VIC 3033|Commercial and industrial electrical
+ELEC|daytonaelectrical.com.au|Daytona Electrical|0418 325 761|hello@daytonaelectrical.com.au|Lilydale VIC 3140 (PO Box)|Commercial, industrial electrical, switchboards
+ELEC|electricalunity.com.au|Electrical Unity|1300 783 090|info@electricalunity.com.au|53-55 North St, Richmond VIC|Medical and commercial fitouts, UPS, nurse call
+ELEC|carlinco.com|Carlin Co Electrical|0432 632 346|-|Melbourne VIC|Residential and commercial electrical
+MECH|amair.com.au|AM Air|(03) 8774 3635|info@amair.com.au|Berwick VIC|Air conditioning, ventilation, refrigeration
+MECH|projectairmelbourne.au|Project Air Melbourne Pty Ltd|(03) 9558 0081|admin@projectairmelbourne.au|Unit 15/94-102 Keys Rd, Cheltenham VIC 3204|HVAC design, install, commissioning, controls
+MECH|airmarshall.com.au|Air Marshall|0425 813 343|-|North Melbourne VIC 3051 (PO Box)|HVAC maintenance, controls, fit-outs (email is a named person's: left out)
+MECH|jsmmechanical.com.au|JSM Mechanical Services|(03) 8632 3200|info@jsmmechanical.com.au|Melbourne VIC|HVAC, refrigeration, mechanical ESM
+MECH|heatcoolmasters.com.au|HeatCool|(03) 9034 5859|services@heatcoolgroup.com.au|Vermont VIC|Heating, cooling, hot water (residential-leaning)
+MECH|fandm.com.au|Fraser & Mountain Group|(03) 9387 9933|reception@fandm.com.au|22 Swanston St, Preston VIC 3072|Commercial and industrial HVAC
+MECH|optimumairvic.com|Optimum Air|0401 267 212|admin@optimumairvic.com|7 Oban Rd, Ringwood North VIC 3134|HVAC design, install, balancing
+PLUMB|mccarthyplumbinggroup.com.au|McCarthy Plumbing Group|(03) 9931 0905|info@mccarthyplumbinggroup.com.au|6/8 Supertron Ct, Laverton North VIC 3026|Commercial maintenance and projects, gas fitting
+PLUMB|eastplumbingco.com.au|East Plumbing Co|(03) 8905 4957|admin@eastplumbingco.com.au|Unit 14/1-7 Canterbury Rd, Braeside VIC|Commercial, industrial and maintenance plumbing
+FIREP|melfire.com.au|Melfire Pty Ltd|1300 134 971|service@melfire.com.au|Northland Centre VIC 3072 (PO Box)|Fire pumps, testing, maintenance (service-leaning)
+FIREP|ptechfire.com.au|Pyro Tech Fire Safety|0447 393 823|-|-|Extinguishers, hydrants, emergency lighting (service-leaning)
+FIREP|gemfire.com.au|GEM Fire|1300 134 170|sales@gemfire.com.au|14 Jack St, Carrum Downs VIC 3201|Wet and dry fire design, install, maintenance
+DROP|melbournefireprotection.com.au|no phone, email or address on site
+FIREP|firecentral.com.au|Fire Central|1300 614 998|-|333 Drummond St, Carlton VIC 3053|Detection, sprinklers, hydrants (email is a named person's: left out)
+DEMO|whelanthewrecker.com.au|Whelan the Wrecker|(03) 9948 5777|info@whelanthewrecker.com.au|577 Plummer St, Port Melbourne VIC 3207|Demolition, strip outs, asbestos removal
+DEMO|terrazagroup.com.au|Terraza Group|0433 697 125|terrazagroupsolutions@gmail.com|Dandenong VIC|Demolition, excavation, concrete removal
+DEMO|onspotdemolitionmelbourne.com.au|On Spot Demolition|0416 610 105|info@onspotdemolition.com|Melbourne VIC|Commercial demolition, strip outs
+DEMO|remove-it.com.au|Remove It|0452 071 565|-|Dandenong VIC|Asbestos removal, soft strip, de-fitting
+DEMO|safebetdemolition.com.au|SAFEBET Pty Ltd|0432 898 966|-|4 Muller St, Baranduda VIC 3688 (regional, near Wodonga)|Commercial and industrial demolition, strip-outs
+DEMO|bisondemolitiongroup.com.au|Bison Demolition Group|1300 190 387|mail@bisondemolitiongroup.com.au|189 Northbourne Rd, Campbellfield VIC|Commercial demolition, strip outs, asbestos
+DEMO|woodsonsdemolition.com.au|Woodsons Demolition|0458 443 912|-|23 Market Rd, Sunshine VIC 3020|Heritage, partial, tight-access demolition, strip outs (emails are named people's: left out)
+DEMO|devodemolition.com.au|Devo Demolition|0426 652 556|info@devodemolition.com.au|Melbourne VIC|Commercial strip-outs, make-goods, floor removal
+PLUMB|eliteflowplumbing.com.au|Elite Flow Plumbing|0432 655 802|eliteflowplumbing@hotmail.com|Glenroy VIC|General plumbing, gas, drainage (residential-leaning)
+DROP|melbcommercialplumbing.com.au|site not reachable
+PLUMB|eliteplumb.com.au|Elite Plumbing & Roofing Pty Ltd|(03) 9497 9707|admin@eliteplumb.com.au|18/324 Settlement Rd, Thomastown VIC 3074|Plumbing, roofing, drains, gas fitting
+PLUMB|ajmplumbingmelbourne.com.au|AJM Plumbing|1300 560 200|-|Ringwood VIC 3134 (PO Box)|Commercial, gasfitting, drainage, maintenance
+PLUMB|cameronheathplumbing.com.au|Cameron Heath Plumbing|0408 227 276|cameronheathplumbing@y7mail.com|Melbourne VIC|Industrial, commercial, residential plumbing
+PLUMB|aquaaceplumbing.com.au|Aqua Ace Plumbing|0456 677 072|-|Sunbury VIC|Gas, roof, drainage (residential-leaning; email is a named person's: left out)
+PLUMB|mamonesplumbing.com.au|Mamone's Plumbing & Gas|1300 626 663|info@mamonesplumbing.com|Sunshine VIC|Gas fitting, drains, hot water (residential-leaning)
+PLUMB|southmelbplumbingco.com|South Melbourne Plumbing Co.|(03) 8592 7111|office@southmelbplumbingco.com|South Melbourne VIC 3205 (PO Box)|Education, hospitality, fit-out, multi-res plumbing
+WPRF|strongholdwaterproofing.com.au|Stronghold Waterproofing|0478 069 923|info@strongholdwaterproofing.com.au|Melbourne VIC|Roofs, basements, balconies, planters
+DROP|liquidrubbermelb.com.au|same business as waterproofingfew.com.au (same phone and email)
+DROP|roofandconcreteremedial.com.au|RCR Services is based in Beresfield NSW
+WPRF|sealtitewaterproofing.com.au|Sealtite Waterproofing & Caulking|0481 364 884|sealtite.victoria@gmail.com|129 Gore St, Fitzroy VIC 3065|Basement, balcony, roof waterproofing, caulking
+WPRF|waterproofingfew.com.au|Findlay-Evans Waterproofing|(03) 8812 2918|info@waterproofingfew.com.au|Melbourne VIC|Balcony, basement, roof waterproofing rectification
+EPOXY|urbanconcretefloors.com.au|Urban Concrete Floors|(03) 9465 1183|sales@urbanconcretefloors.com.au|10/23 Heyington Ave, Thomastown VIC|Polished concrete, epoxy, coatings
+EPOXY|ausfloorworks.com.au|AusFloorworks|(03) 8820 5000|info@ausfloorworks.com.au|79 Levanswell Rd, Moorabbin VIC 3189|Polished concrete, terrazzo, epoxy
+EPOXY|msepoxyflooring.com.au|MS Epoxy Flooring & Coating|0457 423 261|info@msepoxyflooring.com.au|Unit 20, 56-68 Eucumbene Dr, Ravenhall VIC 3023|Epoxy, grinding, polishing, sealing
+POLC|allgrind.com.au|Allgrind Concrete Finishing|(03) 9001 6553|accounts@allgrind.com.au|Mernda VIC|Epoxy, polished concrete, overlays, levelling
+POLC|ultragrind.com.au|Ultra Grind|1300 763 097|info@ultragrind.com.au|Brighton VIC (also Bendigo)|Concrete polishing, epoxy, grind and seal
+EPOXY|highendepoxyflooring.au|Highend Epoxy Flooring|0401 150 830|info@highendepoxyflooring.com|21 Watson Rise, Keilor VIC 3036|Epoxy, resurfacing, polished concrete
+EPOXY|danickflooringservices.com|Danick Flooring Services|0478 075 467|info@danickflooringservices.com|13 Boroda Ct, St Albans VIC|Epoxy, polishing, grind and seal, polyaspartic
+POLC|polishedconcretemelbourne.com.au|Concrete Resurfacing Systems|1300 139 092|info@crsinfo.com.au|Mount Waverley VIC 3149 (PO Box)|Epoxy, grinding, resurfacing, polished concrete
+PFIRE|fireratingsolutions.com.au|Fire Rating Solutions|(03) 9419 1393|-|7-11 Cromwell St, Collingwood VIC|Penetration sealing, fire sprays, fire doors (email hidden on site: not decoded)
+PFIRE|passivefirestop.com.au|Passive Fire Stop|0421 766 093|info@passivefirestop.com.au|Unit 2, 20 Enterprise Dr, Bundoora VIC 3083|Penetrations, fire barriers, collars, smoke sealant
+PFIRE|trueseal.com.au|True Seal|(03) 8590 8872|admin@trueseal.com.au|Melbourne VIC|Passive fire install, certification, maintenance
+DROP|onestopfire.com.au|based in Revesby NSW
+PFIRE|blanketfireprotection.com.au|Blanket Fire Protection|1300 760 663|-|Melbourne VIC|Fire doors, fire stopping, sealing
+PFIRE|firestopvic.com|Firestop Victoria|0494 392 947|admin@firestopvic.com|West Footscray VIC|Fire stopping, penetration registers, certification
+SIGN|insigns.com.au|Insigns|(03) 9562 8482|enquiries@insigns.com.au|Braeside VIC|Commercial, pylon, wayfinding, LED signage
+SIGN|tigercorp.com.au|Tiger Corp|1800 0TIGER (as shown on site)|-|Richmond VIC|Architectural signage, pylon, wayfinding (email on site garbled: not guessed)
+SIGN|visualexposure.com.au|Visual Exposure|(03) 9311 5722|info@visualexposure.com.au|532 Somerville Rd, Sunshine West VIC|Fabrication, install, pylon, wayfinding, illuminated
+SIGN|acesign.com.au|ACE Sign|1800 996 495|sales@acesign.com.au|Sunshine West VIC|Shopfront, illuminated, wayfinding, vinyl
+DROP|connectingbrands.com.au|based in Condell Park NSW
+SIGN|signage-melbourne.au|Signage Melbourne|(03) 8353 2993|hello@signage-melbourne.au|28 Freshwater Pl, Southbank VIC 3006|Shopfront, LED, signwriting, installation
+SCAF|dpscaffold.com.au|D.P Scaffold|(03) 9303 8646|admin@dpscaffold.com.au|20 Lara Way, Campbellfield VIC 3061|Perimeter scaffold supply and erect for builders
+SCAF|kvscaffolding.com.au|KV Scaffolding|1300 902 348|info@kvscaffolding.com.au|7 Hutton St, Deanside VIC 3336|Scaffold hire, Kwikstage, containment mesh
+SCAF|absenterprize.com.au|ABS Enterprize|(03) 9305 2493|quotes@absenterprize.com.au|83 Yale Dr, Epping VIC 3076|Scaffold supply and install, edge protection
+SCAF|mastascaffoldmelbourne.com.au|Masta Scaffold Melbourne|(03) 9761 7769|-|Kilsyth VIC 3137 (PO Box)|Scaffold hire, install, design certification (email hidden on site: not decoded)
+SCAF|rhinoscaffolding.com.au|Rhino Scaffolding|0424 048 817|info@rhinoscaffolding.com.au|Coburg VIC|Kwikstage scaffold, erect and dismantle, guardrails
+SCAF|easyreachscaffolding.com.au|Easy Reach Scaffolding Pty Ltd|(03) 9457 8500|-|39-49 Longview Ct, Thomastown VIC 3074|Scaffold hire and sales, mobile towers, stair access
+SCAF|scaffolding-hire.com.au|Reliable Access Pty Ltd|0439 988 323|-|Melbourne VIC|Mobile tower and steel scaffold hire, design, inspection
+SCAF|everestscaffoldingsolutions.com.au|Everest Scaffolding Solutions|0404 713 949|info@everestscaffoldingsolutions.com.au|Melbourne VIC|Kwikstage, void protection, gantries, lift shaft infills
+SCAF|gravityscaffolds.au|Gravity Scaffold Solutions|(03) 8390 6004|reception@gravityscaffolds.com.au|76 Rebecca Dr, Ravenhall VIC 3023|Scaffold hire, access systems, design, install
+SCAF|melbournescaffoldsolutions.com.au|Melbourne Scaffold Solutions|(03) 8366 9990|sales@melbournescaffoldsolutions.com.au|620 McClelland Dr, Langwarrin VIC 3910|Kwikstage, roof access, void protection
+DOOR|impactsystems.net.au|Impact Construction Systems|(03) 9971 2022|enquire@impactsystems.net.au|5 Holland Dr, Melton VIC 3337|Doors, jambs, hardware, ceilings, partitions
+DROP|fentondoors.com.au|no phone, email or address on home page
+CEIL|proplastering.com.au|Pro Plastering Melbourne|0434 115 218|-|Melbourne VIC|Office fitout, stud framing, suspended ceilings, partitions (email is personal: left out)
+PART|nexuswallandceiling.com|Nexus Wall & Ceiling Pty Ltd|0414 103 255|quotes@nexuswallandceiling.com|Wheelers Hill VIC|Plasterboard, metal stud framing, ceilings
+DATA|electricaldatanetworks.com.au|Electrical & Data Networks Pty Ltd|1800 353 232|sales@electricaldatanetworks.com.au|Factory 3, 347-349 Old Geelong Rd, Hoppers Crossing VIC 3029|Commercial electrical, data, CCTV, access control
+DATA|detectorsecurity.com.au|Detector Security Services|(03) 9822 5111|contact@detectorsecurity.com.au|Malvern VIC|Data, phone and AV cabling, security
+SEC|ldcommunications.com.au|L&D Group & Communications|0434 521 247|admin@ldcommunications.com.au|Melbourne VIC 3000|CCTV, alarms, access control, data cabling
+DROP|austranet.com.au|no contact details on fetched page
+ROOF|constructivemetalroofing.com.au|Constructive Metal Roofing|0433 434 705|constructivemetal@hotmail.com|Croydon VIC|Commercial metal re-roofing, box gutters
+ROOF|vicmetalroofing.com.au|VIC Metal Roofing|0411 752 873|info@vicmetalroofing.com.au|Unit 5, 13 Enterprise Dr, Rowville VIC 3178|Metal roofing, re-roofing, cladding, commercial
+ROOF|commercialroofingmelbourne.com.au|Commercial Roofing Melbourne|(03) 8609 6077|sales@commercialroofingmelbourne.com.au|Melbourne VIC|Repairs, restoration, replacement, coatings
+ROOF|stormtech.melbourne|Stormtech Roofing and Cladding|1800 787 247|admin@stormtech.melbourne|Melbourne VIC|Metal roofing, re-roofing, cladding
+ROOF|activemetalroofing.com.au|Active Metal Roofing|0451 866 494|-|Melbourne VIC|Commercial and industrial re-roofing, repairs
+ROOF|iconroofing.com.au|Icon Metal Roofing|0418 770 553|-|Brighton VIC 3186 (PO Box)|Commercial roof restoration and replacement (email is a named person's: left out)
+STEEL|apsystems.net.au|APS|(03) 9466 1887|info@apsystems.net.au|25 Tullamarine Park Rd, Tullamarine VIC|Structural and architectural steel, install
+STEEL|dskfab.com.au|DSK Fab|-|admin@dskfab.com.au|Factory 8/42 Paramount Blvd, Cranbourne West VIC|Beams, columns, frames, erection, site welding
+STEEL|metfab.com.au|MetFab Steel Sales & Fabrication|(03) 9720 2653|sales@metfab.com.au|7 Ricdanic Dr, Bayswater VIC|Fabrication, cutting, bending (commercial not stated)
+STEEL|hangansteel.com.au|Hangan Steel|0433 315 606|contact@hangansteel.com.au|4/383 Dorset Rd, Bayswater VIC 3153|Structural steel fabrication and install
+STEEL|acsteelconstruction.com.au|A.C. Steel Construction|0431 885 854|info@acsteelconstruction.com.au|43 Popes Rd, Keysborough VIC|Structural steel fabricate, deliver, install
+STEEL|victoriansteel.com.au|Victorian Steel|0405 807 163|-|Melbourne VIC|Structural steel fabrication and install
+STEEL|truespec.com.au|True Spec Engineering Pty Ltd|(03) 9394 1663|info@truespec.com.au|50 Efficient Dr, Truganina VIC 3029|Steel erection, fabrication, riggers
+STEEL|structuralsteelfabricators.com.au|SSF Australia|1300 589 166|-|Dandenong South VIC|Structural steel, detailing, stairs (email is a named person's: left out)
+DROP|carpentersmelbourne.com.au|no phone or email on page
+LINE|cjjservices.com.au|CJJ Services|0411 581 642|info@cjjservices.com.au|Melbourne VIC|Car park, factory, warehouse line marking
+LINE|melbournelines.com.au|Melbourne Lines|(03) 9022 6564|-|Melbourne VIC|Car park, road, warehouse line marking
+LINE|carparkfitouts.com.au|Carpark Fitouts|0434 999 267|info@carparkfitouts.com.au|6 Advance Pl, Pakenham VIC 3810|Line marking, warehouse safety marking, impact protection
+LINE|allontheline.com.au|All On The Line|1300 057 086|-|Melbourne VIC|Car parks, factories, warehouses
+LINE|mainliner.com.au|Mainliner|(03) 9302 4676|-|97-101 Williams Rd, Dandenong South VIC 3175|Road, car park, industrial line marking
+LINE|southeastlines.com.au|South East Line Marking|1300 244 677|-|Melbourne VIC|Car parks, factory safety markings

@@ -1,0 +1,155 @@
+{
+ "title": "Builders clean quote form",
+ "project": [
+  [
+   "Quote reference",
+   "WQ-SAMPLE-0001-CLEAN"
+  ],
+  [
+   "Project",
+   "Planet Fitness Broadmeadows - gym fitout of Tenancy 4 & 5"
+  ],
+  [
+   "Site",
+   "1185-1197 Pascoe Vale Road, Broadmeadows VIC 3047"
+  ],
+  [
+   "Trade",
+   "Builders clean"
+  ],
+  [
+   "Job type",
+   "Fitout of existing tenancy"
+  ],
+  [
+   "Building type",
+   "Gym / retail tenancy (BCA Class 6)"
+  ],
+  [
+   "Region",
+   "Melbourne - north"
+  ],
+  [
+   "Floor area",
+   "1,812 m2 total (zone areas in the pricing table)"
+  ],
+  [
+   "Scope",
+   "Detail clean at completion (G001). Quantities below are floor areas from A100."
+  ],
+  [
+   "Glazing",
+   "Shopfront glazing clean inside and out; existing shopfront retained"
+  ],
+  [
+   "Drawings",
+   "Architectural Tender Issue 06/10/2026 + Retail Standards + Structural 02/11/2026 (link in email)"
+  ],
+  [
+   "Quotes due",
+   "TBC"
+  ]
+ ],
+ "lines": [
+  [
+   "Lobby & airlock",
+   "Final detail clean (floors, walls, fixtures, glazing)",
+   "-",
+   74,
+   74,
+   "m2"
+  ],
+  [
+   "Main gym floor",
+   "Final detail clean (floors, walls, fixtures, glazing)",
+   "-",
+   890,
+   890,
+   "m2"
+  ],
+  [
+   "Functional training",
+   "Final detail clean (floors, walls, fixtures, glazing)",
+   "-",
+   289,
+   289,
+   "m2"
+  ],
+  [
+   "Black Card spa, pilates, cryo/hydro",
+   "Final detail clean (floors, walls, fixtures, glazing)",
+   "-",
+   252,
+   252,
+   "m2"
+  ],
+  [
+   "Lockers & WCs",
+   "Final detail clean (floors, walls, fixtures, glazing)",
+   "-",
+   165,
+   165,
+   "m2"
+  ],
+  [
+   "Back of house",
+   "Final detail clean (floors, walls, fixtures, glazing)",
+   "-",
+   58,
+   58,
+   "m2"
+  ],
+  [
+   "Miscellaneous / circulation",
+   "Final detail clean (floors, walls, fixtures, glazing)",
+   "-",
+   83,
+   83,
+   "m2"
+  ],
+  [
+   "Shopfront (external)",
+   "External glazing and entry clean",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Whole tenancy",
+   "Progressive / builders rough clean (if required)",
+   "-",
+   null,
+   null,
+   "visit"
+  ],
+  [
+   "Whole tenancy",
+   "Rubbish removal from clean",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ]
+ ],
+ "yn_questions": [
+  "High-level cleaning (above 3 m) included?",
+  "Consumables and equipment included?"
+ ]
+}

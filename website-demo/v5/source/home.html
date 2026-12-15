@@ -1,0 +1,128 @@
+<!-- HERO -->
+@@HERO@@
+
+<!-- MARQUEE -->
+<div style="background: #E8262C; color: #FFFFFF; overflow: hidden; padding: 16px 0" aria-hidden="true">
+<div class="marq h" style="font-size: 22px">
+<span>Painting</span><span>●</span><span>Plasterboard &amp; ceilings</span><span>●</span><span>Floor coverings</span><span>●</span><span>Wall &amp; floor tiling</span><span>●</span><span>Builders clean</span><span>●</span><span>Concrete rectification</span><span>●</span>
+<span>Painting</span><span>●</span><span>Plasterboard &amp; ceilings</span><span>●</span><span>Floor coverings</span><span>●</span><span>Wall &amp; floor tiling</span><span>●</span><span>Builders clean</span><span>●</span><span>Concrete rectification</span><span>●</span>
+</div>
+</div>
+
+<!-- PROBLEM / LEVELLING -->
+<section style="max-width: 1200px; margin: 0 auto; padding: 96px 28px 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 56px; align-items: center">
+<div>
+<div style="font-weight: 800; color: #E8262C; font-size: 14px; letter-spacing: .1em; margin-bottom: 12px">WHY LEVELLING MATTERS</div>
+<h2 class="h" style="font-size: 54px; line-height: 1; margin: 0 0 18px">The cheapest quote on paper is rarely the cheapest on site.</h2>
+<p style="font-size: 18px; line-height: 1.6; color: #4A3D3C; margin: 0">Every subbie leaves out something different. We price every gap, so you compare like with like and lock in the trade that's really cheapest.</p>
+</div>
+<div class="card" style="padding: 26px">
+<div style="display: inline-flex; background: #F6ECEB; border-radius: 999px; padding: 4px; margin-bottom: 22px">
+<button class="pill" onClick="{{ showRaw }}" style="border: 0; background: {{ rawBg }}; color: {{ rawFg }}">As quoted</button>
+<button class="pill" onClick="{{ showLev }}" style="border: 0; background: {{ levBg }}; color: {{ levFg }}">Levelled</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ compare }}" as="c" hint-placeholder-count="3">
+<div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><span style="font-weight: 700">{{ c.name }} <span style="font-size: 12px; font-weight: 800; color: #FFFFFF; background: {{ c.barBg }}; border-radius: 999px; padding: 3px 8px; margin-left: 6px; opacity: {{ c.badgeOp }}">{{ c.badge }}</span></span><span class="h" style="font-size: 22px">{{ c.amount }}</span></div>
+<div style="height: 12px; background: #F6ECEB; border-radius: 999px; margin: 8px 0 6px; overflow: hidden"><div style="height: 12px; width: {{ c.w }}; background: {{ c.barBg }}; border-radius: 999px; transition: width .5s"></div></div>
+<div style="font-size: 13px; color: #7A6463">{{ c.detail }}</div>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: 20px; background: #FFF6F5; border-radius: 16px; padding: 14px 16px; font-weight: 600; font-size: 15px">{{ levNote }}</div>
+</div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" style="max-width: 1200px; margin: 0 auto; padding: 80px 28px">
+<div style="font-weight: 800; color: #E8262C; font-size: 14px; letter-spacing: .1em; margin-bottom: 12px">HOW IT WORKS</div>
+<h2 class="h" style="font-size: 54px; line-height: 1; margin: 0 0 40px">Four steps. You do one.</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px">
+<div class="bub" style="--bc: #E8262C; background: #E8262C; color: #FFFFFF; padding: 26px"><div class="h" style="font-size: 48px; opacity: .5">01</div><div class="h" style="font-size: 24px; margin: 6px 0 8px">Tell us the job</div><div style="line-height: 1.5; opacity: .95">Six quick taps, your deadline and the drawings. That's your bit done.</div></div>
+<div class="bub" style="--bc: #FFE9E8; background: #FFE9E8; padding: 26px"><div class="h" style="font-size: 48px; color: #E8262C; opacity: .5">02</div><div class="h" style="font-size: 24px; margin: 6px 0 8px">We send the RFQs</div><div style="line-height: 1.5; color: #4A3D3C">Clear scope, quantities and a fill-in form, so subbies can price fast.</div></div>
+<div class="bub" style="--bc: #FFE9E8; background: #FFE9E8; padding: 26px"><div class="h" style="font-size: 48px; color: #E8262C; opacity: .5">03</div><div class="h" style="font-size: 24px; margin: 6px 0 8px">We chase every reply</div><div style="line-height: 1.5; color: #4A3D3C">Emails and calls on a set schedule until 3+ real quotes are in.</div></div>
+<div class="bub" style="--bc: #1A1A1A; background: #1A1A1A; color: #FFFFFF; padding: 26px"><div class="h" style="font-size: 48px; color: #E8262C">04</div><div class="h" style="font-size: 24px; margin: 6px 0 8px">You get it levelled</div><div style="line-height: 1.5; opacity: .9">One sheet, gaps priced in, originals attached, before your tender closes.</div></div>
+</div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" style="background: rgba(255,240,239,.55); padding: 96px 0">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 28px">
+<div style="font-weight: 800; color: #E8262C; font-size: 14px; letter-spacing: .1em; margin-bottom: 12px">PRICING · PER TRADE, EX-GST</div>
+<h2 class="h" style="font-size: 54px; line-height: 1; margin: 0 0 12px">One flat price per trade.</h2>
+<p style="font-size: 18px; color: #4A3D3C; margin: 0 0 36px">No subscription. Pay per trade package, plus a surcharge only if the deadline is tight.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px">
+<div class="card" style="padding: 30px; border: 2.5px solid #E8262C; position: relative; display: flex; flex-direction: column">
+<div style="position: absolute; top: -14px; left: 26px; background: #E8262C; color: #FFFFFF; font-size: 12px; font-weight: 800; letter-spacing: .06em; border-radius: 999px; padding: 6px 12px">MOST BOOKED</div>
+<div style="font-weight: 800; font-size: 14px; color: #8A5A58; letter-spacing: .06em">FITOUT TRADES</div>
+<div class="h" style="font-size: 64px; line-height: 1; margin: 10px 0 4px">$295</div>
+<div style="font-weight: 700; color: #E8262C; margin-bottom: 16px">$250 each when you book 3+ on one tender</div>
+<div style="line-height: 1.9; margin-bottom: 24px">Painting<br>Plasterboard &amp; ceilings<br>Floor coverings<br>Wall &amp; floor tiling</div>
+<button class="btn" onClick="{{ pickFit }}" style="background: #E8262C; color: #FFFFFF; width: 100%; margin-top: auto">Price a fitout trade</button>
+</div>
+<div class="card" style="padding: 30px; display: flex; flex-direction: column">
+<div style="font-weight: 800; font-size: 14px; color: #8A5A58; letter-spacing: .06em">QUICK SCOPE</div>
+<div class="h" style="font-size: 64px; line-height: 1; margin: 10px 0 4px">$195</div>
+<div style="font-weight: 700; color: #8A5A58; margin-bottom: 16px">Simpler scopes, same 3+ quotes</div>
+<div style="line-height: 1.9; margin-bottom: 24px">Builders clean<br>Final or staged</div>
+<button class="btn" onClick="{{ pickClean }}" style="background: #1A1A1A; color: #FFFFFF; width: 100%; margin-top: auto">Price a clean</button>
+</div>
+<div class="card" style="padding: 30px; display: flex; flex-direction: column">
+<div style="font-weight: 800; font-size: 14px; color: #8A5A58; letter-spacing: .06em">CONCRETE RECTIFICATION</div>
+<div class="h" style="font-size: 64px; line-height: 1; margin: 10px 0 4px">$395</div>
+<div style="font-weight: 700; color: #8A5A58; margin-bottom: 16px">Site-inspected quotes</div>
+<div style="line-height: 1.9; margin-bottom: 24px">Or $195 for a budget price<br>from your photos</div>
+<button class="btn" onClick="{{ pickCon }}" style="background: #1A1A1A; color: #FFFFFF; width: 100%; margin-top: auto">Price rectification</button>
+</div>
+</div>
+
+<div class="card" style="margin-top: 22px; padding: 30px; display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 30px; align-items: center">
+<div>
+<div style="font-weight: 800; font-size: 14px; color: #8A5A58; letter-spacing: .06em; margin-bottom: 8px">HOW TIGHT IS YOUR DEADLINE?</div>
+<div class="h" style="font-size: 30px; margin-bottom: 18px">Drag to see the price change</div>
+<input class="rng" type="range" min="1" max="15" value="{{ days }}" onInput="{{ setDays }}" onChange="{{ setDays }}" aria-label="Working days until quotes are due">
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #8A5A58; font-weight: 600"><span>1 day</span><span>15 working days</span></div>
+</div>
+<div style="background: {{ dayBg }}; color: {{ dayFg }}; border-radius: 22px; padding: 24px; transition: background .25s">
+<div style="font-weight: 700; font-size: 14px; opacity: .9">{{ dayLabel }}</div>
+<div class="h" style="font-size: 40px; line-height: 1.05">{{ dayTier }}</div>
+<div style="margin: 4px 0 14px; opacity: .95">{{ dayText }}</div>
+<div style="display: flex; gap: 22px; font-weight: 700"><span>Painting {{ dayPaint }}</span><span>Builders clean {{ dayClean }}</span></div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 22px">
+<div style="background: #FFFFFF; border-radius: 18px; padding: 20px"><div style="font-weight: 800">Standard · 10+ days</div><div style="color: #6A5655">No surcharge</div></div>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 20px"><div style="font-weight: 800">Express · 6–9 days</div><div style="color: #6A5655">+$100 per trade</div></div>
+<div style="background: #FFFFFF; border-radius: 18px; padding: 20px"><div style="font-weight: 800">Rush · 3–5 days</div><div style="color: #6A5655">+$200 per trade, best efforts</div></div>
+<div style="background: #1A1A1A; color: #FFFFFF; border-radius: 18px; padding: 20px"><div style="font-weight: 800">Our promise</div><div style="opacity: .85">Under 3 quotes on a trade? It's $150.</div></div>
+</div>
+<p style="font-size: 14px; color: #8A5A58; margin: 18px 0 0">Prices are proposed and ex-GST. WeQuote isn't registered for GST yet, so no GST is added. Deadlines are counted in working days, skipping weekends and Victorian public holidays.</p>
+</div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" style="max-width: 860px; margin: 0 auto; padding: 96px 28px"><div class="glass" style="border-radius: 28px; padding: 40px 44px; border: 1.5px solid rgba(241,218,217,.9)">
+<div style="font-weight: 800; color: #E8262C; font-size: 14px; letter-spacing: .1em; margin-bottom: 12px">FAQ</div>
+<h2 class="h" style="font-size: 54px; line-height: 1; margin: 0 0 20px">Fair questions.</h2>
+<details><summary>Who are the subbies?</summary><p style="margin: 0 0 22px; line-height: 1.6; color: #4A3D3C">Melbourne subcontractors who do the trade and job type you're tendering. Got preferred subbies? Tell us and we'll include them.</p></details>
+<details><summary>Do you contact subbies in my company's name?</summary><p style="margin: 0 0 22px; line-height: 1.6; color: #4A3D3C">Only if you say so. By default the RFQs come from WeQuote on your behalf, and nothing goes out in your name without your OK.</p></details>
+<details><summary>What does "levelled" mean?</summary><p style="margin: 0 0 22px; line-height: 1.6; color: #4A3D3C">We line up every quote against the same scope and put a price on anything left out or qualified. You compare like with like, with the original quotes attached.</p></details>
+<details><summary>What if fewer than 3 quotes come back?</summary><p style="margin: 0 0 22px; line-height: 1.6; color: #4A3D3C">That trade drops to $150, and you still get whatever came in, levelled.</p></details>
+<details><summary>When do I pay?</summary><p style="margin: 0 0 22px; line-height: 1.6; color: #4A3D3C">After we've confirmed your deadline. We send a payment link within 2 business hours of your request, and nothing is charged up front.</p></details>
+<details><summary>Which trades and areas do you cover?</summary><p style="margin: 0 0 22px; line-height: 1.6; color: #4A3D3C">Commercial projects across Melbourne, starting with painting, plasterboard and ceilings, floor coverings, tiling, builders cleans and concrete rectification. More trades are on the way.</p></details>
+</div></section>
+
+<!-- FINAL CTA + FOOTER -->
+<section style="background: #E8262C; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 90px 28px 40px; text-align: center">
+<h2 class="h" style="font-size: 72px; line-height: .95; margin: 0 0 16px">{{ slogan }}</h2>
+<p style="font-size: 20px; opacity: .95; margin: 0 0 30px">Price your next tender in about a minute.</p>
+<button class="btn" onClick="{{ goQuote }}" style="background: #FFFFFF; color: #E8262C; font-size: 18px; padding: 18px 32px">Get a price →</button>
+<div style="margin-top: 80px; padding-top: 30px; border-top: 1.5px solid rgba(255,255,255,.3); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; text-align: left">
+<div>@@LOGO_FOOT@@</div>
+<div style="font-size: 14px; opacity: .9; line-height: 1.7">WeQuote · Melbourne, Victoria<br>Demo site. Prices are proposed and ex-GST. No real forms or payments.</div>
+</div>
+</div>
+</section>

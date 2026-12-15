@@ -1,0 +1,171 @@
+{
+ "title": "Concrete preparation quote form",
+ "project": [
+  [
+   "Quote reference",
+   "WQ-SAMPLE-0001-CONREC"
+  ],
+  [
+   "Project",
+   "Planet Fitness Broadmeadows - gym fitout of Tenancy 4 & 5"
+  ],
+  [
+   "Site",
+   "1185-1197 Pascoe Vale Road, Broadmeadows VIC 3047"
+  ],
+  [
+   "Trade",
+   "Concrete rectification"
+  ],
+  [
+   "Job type",
+   "Fitout of existing tenancy"
+  ],
+  [
+   "Building type",
+   "Gym / retail tenancy (BCA Class 6)"
+  ],
+  [
+   "Region",
+   "Melbourne - north"
+  ],
+  [
+   "Floor area",
+   "1,812 m2 total (zone areas in the pricing table)"
+  ],
+  [
+   "Scope",
+   "Grinding, levelling and filler as required for flooring substrate (G001 slab/floor preparation)"
+  ],
+  [
+   "Site check",
+   "Existing slab condition unknown - site inspection recommended before pricing"
+  ],
+  [
+   "Drawings",
+   "Architectural Tender Issue 06/10/2026 + Retail Standards + Structural 02/11/2026 (link in email)"
+  ],
+  [
+   "Quotes due",
+   "TBC"
+  ]
+ ],
+ "lines": [
+  [
+   "Lobby & airlock",
+   "Grind and prepare slab for new floor finish",
+   "-",
+   74,
+   null,
+   "m2"
+  ],
+  [
+   "Main gym floor",
+   "Grind and prepare slab for new floor finish",
+   "-",
+   890,
+   null,
+   "m2"
+  ],
+  [
+   "Functional training",
+   "Grind and prepare slab for new floor finish",
+   "-",
+   289,
+   null,
+   "m2"
+  ],
+  [
+   "Black Card spa, pilates, cryo/hydro",
+   "Grind and prepare slab for new floor finish",
+   "-",
+   252,
+   null,
+   "m2"
+  ],
+  [
+   "Lockers & WCs",
+   "Grind and prepare slab for new floor finish",
+   "-",
+   165,
+   null,
+   "m2"
+  ],
+  [
+   "Back of house",
+   "Grind and prepare slab for new floor finish",
+   "-",
+   58,
+   null,
+   "m2"
+  ],
+  [
+   "Miscellaneous / circulation",
+   "Grind and prepare slab for new floor finish",
+   "-",
+   83,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Levelling compound / self-levelling where required",
+   "-",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Crack and joint repairs",
+   "-",
+   null,
+   null,
+   "lm"
+  ],
+  [
+   "Whole tenancy",
+   "Concrete cutting / chasing and patching for services (A011)",
+   "-",
+   null,
+   null,
+   "lm"
+  ],
+  [
+   "Whole tenancy",
+   "Core holes",
+   "-",
+   null,
+   null,
+   "no."
+  ],
+  [
+   "Whole tenancy",
+   "Dust extraction, protection, clean-up, rubbish",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ]
+ ],
+ "yn_questions": [
+  "Site inspection done before pricing?",
+  "Dust-extracted equipment included?"
+ ]
+}

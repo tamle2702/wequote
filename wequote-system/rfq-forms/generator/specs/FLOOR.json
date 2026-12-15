@@ -1,0 +1,147 @@
+{
+ "title": "Floor coverings quote form",
+ "project": [
+  [
+   "Quote reference",
+   "WQ-SAMPLE-0001-FLOOR"
+  ],
+  [
+   "Project",
+   "Planet Fitness Broadmeadows - gym fitout of Tenancy 4 & 5"
+  ],
+  [
+   "Site",
+   "1185-1197 Pascoe Vale Road, Broadmeadows VIC 3047"
+  ],
+  [
+   "Trade",
+   "Floor coverings"
+  ],
+  [
+   "Job type",
+   "Fitout of existing tenancy"
+  ],
+  [
+   "Building type",
+   "Gym / retail tenancy (BCA Class 6)"
+  ],
+  [
+   "Region",
+   "Melbourne - north"
+  ],
+  [
+   "Floor area",
+   "1,812 m2 total (zone areas in the pricing table)"
+  ],
+  [
+   "Supply notes",
+   "Rubber gym flooring is tenant supply / vendor install - EXCLUDED. Tiling is a separate package."
+  ],
+  [
+   "Substrate",
+   "Slab grind/level is in the concrete rectification package - confirm on G001"
+  ],
+  [
+   "Drawings",
+   "Architectural Tender Issue 06/10/2026 + Retail Standards + Structural 02/11/2026 (link in email)"
+  ],
+  [
+   "Quotes due",
+   "TBC"
+  ]
+ ],
+ "lines": [
+  [
+   "Lobby & airlock",
+   "Vinyl flooring (where shown on A500)",
+   "VINYL",
+   74,
+   null,
+   "m2"
+  ],
+  [
+   "Black Card spa, pilates, cryo/hydro",
+   "Vinyl flooring (where shown on A500)",
+   "VINYL",
+   252,
+   null,
+   "m2"
+  ],
+  [
+   "Back of house",
+   "Vinyl flooring (where shown on A500)",
+   "VINYL",
+   58,
+   null,
+   "m2"
+  ],
+  [
+   "Miscellaneous / circulation",
+   "Vinyl flooring (where shown on A500)",
+   "VINYL",
+   83,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Vinyl coved skirting 40 black (RB1)",
+   "RB1",
+   null,
+   null,
+   "lm"
+  ],
+  [
+   "Whole tenancy",
+   "Vinyl wrap skirting to columns, mechanically fixed",
+   "RB1",
+   null,
+   null,
+   "no."
+  ],
+  [
+   "Whole tenancy",
+   "Transition strips / edge trims between finishes",
+   "-",
+   null,
+   null,
+   "lm"
+  ],
+  [
+   "Whole tenancy",
+   "Floor prep / minor patching by flooring trade (if not by CONREC)",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Whole tenancy",
+   "Site establishment, protection, clean-up, rubbish",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ]
+ ],
+ "yn_questions": [
+  "Moisture testing of slab included?",
+  "Supply as specified brands?"
+ ]
+}

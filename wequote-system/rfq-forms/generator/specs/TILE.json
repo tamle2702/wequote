@@ -1,0 +1,131 @@
+{
+ "title": "Tiling quote form",
+ "project": [
+  [
+   "Quote reference",
+   "WQ-SAMPLE-0001-TILE"
+  ],
+  [
+   "Project",
+   "Planet Fitness Broadmeadows - gym fitout of Tenancy 4 & 5"
+  ],
+  [
+   "Site",
+   "1185-1197 Pascoe Vale Road, Broadmeadows VIC 3047"
+  ],
+  [
+   "Trade",
+   "Wall & floor tiling"
+  ],
+  [
+   "Job type",
+   "Fitout of existing tenancy"
+  ],
+  [
+   "Building type",
+   "Gym / retail tenancy (BCA Class 6)"
+  ],
+  [
+   "Region",
+   "Melbourne - north"
+  ],
+  [
+   "Floor area",
+   "1,812 m2 total (zone areas in the pricing table)"
+  ],
+  [
+   "Tiles",
+   "CT6 porcelain grey hexagon mosaic; 600x600 grey wall tile; grey floor tile (A940). Tile SUPPLY likely by tenant - confirm G001"
+  ],
+  [
+   "Wet areas",
+   "Screed to falls to drainage by tiler (A011 note 4); waterproofing per AS 3740"
+  ],
+  [
+   "Drawings",
+   "Architectural Tender Issue 06/10/2026 + Retail Standards + Structural 02/11/2026 (link in email)"
+  ],
+  [
+   "Quotes due",
+   "TBC"
+  ]
+ ],
+ "lines": [
+  [
+   "Lockers & WCs",
+   "Floor tiling incl. screed to falls",
+   "CT / floor tile",
+   165,
+   null,
+   "m2"
+  ],
+  [
+   "Lockers & WCs",
+   "Wall tiling 600x600 grey",
+   "Wall tile",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Lockers & WCs",
+   "Feature mosaic tiling CT6",
+   "CT6",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Black Card spa, pilates, cryo/hydro",
+   "Floor/wall tiling where shown",
+   "CT",
+   252,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Waterproofing membrane to wet areas (if in tiler's scope)",
+   "WPM",
+   null,
+   null,
+   "m2"
+  ],
+  [
+   "Whole tenancy",
+   "Trims, movement joints and silicone",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Whole tenancy",
+   "Site establishment, protection, clean-up, rubbish",
+   "-",
+   null,
+   1,
+   "item"
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ],
+  [
+   "Other (add your own)",
+   "",
+   null,
+   null,
+   null,
+   ""
+  ]
+ ],
+ "yn_questions": [
+  "Tile supply included (if not tenant)?",
+  "Waterproofing certificate provided?"
+ ]
+}
