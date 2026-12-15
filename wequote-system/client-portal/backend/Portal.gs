@@ -215,7 +215,7 @@ function tradeView_(p, L) {
     received: rfqs.filter(function (r) { return /quote received/i.test(str_(r['Status'])); }).length || Number(p['Quotes received']) || 0,
     quotesDue: fmtDate_(p['RFQ due date']), delivered: fmtDate_(p['Delivered date']),
     openActions: acts.filter(function (a) { return str_(a['Status']) !== 'Done'; }).length,
-    approvals: acts.filter(function (a) { return yes_(a['Needs approval (Y/N)']) && !/approved|declined/i.test(str_(a['Approval'])); }).length
+    approvals: acts.filter(function (a) { return str_(a['Status']) !== 'Done' && yes_(a['Needs approval (Y/N)']) && !/approved|declined/i.test(str_(a['Approval'])); }).length
   };
   if (team) {
     out.status = status;
