@@ -582,7 +582,7 @@ class Component extends DCLogic {
     const isNew = !!s.acNew;
     return Object.assign(foldVals, {
       isAcct: s.screen === 'acct',
-      goTeam: () => { try { window.location.href = 'portal/'; } catch (e) {} }, goAcct: () => this.toScreen('acct', { menuOpen: false, acView: user ? 'dash' : 'signin', acNew: user ? s.acNew : false, acErr: '', acProj: null, acTrade: null }),
+      goTeam: () => { try { window.location.href = 'portal/index.html'; } catch (e) {} }, goAcct: () => this.toScreen('acct', { menuOpen: false, acView: user ? 'dash' : 'signin', acNew: user ? s.acNew : false, acErr: '', acProj: null, acTrade: null }),
       cAcct: s.screen === 'acct' ? '#E8262C' : '#1A1A1A', acNavLabel: user ? 'Sign out' : 'Sign in', acNavShort: user ? 'Sign out' : 'Sign in', acSignedIn: !!user, acLogBg: !user && s.screen === 'acct' ? '#1A1A1A' : '#FFFFFF', acLogFg: !user && s.screen === 'acct' ? '#FFFFFF' : '#1A1A1A', acNavBtn: () => (user ? this.acctVals().acSignOut() : this.toScreen('acct', { menuOpen: false, acView: 'signin', acNew: false, acErr: '', acProj: null, acTrade: null })),
       acIsAuth: view !== 'dash', acIsSignin: view === 'signin', acIsCode: view === 'code', acIsDetails: view === 'details', acIsDash: view === 'dash' && !!user,
       acAuthKick: isNew ? 'PAID · ONE MORE STEP' : 'CLIENT LOGIN',

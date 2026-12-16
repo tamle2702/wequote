@@ -227,6 +227,7 @@
   function renderSignIn(msg) {
     app.innerHTML = `
     <div class="signin"><div class="box">
+      <a class="btn ghost sm backweb" href="${esc(CFG.WEBSITE_URL || '../index.html')}" style="margin-bottom:14px">← Back to the website</a>
       <div class="head">${ICON.mark}<h1>WeQuote <b>Portal</b></h1>
         <div class="muted">Projects, trades, quotes and messages in one place.</div>
         ${DEMO ? '<div style="margin-top:10px"><span class="demo">Demo with fictional sample data</span></div>' : ''}</div>
@@ -320,10 +321,10 @@
   function shell(inner) {
     const me = S.me || {};
     return `<header class="top"><div class="wrap">
+      <a class="btn sm backweb" href="${esc(CFG.WEBSITE_URL || '../index.html')}" title="Back to the WeQuote website">← Website</a>
       <a class="brand" href="#/">${ICON.mark}<span>We<b>Quote</b></span><span class="tag">${team() ? 'Team' : 'Client'}</span></a>
       ${DEMO ? '<span class="demo">Demo data</span>' : ''}
       <span class="sp"></span>
-      <a class="btn ghost sm" href="${esc(CFG.WEBSITE_URL || '../')}" title="Open the WeQuote website">Website ↗</a>
       <div class="who"><b>${esc(me.name || me.email || '')}</b>${esc(team() ? me.email : (me.company || me.email || ''))}</div>
       <button class="btn ghost sm" id="out">Sign out</button>
     </div></header><main class="wrap">${inner}</main>`;

@@ -6,8 +6,8 @@ window.WQ_PORTAL_CONFIG = {
   GOOGLE_CLIENT_ID: '',
   TEAM_DOMAIN: 'wequote.com.au',
   // V8: the portal is served from the website (wequote.com.au/portal/), so these are relative.
-  WEBSITE_URL: '../',
+  WEBSITE_URL: '../index.html',
   // Builders log in on the website dashboard; the portal's builder door links there. Set to '' to show the old email-code door.
-  CLIENT_LOGIN_URL: '../#login',
+  CLIENT_LOGIN_URL: '../index.html#login',
   SUPPORT_EMAIL: 'hello@wequote.com.au'
 };

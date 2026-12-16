@@ -71,7 +71,7 @@ rep("const addDocs = (items) => {\n      if (!T || !items.length) return;",
 # 5. footer: team login -> portal
 rep('<button onClick="{{ goAcct }}">Client login</button></div>',
     '<button onClick="{{ goAcct }}">Client login</button><button onClick="{{ goTeam }}">WeQuote team</button></div>', count=s.count('<button onClick="{{ goAcct }}">Client login</button></div>'))
-rep("goAcct: () => this.toScreen('acct',", "goTeam: () => { try { window.location.href = 'portal/'; } catch (e) {} }, goAcct: () => this.toScreen('acct',")
+rep("goAcct: () => this.toScreen('acct',", "goTeam: () => { try { window.location.href = 'portal/index.html'; } catch (e) {} }, goAcct: () => this.toScreen('acct',")
 
 # 6. (Tam, 16 Dec) "Sign in" wording, Dashboard next to Home, WeQuote team next to FAQ
 rep("acNavLabel: user ? 'Dashboard' : 'Log in', acNavShort: user ? 'My jobs' : 'Log in', acLogBg: user || s.screen === 'acct' ? '#1A1A1A' : '#FFFFFF', acLogFg: user || s.screen === 'acct' ? '#FFFFFF' : '#1A1A1A',",

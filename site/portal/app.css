@@ -193,5 +193,8 @@ label.f{display:block;font-weight:700;font-size:12.5px;margin:12px 0 5px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .loading{padding:60px 0;text-align:center;color:var(--ink3)}
 
-/* V8: website link in the header */
-@media (max-width: 600px) { .top a.btn.ghost { display: none; } }
+/* V8: one-click way back to the website */
+.backweb { text-decoration: none; white-space: nowrap; flex: none; }
+.top .backweb { margin-right: 10px; }
+@media (max-width: 600px) { .top .backweb { padding-left: 10px; padding-right: 10px; } .top .who { display: none; } }
+@media (max-width: 600px) { .top .demo { display: none; } .top .brand .tag { display: none; } }
