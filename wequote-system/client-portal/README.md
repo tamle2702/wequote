@@ -88,3 +88,7 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 - Logo in the icon is the three-bubble stack placeholder; swap `app/icons/*` once the logo is final.
 - Apps Script web apps answer in about 1-2 seconds; fine for a handful of clients. Revisit if it passes ~50 active users.
 - Add the portal to the Privacy Policy being written in the legal thread (it stores client emails, login times and feedback).
+
+## Portal (team + client)
+
+`backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.

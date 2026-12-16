@@ -1,0 +1,70 @@
+# WeQuote Portal
+
+One web app with two doors:
+
+- **WeQuote team**: Sign in with Google (only `@wequote.com.au` accounts on the staff list).
+- **Builders (clients)**: email + 6-digit code (same sign-in as the client portal).
+
+Inside: **Projects** grouped by builder company > the people at that builder > their projects > trades, a
+**trade page** (stage, gates, actions, Gmail quote status, RFQ log, activity), a **numbered action table**
+(approval needed or not, what's missing, progress) and a **chat** on every project and trade.
+
+| Folder | What |
+|---|---|
+| `portal/app/` | Static front end (no build step). The ONLY folder Cloudflare publishes. No data in it except fictional demo data. |
+| `wequote-system/client-portal/backend/Code.gs` | Existing client-portal backend (client sign-in, client data). Routes `p.*` calls to Portal.gs. |
+| `wequote-system/client-portal/backend/Portal.gs` | Portal backend: team sign-in, projects, actions, chat, Claude specialist, Gmail sync. |
+| `wequote-system/client-portal/test/` | `node harness.js` (client portal, 30 tests), `node portal-test.js` (portal, 17 tests), `node make-portal-demo.js ../../../portal/app/demo-data.js` (rebuilds demo data from the real backend). |
+| `portal/check_publish.py` | Safety check: fails if anything that looks like real contact data, real record IDs or keys is in `portal/app`. |
+
+## Try it now (demo)
+
+Open `portal/app/index.html` through any local web server (e.g. `python3 -m http.server` inside `portal/app`).
+With `API_URL` empty in `config.js` it runs on fictional sample data. Team door: "Continue as team (demo)".
+Builder door: any email, code `123456`.
+
+## Who sees what
+
+| | Team | Client |
+|---|---|---|
+| All builders and projects | Yes | Only their own company |
+| Subbie names, prices, RFQ log, Gmail status | Yes | Never |
+| Team chat (with Claude) | Yes | Never |
+| Client chat | Yes | Yes (Claude drafts hidden until a person sends) |
+| Actions | All | Only "Show to client = Y"; can approve only ones owned by Client |
+| Claude | Ask, draft, apply proposals | No access |
+
+## How Claude works here
+
+- Team thread: "Ask Claude" sends the question plus the project snapshot to Claude (`claude-opus-5-5`, effort low).
+  Claude can look up trade detail and chat history, and **proposes** changes (new action, update action,
+  trade stage, client-visible update). Each proposal is an Apply / Dismiss card. Nothing changes until someone presses Apply.
+- Client thread: "Draft reply" writes a draft into the composer. A person edits and sends it.
+- Cost controls: daily cap (`PORTAL.DAILY_TOKEN_CAP`), plus set a monthly spend limit in the Anthropic Console.
+- Subbie emails are never sent to Claude in full: Gmail sync only records dates, attachment names and a question flag.
+
+## Gmail quote status
+
+`syncMail()` runs every 10 minutes as the script owner (tam@). It finds threads whose **subject contains the
+Package ID** (e.g. `WQ-2026-0001-PAINT`), so keep the package ID in every RFQ subject line. Per subbie thread it records:
+RFQ sent, subbie replied, quote attached (PDF/Excel/Word), asked a question, forwarded to client (a later email from
+WeQuote to that builder's people), last message and a link to open it in Gmail.
+
+## Go-live steps (phase 1, no cost; Tam approves before anything goes public)
+
+1. **Sheet**: paste `Code.gs` and `Portal.gs` into the Operations Sheet's Apps Script project. Run `setup()` then
+   `portalSetup()` (creates P_Actions, P_Chat, G_Mail, adds "Contact ID" to C_Jobs, starts the Gmail sync).
+   Fill C_Jobs "Contact ID" with the builder person from the Contacts tab.
+2. **Google sign-in**: Google Cloud console > APIs & Services > Credentials > Create OAuth client ID (Web).
+   Authorised JavaScript origin: `https://portal.wequote.com.au`. Put the client ID in `Portal.gs` (`PORTAL.GOOGLE_CLIENT_ID`)
+   and `portal/app/config.js` (`GOOGLE_CLIENT_ID`). Free.
+3. **Deploy the backend**: Deploy > New deployment > Web app, execute as **me**, access **Anyone**. Copy the `/exec`
+   URL into `portal/app/config.js` (`API_URL`).
+4. **Cloudflare Pages** (free): connect the repo, build command `python3 portal/check_publish.py`, output directory
+   `portal/app`. Custom domain `portal.wequote.com.au` (CNAME in VentraIP DNS). Never set the output to the repo root.
+5. Optional extra lock: Cloudflare Access (free up to 50 users) is not needed for clients; the team door is already
+   limited by Google sign-in.
+6. Website: point the "Log in" button on wequote.com.au to `https://portal.wequote.com.au`.
+
+Phase 2 (Claude on): add `ANTHROPIC_API_KEY` in Apps Script Project Settings > Script properties, set a spend limit,
+and add the AI line to the privacy policy (client messages processed by Anthropic in the US, APP 8).
