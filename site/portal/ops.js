@@ -150,6 +150,7 @@
     { k: 'quotes', l: 'Quotes', g: 'Work', i: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>') },
     { k: 'schedule', l: 'Schedule', g: 'Work', i: I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') },
     { k: 'actions', l: 'Action items', g: 'Work', i: I('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>') },
+    { k: 'finance', l: 'Finance', g: 'Money', i: I('<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>') },
     { k: 'sales', l: 'Sales', g: 'Money', i: I('<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>') },
     { k: 'invoicing', l: 'Invoicing', g: 'Money', i: I('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>') },
     { k: 'expenses', l: 'Expenses', g: 'Money', i: I('<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>') },
@@ -529,7 +530,91 @@
     };
   }
 
-  const R = { summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
+
+  /* ---------------------------------------------------------------- FINANCE */
+  // Setup costs before the first job (sample), by month: [yyyy-mm, category, amount]
+  const FIN_HIST = [[-3, 'Registrations & licences', 47], [-3, 'Website & domain', 40], [-2, 'Software & subscriptions', 22], [-2, 'Professional fees (accountant, legal)', 0], [-1, 'Software & subscriptions', 22], [-1, 'Advertising & marketing', 0]];
+  const ym = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+  const fyStart = () => { const d = new Date(); const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; return y; };
+  let fView = 'month', fPick = '';
+  function F() { if (!DB.fin) { DB.fin = { opening: 1500, fee: 260, varCost: 14, fixed: 561, hrsPkg: 1.5, plan: [5, 8, 12, 15, 18, 20] }; save(); } return DB.fin; }
+  function ledger() {
+    const f = F(), cur = ym(0), rows = {};
+    const m = k => rows[k] || (rows[k] = { k, rev: 0, card: 0, costs: {}, pk: 0, actual: k <= cur, mins: 0 });
+    DB.invoices.filter(i => i.status === 'Paid' && i.paid).forEach(i => { const r = m(i.paid.slice(0, 7)); r.rev += i.amt; if (/online/i.test(i.method)) r.card += +(i.amt * 0.017 + 0.3).toFixed(2); });
+    DB.expenses.forEach(e => { const r = m(e.date.slice(0, 7)); if (e.cat === 'Bank & payment fees') return; r.costs[e.cat] = (r.costs[e.cat] || 0) + (+e.amt || 0); });
+    FIN_HIST.forEach(([n, c, a]) => { const r = m(ym(n)); r.costs[c] = (r.costs[c] || 0) + a; });
+    DB.jobs.forEach(j => { const r = m(cur); r.pk += j.paidOnline || DB.invoices.some(i => i.job === j.id && i.status === 'Paid') ? j.trades.length : 0; r.mins += j.mins || 0; r.costs['AI & calling services'] = (r.costs['AI & calling services'] || 0) + (j.calls || 0) * 0.9; });
+    // forecast: next months from the plan (packages a month)
+    f.plan.forEach((pk, i) => { const r = m(ym(i + 1)); r.actual = false; r.pk = pk; r.rev = pk * f.fee; r.card = +(r.rev * 0.017).toFixed(2); r.costs = { 'Running costs (fixed)': f.fixed, 'Per-package costs': pk * f.varCost }; r.mins = pk * f.hrsPkg * 60; });
+    return Object.values(rows).map(r => (r.cost = r.card + sum(Object.values(r.costs)), r.net = r.rev - r.cost, r)).sort((a, b) => a.k.localeCompare(b.k));
+  }
+  const mLabel = k => MON[+k.slice(5) - 1] + ' ' + k.slice(2, 4);
+  const qKey = k => { const y = +k.slice(0, 4), mo = +k.slice(5); const fy = mo >= 7 ? y : y - 1; return 'FY' + String(fy + 1).slice(2) + ' Q' + (Math.floor(((mo + 5) % 12) / 3) + 1); };
+  const yKey = k => { const y = +k.slice(0, 4), mo = +k.slice(5); const fy = mo >= 7 ? y : y - 1; return 'FY' + fy + '-' + String(fy + 1).slice(2); };
+  function finance() {
+    const f = F(), L = ledger(), cur = ym(0);
+    const keyOf = fView === 'month' ? (r => r.k) : fView === 'quarter' ? (r => qKey(r.k)) : (r => yKey(r.k));
+    const groups = []; L.forEach(r => { const k = keyOf(r); let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, rs: [] }); g.rs.push(r); });
+    groups.forEach(g => { g.rev = sum(g.rs, r => r.rev); g.cost = sum(g.rs, r => r.cost); g.net = g.rev - g.cost; g.actual = g.rs.every(r => r.actual); g.part = !g.actual && g.rs.some(r => r.actual); g.pk = sum(g.rs, r => r.pk); g.mins = sum(g.rs, r => r.mins); g.label = fView === 'month' ? mLabel(g.k) : g.k; g.card = sum(g.rs, r => r.card);
+      g.costs = {}; g.rs.forEach(r => Object.entries(r.costs).forEach(([c, a]) => { g.costs[c] = (g.costs[c] || 0) + a; })); });
+    const curKey = keyOf({ k: cur });
+    if (!groups.some(g => g.k === fPick)) fPick = curKey;
+    const G = groups.find(g => g.k === fPick) || groups[groups.length - 1];
+    const act = L.filter(r => r.actual);
+    const cash = f.opening + sum(act, r => r.net);
+    const avgCost = sum(act.slice(-3), r => r.cost) / Math.max(1, Math.min(3, act.length));
+    const runway = avgCost > 0 ? cash / Math.max(1, avgCost - sum(act.slice(-3), r => r.rev) / Math.max(1, Math.min(3, act.length))) : 99;
+    const marginPkg = f.fee * 0.983 - f.varCost, breakEven = Math.ceil(f.fixed / Math.max(1, marginPkg));
+    const last12 = sum(L.filter(r => r.actual && r.k > ym(-12)), r => r.rev);
+    const unpaid30 = DB.invoices.filter(i => i.status !== 'Paid' && days(i.due) < -30);
+    const perHr = G.mins ? G.net / (G.mins / 60) : 0;
+    const max = Math.max(1, ...groups.map(g => Math.max(g.rev, g.cost)));
+    const checks = [
+      [G.rev > 0 && G.net / G.rev >= 0.5, 'Profit margin', G.rev ? Math.round(G.net / G.rev * 100) + '% of revenue kept' : 'No revenue yet in this period', 'A service like this should keep 50%+ before your own pay.'],
+      [runway > 6, 'Cash runway', runway >= 99 || runway < 0 ? 'Cash-positive: not burning cash' : runway.toFixed(1) + ' months at the current burn', 'Aim for 6+ months of costs in the bank.'],
+      [f.plan[0] >= breakEven, 'Break-even', breakEven + ' packages a month cover running costs', 'Next month\'s plan is ' + f.plan[0] + ' packages.'],
+      [!unpaid30.length, 'Money owed', unpaid30.length ? unpaid30.length + ' invoice(s) over 30 days overdue' : 'Nothing over 30 days overdue', 'See Disputes & collections.'],
+      [last12 < 75000, 'GST threshold', money(Math.round(last12)) + ' of $75,000 (last 12 months)', 'Register for GST within 21 days of expecting to pass $75,000.']
+    ];
+    const health = Math.round(checks.filter(c => c[0]).length / checks.length * 100);
+    const costRows = Object.entries(G.costs).filter(([, a]) => a > 0).sort((a, b) => b[1] - a[1]);
+    return {
+      html: head('Finance', 'How much comes in, what we spend and what we actually keep, by month, quarter and financial year. Past months are actual; future months are a forecast from the plan.', sample) +
+        `<div class="row wrapflex" style="gap:12px;margin-bottom:14px"><div class="seg">${[['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Financial year']].map(([k, l]) => `<button class="${fView === k ? 'on' : ''}" data-fv="${k}">${l}</button>`).join('')}</div>
+          <select class="sel" id="fpick" style="height:36px">${groups.map(g => `<option value="${g.k}" ${g.k === G.k ? 'selected' : ''}>${g.label}${g.actual ? '' : g.part ? ' (part forecast)' : ' (forecast)'}</option>`).join('')}</select>
+          <span class="tiny">Cash basis: money counted when it is received or paid. No GST (not registered).</span></div>` +
+        kpis([kpi(money(Math.round(G.rev)), 'Money in', '', G.pk + ' trade packages'), kpi(money(Math.round(G.cost)), 'Money out', '', 'costs and fees'), kpi(money(Math.round(G.net)), 'Profit', G.net < 0 ? 'hot' : 'ok', G.rev ? Math.round(G.net / G.rev * 100) + '% margin' : ''),
+          kpi(G.mins ? money(Math.round(perHr)) + '/hr' : '–', 'What you earn per hour', perHr && perHr < 50 ? 'warn' : '', 'profit ÷ your hours'), kpi(money(Math.round(cash)), 'Cash now (est.)', cash < 0 ? 'hot' : '', 'opening ' + money(f.opening) + ' + profit to date'), kpi(health + '%', 'Business health', health >= 80 ? 'ok' : health >= 60 ? 'warn' : 'hot', checks.filter(c => c[0]).length + ' of ' + checks.length + ' checks pass')]) +
+        card(fView === 'month' ? 'Money in vs out, by month' : fView === 'quarter' ? 'Money in vs out, by quarter' : 'Money in vs out, by financial year', `<div class="fchart">${groups.map(g => `<button class="fcol ${g.k === G.k ? 'on' : ''} ${g.actual ? '' : 'fc'}" data-fp="${g.k}" title="${esc(g.label)}: in ${money(Math.round(g.rev))}, out ${money(Math.round(g.cost))}, profit ${money(Math.round(g.net))}">
+            <span class="fbars"><i class="in" style="height:${g.rev / max * 100}%"></i><i class="out" style="height:${g.cost / max * 100}%"></i></span><b class="${g.net < 0 ? 'neg' : ''}">${money(Math.round(g.net))}</b><small>${esc(g.label)}</small></button>`).join('')}</div>
+          <div class="flegend"><span><i class="in"></i>Money in</span><span><i class="out"></i>Money out</span><span><i class="fcx"></i>Forecast (lighter)</span><span>Number = profit</span></div>`) +
+        `<div class="ogrid2">` +
+        card('Profit and loss · ' + esc(G.label), `<table class="tbl otbl pl"><tbody>
+            <tr class="plh"><td>Income</td><td class="r"></td></tr><tr><td>Trade package fees</td><td class="r">${money(G.rev, 2)}</td></tr>
+            <tr class="plt"><td>Total income</td><td class="r">${money(G.rev, 2)}</td></tr>
+            <tr class="plh"><td>Expenses</td><td></td></tr>${G.card ? `<tr><td>Card fees (online payments)</td><td class="r">${money(G.card, 2)}</td></tr>` : ''}${costRows.map(([c, a]) => `<tr><td>${esc(c)}</td><td class="r">${money(a, 2)}</td></tr>`).join('')}
+            <tr class="plt"><td>Total expenses</td><td class="r">${money(G.cost, 2)}</td></tr>
+            <tr class="pln ${G.net < 0 ? 'neg' : ''}"><td>Net profit</td><td class="r">${money(G.net, 2)}</td></tr>
+            <tr><td class="tiny">Set aside for income tax (rule of thumb 30%, check with your accountant)</td><td class="r tiny">${money(Math.max(0, G.net * 0.3), 2)}</td></tr>
+            <tr><td><b>What you keep after tax set-aside</b></td><td class="r"><b>${money(G.net - Math.max(0, G.net * 0.3), 2)}</b></td></tr></tbody></table>`) +
+        card('Health check', `<ul class="fchecks">${checks.map(c => `<li class="${c[0] ? 'ok' : 'bad'}"><span>${c[0] ? '✓' : '!'}</span><div><b>${esc(c[1])}</b><div>${esc(c[2])}</div><small>${esc(c[3])}</small></div></li>`).join('')}</ul>`) + `</div>` +
+        card('Forecast settings', `<div class="fset"><label>Opening cash $<input class="inp sm" data-fs="opening" value="${f.opening}" inputmode="decimal"></label><label>Avg fee per package $<input class="inp sm" data-fs="fee" value="${f.fee}" inputmode="decimal"></label>
+            <label>Cost per package $<input class="inp sm" data-fs="varCost" value="${f.varCost}" inputmode="decimal"></label><label>Fixed running costs $/month<input class="inp sm" data-fs="fixed" value="${f.fixed}" inputmode="decimal"></label><label>Your hours per package<input class="inp sm" data-fs="hrsPkg" value="${f.hrsPkg}" inputmode="decimal"></label></div>
+          <div class="tiny" style="margin:10px 0 6px">Packages a month planned for the next 6 months:</div><div class="fplan">${f.plan.map((n, i) => `<label>${mLabel(ym(i + 1))}<input class="inp sm" data-fpl="${i}" value="${n}" inputmode="numeric"></label>`).join('')}</div>
+          <p class="tiny">Break-even: ${breakEven} packages a month. Each package keeps about ${money(marginPkg, 2)} after card fees and per-package costs.</p>`) +
+        `<p class="tiny">Live: actuals come from F_Invoices (paid), Stripe payouts and F_Expenses in the Operations Sheet; the forecast plan links to Milestones. Bank feed is optional later.</p>`,
+      bind(el, re) {
+        el.querySelectorAll('[data-fv]').forEach(b => b.onclick = () => { fView = b.dataset.fv; fPick = ''; re(); });
+        el.querySelector('#fpick').onchange = e => { fPick = e.target.value; re(); };
+        el.querySelectorAll('[data-fp]').forEach(b => b.onclick = () => { fPick = b.dataset.fp; re(); });
+        el.querySelectorAll('[data-fs]').forEach(i => i.onchange = () => { F()[i.dataset.fs] = parseFloat(i.value) || 0; save(); re('Saved'); });
+        el.querySelectorAll('[data-fpl]').forEach(i => i.onchange = () => { F().plan[+i.dataset.fpl] = Math.max(0, parseInt(i.value, 10) || 0); save(); re('Plan saved'); });
+      }
+    };
+  }
+
+  const R = { finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
   function counts() {
     return {
       actions: DB.actions.filter(a => a.status !== 'Done' && a.due && days(a.due) <= 0).length,

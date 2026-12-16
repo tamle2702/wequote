@@ -71,7 +71,7 @@ and add the AI line to the privacy policy (client messages processed by Anthropi
 
 ## Team tabs (V8)
 
-The team side opens on **Summary** with a sidebar: Summary · Projects, Quotes, Schedule, Action items · Sales, Invoicing,
+The team side opens on **Summary** with a sidebar: Summary · Projects, Quotes, Schedule, Action items · Finance, Sales, Invoicing,
 Expenses · Customer support, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
 (Projects stays in `app.js`).
 
@@ -80,4 +80,4 @@ Expenses · Customer support, Disputes & collections · Insights & strategy, Mar
   Sales → A_Builders (pipeline stage), Quotes → D_RFQ_Log + E_Levelling, Invoicing → F_Invoices + Stripe,
   Expenses → F_Expenses + shared drive folder `F - Finance/Expenses/FYyyyy-yy/Qn/<category>` (Claude reads each bill),
   Support → P_Chat + website messages, Disputes → new P_Cases tab, Schedule/Actions → P_Actions, Milestones → new P_Milestones tab,
-  Insights → C_Packages + F_TimeLog, Marketing → GA4, Search Console, LinkedIn exports.
+  Finance → F_Invoices (paid) + Stripe payouts + F_Expenses, forecast from the plan; Insights → C_Packages + F_TimeLog, Marketing → GA4, Search Console, LinkedIn exports.
