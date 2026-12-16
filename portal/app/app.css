@@ -384,3 +384,4 @@ label.f{display:block;font-weight:700;font-size:12.5px;margin:12px 0 5px}
 .fchecks li.bad>span{background:var(--amber)}.fchecks small{color:var(--ink3)}
 .fset,.fplan{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .fset label,.fplan label{font-size:12px;font-weight:700;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.frange{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink2)}.frange .inp{width:150px}
