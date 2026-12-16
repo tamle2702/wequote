@@ -414,9 +414,9 @@
   function schedule() {
     W();
     const ev = [];
-    DB.jobs.filter(j => j.stage !== 'Delivered').forEach(j => { ev.push({ d: j.quotesDue, t: 'Subbie quotes due', s: j.name, c: 'red', k: 'job' }); ev.push({ d: j.close, t: 'Builder\'s tender closes', s: j.name, c: 'ink', k: 'job' }); });
-    DB.invoices.filter(i => i.status !== 'Paid').forEach(i => ev.push({ d: i.due, t: 'Invoice due ' + i.id, s: client(i.client).name, c: 'amber', k: 'money' }));
-    DB.actions.filter(a => a.status !== 'Done' && a.due).forEach(a => ev.push({ d: a.due, t: a.text, s: a.owner, c: 'blue', k: 'action' }));
+    DB.jobs.filter(j => j.stage !== 'Delivered').forEach(j => { const h = PJ.includes(j.id) ? '#/p/' + j.id : '#/quotes', h2 = PJ.includes(j.id) ? '#/p/' + j.id : '#/projects'; ev.push({ d: j.quotesDue, t: 'Subbie quotes due', s: j.name, c: 'red', k: 'job', h }); ev.push({ d: j.close, t: 'Builder\'s tender closes', s: j.name, c: 'ink', k: 'job', h: h2 }); });
+    DB.invoices.filter(i => i.status !== 'Paid').forEach(i => ev.push({ d: i.due, t: 'Invoice due ' + i.id, s: client(i.client).name, c: 'amber', k: 'money', h: days(i.due) < -6 ? '#/disputes' : '#/invoicing' }));
+    DB.actions.filter(a => a.status !== 'Done' && a.due).forEach(a => ev.push({ d: a.due, t: a.text, s: a.owner, c: 'blue', k: 'action', h: goOf(a).h }));
     const wkDays = Array.from({ length: 7 }, (_, i) => addD(i, wkStart));
     const strip = Array.from({ length: 14 }, (_, i) => addD(i, wkStart));
     const late = ev.filter(e => days(e.d) < 0).sort((a, b) => a.d.localeCompare(b.d));
@@ -430,7 +430,7 @@
       return `<div class="wcol ${past ? 'past' : ''} ${d === TODAY ? 'today' : ''} ${d === selDay ? 'cur' : ''} ${isWe(d) ? 'we' : ''} ${load > cap ? 'over' : ''}" data-drop="${d}" data-col="${d}">
         <button class="wcol-h" data-day="${d}"><span class="wd">${fd(d).split(' ')[0]}</span> <b>${new Date(d + 'T00:00:00').getDate()}</b>${d === TODAY ? ' <span class="wtoday">Today</span>' : ''}
           <span class="wload"><i style="width:${Math.min(100, load / Math.max(cap, 1) * 100)}%"></i></span><small>${fmtM(load)} of ${fmtM(cap)}${load > cap ? ' · over by ' + fmtM(load - cap) : ''}</small></button>
-        ${dl.map(e => `<div class="wdl ${e.c}">⚑ ${esc(e.t)}<small>${esc(e.s)}</small></div>`).join('')}
+        ${dl.map(e => `<a class="wdl ${e.c}" href="${e.h}" title="Open">⚑ ${esc(e.t)}<small>${esc(e.s)}</small></a>`).join('')}
         ${planOf(d).map(a => tcard(a, d)).join('')}
         <div class="wdrop">${past ? 'Past day' : pickA ? 'Move here' : 'Drop here'}</div></div>`;
     };
@@ -452,7 +452,7 @@
           `<span class="tiny ${dayLoad > dayCap ? 'warn' : ''}">${dayItems.filter(a => a.status === 'Done').length}/${dayItems.length} done · ${fmtM(dayLoad)} of ${fmtM(dayCap)}</span>`) +
         card('Not scheduled yet', `<div class="wbk" data-drop="-">${backlog.map(a => `<div class="wk-t bk ${pick === a.id ? 'picked' : ''} p${a.pri.slice(1)}" data-drag="${a.id}"><button class="grip" data-pick="${a.id}" title="Move to another day" aria-label="Move to another day">⋮⋮</button><span class="dt"><b>${esc(a.text)}</b><small>${esc(a.owner)} · ${fmtM(est(a))}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</small></span>${a.due ? dueTag(a.due) : ''}</div>`).join('') || '<div class="empty tiny">Every open task has a day.</div>'}</div><p class="tiny">Click a task to open it. Drag onto a day, or tap ⋮⋮ then a day. Drop a task here to take it off the plan.</p>`, `<span class="tiny">${backlog.length} open</span>`) +
         `</div>` +
-        card('Coming up', `<ul class="olist">${late.map(e => `<li class="late"><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span>${dueTag(e.d)}</li>`).join('')}${ev.filter(e => days(e.d) >= 0 && days(e.d) <= 14).sort((a, b) => a.d.localeCompare(b.d)).map(e => `<li><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span><span class="flag ${e.c === 'red' ? 'red' : e.c === 'amber' ? 'amber' : ''}">${rel(e.d)}</span></li>`).join('')}</ul>`),
+        card('Coming up', `<ul class="olist">${late.map(e => `<li class="late"><a class="cu" href="${e.h}"><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span>${dueTag(e.d)}<span class="cugo">→</span></a></li>`).join('')}${ev.filter(e => days(e.d) >= 0 && days(e.d) <= 14).sort((a, b) => a.d.localeCompare(b.d)).map(e => `<li><a class="cu" href="${e.h}"><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span><span class="flag ${e.c === 'red' ? 'red' : e.c === 'amber' ? 'amber' : ''}">${rel(e.d)}</span><span class="cugo">→</span></a></li>`).join('')}</ul>`),
       bind(el, re) {
         const drop = (id, d, idx) => {
           if (d && d !== '-' && d < TODAY) { re('That day has passed. Pick today or later.'); return; }
@@ -475,7 +475,7 @@
           selDay = d; if (d < wkStart || d > addD(6, wkStart)) wkStart = monOf(d); re();
         }));
         el.querySelectorAll('.wcol').forEach(c => c.addEventListener('click', e => {
-          if (justDragged || e.target.closest('[data-drag],button,input,select')) return;
+          if (justDragged || e.target.closest('[data-drag],button,input,select,a')) return;
           if (pick) return drop(pick, c.dataset.col);
           selDay = c.dataset.col; re();
         }));
