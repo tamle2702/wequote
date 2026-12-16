@@ -447,3 +447,20 @@ button.wday{min-height:96px;height:auto;display:flex;flex-direction:column;align
 .wcap .inp,.wcap .inp.sm{width:56px!important;flex:none;display:inline-block}
 .wk-t{position:relative}
 .wk-t .wgo{flex-basis:auto;position:absolute;right:6px;bottom:4px;background:#fff;padding-left:4px}
+/* day list: text gets the full width, controls on their own row */
+.wdaylist .dnd li{flex-wrap:wrap;align-items:flex-start;row-gap:8px}
+.wdaylist .dnd li .grip{margin-top:1px}
+.wdaylist .dnd li input[type=checkbox]{margin-top:2px}
+.wdaylist .dnd li .dt{flex:1 1 0;min-width:0}
+.wdaylist .dnd li .dt b{font-size:14px;line-height:1.35}
+.wdaylist .dnd li .dt small{line-height:1.4;margin-top:2px}
+.lictl{flex-basis:100%;display:flex;align-items:center;gap:8px;padding-left:52px;flex-wrap:wrap}
+.lictl .sp{flex:1}
+.lictl .wgo{opacity:1;font-size:12px;cursor:pointer}
+.lictl select.inp{width:auto;max-width:170px}
+@media(max-width:700px){.lictl{padding-left:0}}
+.lictl{flex-wrap:nowrap}.lictl select.inp{max-width:118px;min-width:0;height:28px;padding:2px 6px}
+.lictl .wgo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.lictl{padding-left:40px;gap:6px;min-width:0}.lictl>*{flex-shrink:0}
+.lictl .wgo{flex-shrink:1}.lictl select.inp{flex:0 1 118px;width:118px;min-width:84px}
+.lictl .wgo{flex-shrink:0}.lictl select.inp{flex:0 1 112px;width:112px;min-width:70px}
