@@ -183,7 +183,7 @@
     const lateA = openA.filter(a => a.due && days(a.due) < 0);
     const openT = DB.tickets.filter(t => t.status !== 'Resolved');
     const web = (window.WQBridge ? window.WQBridge.read().filter(e => e.from === 'client') : []);
-    const plan = DB.plan.map(id => DB.actions.find(a => a.id === id)).filter(a => a && a.status !== 'Done').slice(0, 6);
+    const plan = (W()[TODAY] || []).map(id => DB.actions.find(a => a.id === id)).filter(a => a && a.status !== 'Done').slice(0, 6);
     const alerts = [];
     overdue.forEach(i => alerts.push(['red', `${i.id} is ${Math.abs(days(i.due))} days overdue (${money(i.amt)}, ${client(i.client).name})`, 'disputes']));
     lateA.forEach(a => alerts.push(['red', `Overdue action: ${a.text}`, 'actions']));
@@ -196,7 +196,7 @@
         kpis([kpi(money(sum(paidM, i => i.amt)), 'Paid this month', '', paidM.length + ' invoices · no GST (not registered)'), kpi(money(sum(unpaid, i => i.amt)), 'Unpaid invoices', overdue.length ? 'hot' : '', overdue.length + ' overdue'),
           kpi(live.length, 'Live jobs', '', dueWk.length + ' with quotes due this week'), kpi(openA.length, 'Open actions', lateA.length ? 'warn' : '', lateA.length + ' overdue'), kpi(openT.length, 'Support tickets open', '', 'reply within 2 business hours')]) +
         `<div class="ogrid2">` +
-        card('Plan for today', `<ol class="oplan">${plan.map(a => `<li><b>${esc(a.text)}</b><span>${esc(a.owner)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}</li>`).join('') || '<li class="empty">Nothing planned.</li>'}</ol>`, '<a class="olink" href="#/schedule">Reorder in Schedule →</a>') +
+        card('Plan for today', `<ol class="oplan">${plan.map(a => `<li><b>${esc(a.text)}</b><span>${esc(a.owner)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}</li>`).join('') || '<li class="empty">Nothing planned.</li>'}</ol>`, '<a class="olink" href="#/schedule">Plan the week →</a>') +
         card('Needs attention', `<ul class="oalerts">${alerts.slice(0, 8).map(a => `<li class="${a[0]}"><a href="#/${a[2]}">${esc(a[1])}</a></li>`).join('') || '<li class="empty">All clear.</li>'}</ul>`) +
         `</div><div class="ogrid3">` +
         card('Jobs by stage', hbar(['Received', 'Out to subbies', 'Chasing', 'Comparing', 'Delivered'].map(s => ({ l: s, v: DB.jobs.filter(j => j.stage === s).length }))), '<a class="olink" href="#/projects">Projects →</a>') +
@@ -380,43 +380,139 @@
     };
   }
 
-  /* ---------------------------------------------------------------- SCHEDULE */
+  /* ---------------------------------------------------------------- SCHEDULE (week planner) */
+  const monOf = iso => addD(-((new Date(iso + 'T00:00:00').getDay() + 6) % 7), iso);
+  let wkStart = monOf(TODAY), selDay = TODAY, pick = '';
+  const PJ = ['WQ-DEMO-0001', 'WQ-DEMO-0002', 'WQ-DEMO-0003'];
+  const SRC = { Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', Invoicing: 'invoicing', Sales: 'sales' };
+  const NAME = { quotes: 'Quotes', projects: 'Projects', disputes: 'Disputes', support: 'Support', marketing: 'Marketing', insights: 'Insights', expenses: 'Expenses', milestones: 'Milestones', invoicing: 'Invoicing', sales: 'Sales', actions: 'Action items' };
+  const goOf = a => (a.job && PJ.includes(a.job) && ['Projects', 'Quotes'].includes(a.src)) ? { h: '#/p/' + a.job, l: 'Project' } : { h: '#/' + (SRC[a.src] || 'actions'), l: NAME[SRC[a.src] || 'actions'] };
+  const est = a => a.mins || ({ P1: 45, P2: 30, P3: 20 }[a.pri] || 30);
+  const fmtM = m => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm');
+  const isWe = d => [0, 6].includes(new Date(d + 'T00:00:00').getDay());
+  function W() {
+    if (!DB.week) {
+      DB.week = {}; DB.week[TODAY] = (DB.plan || []).slice();
+      DB.actions.filter(a => a.status !== 'Done' && !DB.week[TODAY].includes(a.id) && a.due && days(a.due) >= 1 && days(a.due) <= 6).forEach(a => (DB.week[a.due] = DB.week[a.due] || []).push(a.id));
+      save();
+    }
+    if (!DB.cap) DB.cap = { wd: 2, we: 4 };
+    return DB.week;
+  }
+  const planOf = d => (W()[d] || []).map(id => DB.actions.find(a => a.id === id)).filter(Boolean);
+  const whereIs = id => Object.keys(W()).find(d => W()[d].includes(id)) || '';
+  const capOf = d => (isWe(d) ? DB.cap.we : DB.cap.wd) * 60;
+  const loadOf = d => sum(planOf(d).filter(a => a.status !== 'Done'), est);
+  function moveTo(id, d, idx) {
+    const wk = W();
+    Object.keys(wk).forEach(k => { wk[k] = wk[k].filter(x => x !== id); if (!wk[k].length) delete wk[k]; });
+    if (d) { const l = wk[d] = wk[d] || []; l.splice(idx == null || idx > l.length ? l.length : idx, 0, id); }
+    DB.plan = (wk[TODAY] || []).slice(); save();
+  }
+  if (!window.__wqSchedKey) { window.__wqSchedKey = 1; document.addEventListener('keydown', e => { if (e.key === 'Escape' && pick) { pick = ''; const c = document.querySelector('[data-pickcancel]'); c && c.click(); } }); }
+
   function schedule() {
+    W();
     const ev = [];
     DB.jobs.filter(j => j.stage !== 'Delivered').forEach(j => { ev.push({ d: j.quotesDue, t: 'Subbie quotes due', s: j.name, c: 'red', k: 'job' }); ev.push({ d: j.close, t: 'Builder\'s tender closes', s: j.name, c: 'ink', k: 'job' }); });
     DB.invoices.filter(i => i.status !== 'Paid').forEach(i => ev.push({ d: i.due, t: 'Invoice due ' + i.id, s: client(i.client).name, c: 'amber', k: 'money' }));
     DB.actions.filter(a => a.status !== 'Done' && a.due).forEach(a => ev.push({ d: a.due, t: a.text, s: a.owner, c: 'blue', k: 'action' }));
-    const strip = Array.from({ length: 14 }, (_, i) => addD(i));
-    const planItems = DB.plan.map(id => DB.actions.find(a => a.id === id)).filter(Boolean);
-    const extra = DB.actions.filter(a => a.status !== 'Done' && !DB.plan.includes(a.id) && a.due && days(a.due) <= 1);
+    const wkDays = Array.from({ length: 7 }, (_, i) => addD(i, wkStart));
+    const strip = Array.from({ length: 14 }, (_, i) => addD(i, wkStart));
     const late = ev.filter(e => days(e.d) < 0).sort((a, b) => a.d.localeCompare(b.d));
+    const pickA = pick && DB.actions.find(a => a.id === pick);
+    const roll = Object.keys(W()).filter(d => d < TODAY).flatMap(d => planOf(d).filter(a => a.status !== 'Done'));
+    const backlog = DB.actions.filter(a => a.status !== 'Done' && !whereIs(a.id)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+    const meta = (a, d) => `${esc(a.owner)} · ${fmtM(est(a))}${a.due && d && d > a.due ? ' · <em class="lateflag">after due ' + fds(a.due) + '</em>' : ''}`;
+    const tcard = (a, d) => `<div class="wk-t ${a.status === 'Done' ? 'done' : ''} ${pick === a.id ? 'picked' : ''} p${a.pri.slice(1)}" data-drag="${a.id}" title="${esc(a.text)}"><button class="grip" data-pick="${a.id}" title="Move to another day" aria-label="Move to another day">⋮⋮</button><span class="dt"><b>${esc(a.text)}</b><small>${meta(a, d)}</small></span><span class="wgo" aria-hidden="true">${esc(goOf(a).l)} →</span></div>`;
+    const col = d => {
+      const past = d < TODAY, load = loadOf(d), cap = capOf(d), dl = ev.filter(e => e.d === d && e.k !== 'action');
+      return `<div class="wcol ${past ? 'past' : ''} ${d === TODAY ? 'today' : ''} ${d === selDay ? 'cur' : ''} ${isWe(d) ? 'we' : ''} ${load > cap ? 'over' : ''}" data-drop="${d}" data-col="${d}">
+        <button class="wcol-h" data-day="${d}"><span class="wd">${fd(d).split(' ')[0]}</span> <b>${new Date(d + 'T00:00:00').getDate()}</b>${d === TODAY ? ' <span class="wtoday">Today</span>' : ''}
+          <span class="wload"><i style="width:${Math.min(100, load / Math.max(cap, 1) * 100)}%"></i></span><small>${fmtM(load)} of ${fmtM(cap)}${load > cap ? ' · over by ' + fmtM(load - cap) : ''}</small></button>
+        ${dl.map(e => `<div class="wdl ${e.c}">⚑ ${esc(e.t)}<small>${esc(e.s)}</small></div>`).join('')}
+        ${planOf(d).map(a => tcard(a, d)).join('')}
+        <div class="wdrop">${past ? 'Past day' : pickA ? 'Move here' : 'Drop here'}</div></div>`;
+    };
+    const dayItems = planOf(selDay);
+    const dayLoad = loadOf(selDay), dayCap = capOf(selDay);
+    const moveOpts = id => `<select class="inp sm" data-moveto="${id}" aria-label="Move to day"><option value="">Move to…</option>${strip.filter(d => d >= TODAY && d !== selDay).map(d => `<option value="${d}">${fd(d)}</option>`).join('')}<option value="-">Not scheduled</option></select>`;
     return {
-      html: head('Schedule', 'Deadlines for every job, and your plan for today. Drag to set the order you will follow up in.', sample) +
-        `<div class="wstrip">${strip.map(d => { const n = ev.filter(e => e.d === d); return `<div class="wday ${d === TODAY ? 'today' : ''} ${[0, 6].includes(new Date(d + 'T00:00:00').getDay()) ? 'we' : ''}"><div class="wd">${fd(d).split(' ')[0]}</div><div class="wn">${new Date(d + 'T00:00:00').getDate()}</div>${n.slice(0, 3).map(e => `<i class="${e.c}" title="${esc(e.t + ' · ' + e.s)}"></i>`).join('')}${n.length > 3 ? `<small>+${n.length - 3}</small>` : ''}</div>`; }).join('')}</div>` +
+      html: head('Schedule', 'Deadlines for every job and your plan for the week. Click a task to open it and act. Drag tasks between days, or tap ⋮⋮ then tap a day, so each day fits the hours you have.', sample) +
+        `<div class="wstrip">${strip.map(d => { const n = ev.filter(e => e.d === d), p = planOf(d).filter(a => a.status !== 'Done').length; return `<button class="wday ${d === TODAY ? 'today' : ''} ${d === selDay ? 'cur' : ''} ${isWe(d) ? 'we' : ''} ${d < TODAY ? 'past' : ''} ${loadOf(d) > capOf(d) ? 'over' : ''}" data-day="${d}"><div class="wd">${fd(d).split(' ')[0]}</div><div class="wn">${new Date(d + 'T00:00:00').getDate()}</div>${n.slice(0, 3).map(e => `<i class="${e.c}" title="${esc(e.t + ' · ' + e.s)}"></i>`).join('')}${n.length > 3 ? `<small>+${n.length - 3}</small>` : ''}${p ? `<small class="wp">${p} planned</small>` : ''}</button>`; }).join('')}</div>` +
+        (pickA ? `<div class="wpick">Moving <b>${esc(pickA.text)}</b>. Tap a day on the week or in the strip above. <button class="btn ghost sm" data-tobk>Unschedule</button> <button class="btn ghost sm" data-pickcancel>Cancel</button></div>` : '') +
+        card(`Week plan · ${fds(wkDays[0])} – ${fds(wkDays[6])}`,
+          (roll.length ? `<div class="wroll">${roll.length} unfinished from earlier days. <button class="btn sm" data-roll>Move to today</button></div>` : '') +
+          `<div class="wkb ${pickA ? 'picking' : ''}">${wkDays.map(col).join('')}</div>
+          <div class="wcap tiny">Hours a day for WeQuote: weekdays <input class="inp sm" data-cap="wd" value="${DB.cap.wd}" inputmode="decimal"> weekends <input class="inp sm" data-cap="we" value="${DB.cap.we}" inputmode="decimal"> · Time per task: P1 45m, P2 30m, P3 20m unless set on the task.</div>`,
+          `<span class="wnav"><button class="btn ghost sm" data-wk="-7" aria-label="Previous week">‹</button><button class="btn ghost sm" data-wk="0">This week</button><button class="btn ghost sm" data-wk="7" aria-label="Next week">›</button></span>`) +
         `<div class="ogrid2">` +
-        card('Plan for today', `<ol class="dnd" id="dnd">${planItems.map(a => `<li draggable="true" data-id="${a.id}" class="${a.status === 'Done' ? 'done' : ''}"><span class="grip" aria-hidden="true">⋮⋮</span><input type="checkbox" data-done="${a.id}" ${a.status === 'Done' ? 'checked' : ''} aria-label="Done"><span class="dt"><b>${esc(a.text)}</b><small>${esc(a.owner)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</small></span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}<span class="mv"><button data-up="${a.id}" aria-label="Move up">↑</button><button data-dn="${a.id}" aria-label="Move down">↓</button><button data-rm="${a.id}" aria-label="Remove from today">×</button></span></li>`).join('')}</ol>
-          ${extra.length ? `<div class="tiny" style="margin:10px 0 6px">Also due today or tomorrow:</div>${extra.map(a => `<button class="chip" data-addp="${a.id}">+ ${esc(a.text)}</button>`).join(' ')}` : ''}`, `<span class="tiny">${planItems.filter(a => a.status === 'Done').length}/${planItems.length} done</span>`) +
-        card('Coming up', `<ul class="olist">${late.map(e => `<li class="late"><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span>${dueTag(e.d)}</li>`).join('')}${ev.filter(e => days(e.d) >= 0 && days(e.d) <= 14).sort((a, b) => a.d.localeCompare(b.d)).map(e => `<li><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span><span class="flag ${e.c === 'red' ? 'red' : e.c === 'amber' ? 'amber' : ''}">${rel(e.d)}</span></li>`).join('')}</ul>`) + `</div>`,
+        card(`Plan for ${selDay === TODAY ? 'today, ' : ''}${fd(selDay)}`, `<div class="wdaylist" data-drop="${selDay}"><ol class="dnd" id="dnd">${dayItems.map(a => `<li data-drag="${a.id}" data-id="${a.id}" class="${a.status === 'Done' ? 'done' : ''} ${pick === a.id ? 'picked' : ''}"><button class="grip" data-pick="${a.id}" title="Move to another day" aria-label="Move to another day">⋮⋮</button><input type="checkbox" data-done="${a.id}" ${a.status === 'Done' ? 'checked' : ''} aria-label="Done"><span class="dt"><b>${esc(a.text)}</b><small>${meta(a, selDay)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</small></span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}<span class="wgo" aria-hidden="true">${esc(goOf(a).l)} →</span><span class="mv"><button data-up="${a.id}" aria-label="Move up">↑</button><button data-dn="${a.id}" aria-label="Move down">↓</button></span>${moveOpts(a.id)}</li>`).join('') || '<li class="empty">Nothing planned for this day. Drag a task here or add one below.</li>'}</ol></div>
+          ${backlog.length && selDay >= TODAY ? `<div class="tiny" style="margin:10px 0 6px">Add to this day:</div>${backlog.slice(0, 6).map(a => `<button class="chip" data-addp="${a.id}">+ ${esc(a.text)}</button>`).join(' ')}` : ''}`,
+          `<span class="tiny ${dayLoad > dayCap ? 'warn' : ''}">${dayItems.filter(a => a.status === 'Done').length}/${dayItems.length} done · ${fmtM(dayLoad)} of ${fmtM(dayCap)}</span>`) +
+        card('Not scheduled yet', `<div class="wbk" data-drop="-">${backlog.map(a => `<div class="wk-t bk ${pick === a.id ? 'picked' : ''} p${a.pri.slice(1)}" data-drag="${a.id}"><button class="grip" data-pick="${a.id}" title="Move to another day" aria-label="Move to another day">⋮⋮</button><span class="dt"><b>${esc(a.text)}</b><small>${esc(a.owner)} · ${fmtM(est(a))}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</small></span>${a.due ? dueTag(a.due) : ''}</div>`).join('') || '<div class="empty tiny">Every open task has a day.</div>'}</div><p class="tiny">Click a task to open it. Drag onto a day, or tap ⋮⋮ then a day. Drop a task here to take it off the plan.</p>`, `<span class="tiny">${backlog.length} open</span>`) +
+        `</div>` +
+        card('Coming up', `<ul class="olist">${late.map(e => `<li class="late"><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span>${dueTag(e.d)}</li>`).join('')}${ev.filter(e => days(e.d) >= 0 && days(e.d) <= 14).sort((a, b) => a.d.localeCompare(b.d)).map(e => `<li><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span><span class="flag ${e.c === 'red' ? 'red' : e.c === 'amber' ? 'amber' : ''}">${rel(e.d)}</span></li>`).join('')}</ul>`),
       bind(el, re) {
-        const list = el.querySelector('#dnd');
-        const commit = msg => { DB.plan = Array.from(list.children).map(li => li.dataset.id); save(); re(msg); };
-        let drag = null;
-        list.querySelectorAll('li').forEach(li => {
-          li.ondragstart = e => { drag = li; li.classList.add('drag'); try { e.dataTransfer.setData('text/plain', li.dataset.id); e.dataTransfer.effectAllowed = 'move'; } catch (x) {} };
-          li.ondragend = () => { li.classList.remove('drag'); if (drag) { drag = null; commit('Order saved'); } };
-          li.ondragover = e => { e.preventDefault(); if (!drag || drag === li) return; const r = li.getBoundingClientRect(); list.insertBefore(drag, e.clientY > r.top + r.height / 2 ? li.nextSibling : li); };
-        });
-        // touch: drag by the grip
-        list.querySelectorAll('.grip').forEach(g => {
-          g.onpointerdown = e => { if (e.pointerType === 'mouse') return; e.preventDefault(); const li = g.closest('li'); li.classList.add('drag'); g.setPointerCapture(e.pointerId);
-            g.onpointermove = ev => { const over = document.elementFromPoint(ev.clientX, ev.clientY); const t = over && over.closest && over.closest('#dnd li'); if (t && t !== li) { const r = t.getBoundingClientRect(); list.insertBefore(li, ev.clientY > r.top + r.height / 2 ? t.nextSibling : t); } };
-            g.onpointerup = () => { g.onpointermove = null; li.classList.remove('drag'); commit('Order saved'); }; };
-        });
-        const mv = (id, d) => { const i = DB.plan.indexOf(id), j = i + d; if (j < 0 || j >= DB.plan.length) return; DB.plan.splice(j, 0, DB.plan.splice(i, 1)[0]); save(); re(); };
-        el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => mv(b.dataset.up, -1));
-        el.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => mv(b.dataset.dn, 1));
-        el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { DB.plan = DB.plan.filter(x => x !== b.dataset.rm); save(); re('Removed from today'); });
-        el.querySelectorAll('[data-addp]').forEach(b => b.onclick = () => { DB.plan.push(b.dataset.addp); save(); re('Added to today'); });
+        const drop = (id, d, idx) => {
+          if (d && d !== '-' && d < TODAY) { re('That day has passed. Pick today or later.'); return; }
+          moveTo(id, d === '-' ? '' : d, idx); pick = '';
+          const a = DB.actions.find(x => x.id === id);
+          re(d === '-' ? 'Taken off the plan' : 'Planned for ' + (d === TODAY ? 'today' : fd(d)) + (a && a.due && d > a.due ? ' (after its due date)' : ''));
+        };
+        let justDragged = false;
+        // click a task: open the page to act on it. Tap ⋮⋮ to pick it, then tap a day to move it
+        el.querySelectorAll('[data-drag]').forEach(t => t.addEventListener('click', e => {
+          if (justDragged || e.target.closest('button,input,select,label')) return;
+          e.stopPropagation(); const a = DB.actions.find(x => x.id === t.dataset.drag); if (a) location.hash = goOf(a).h;
+        }));
+        el.querySelectorAll('[data-pick]').forEach(g => g.addEventListener('click', e => {
+          e.stopPropagation(); if (justDragged) return; pick = pick === g.dataset.pick ? '' : g.dataset.pick; re();
+        }));
+        el.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation(); const d = b.dataset.day;
+          if (pick) return drop(pick, d);
+          selDay = d; if (d < wkStart || d > addD(6, wkStart)) wkStart = monOf(d); re();
+        }));
+        el.querySelectorAll('.wcol').forEach(c => c.addEventListener('click', e => {
+          if (justDragged || e.target.closest('[data-drag],button,input,select')) return;
+          if (pick) return drop(pick, c.dataset.col);
+          selDay = c.dataset.col; re();
+        }));
+        const pc = el.querySelector('[data-pickcancel]'); if (pc) pc.onclick = () => { pick = ''; re(); };
+        const tb = el.querySelector('[data-tobk]'); if (tb) tb.onclick = () => drop(pick, '-');
+        el.querySelectorAll('[data-wk]').forEach(b => b.onclick = () => { const n = +b.dataset.wk; wkStart = n ? addD(n, wkStart) : monOf(TODAY); if (!n) selDay = TODAY; else if (selDay < wkStart || selDay > addD(6, wkStart)) selDay = wkStart < TODAY && addD(6, wkStart) >= TODAY ? TODAY : wkStart; re(); });
+        const rb = el.querySelector('[data-roll]'); if (rb) rb.onclick = () => { roll.forEach(a => moveTo(a.id, TODAY)); re(roll.length + ' moved to today'); };
+        el.querySelectorAll('[data-cap]').forEach(i => i.onchange = () => { DB.cap[i.dataset.cap] = Math.max(0, parseFloat(i.value) || 0); save(); re('Hours saved'); });
+        el.querySelectorAll('[data-moveto]').forEach(s => s.onchange = () => { if (s.value) drop(s.dataset.moveto, s.value); });
+        // drag: whole card with a mouse, the ⋮⋮ grip on touch
+        el.onpointerdown = e => {
+          const it = e.target.closest('[data-drag]'); if (!it || e.target.closest('button:not(.grip),input,select,label')) return;
+          if (e.pointerType !== 'mouse' && !e.target.closest('.grip')) return;
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const id = it.dataset.drag, x0 = e.clientX, y0 = e.clientY; let ghost = null, over = null;
+          if (e.pointerType !== 'mouse') e.preventDefault();
+          const mv = ev => {
+            if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; ghost = it.cloneNode(true); ghost.className += ' wghost'; ghost.style.width = it.offsetWidth + 'px'; document.body.appendChild(ghost); it.classList.add('drag'); }
+            ev.preventDefault(); ghost.style.left = ev.clientX + 8 + 'px'; ghost.style.top = ev.clientY + 8 + 'px';
+            const t = document.elementFromPoint(ev.clientX, ev.clientY); const z = t && t.closest && t.closest('[data-drop]');
+            if (z !== over) { over && over.classList.remove('over-drop'); over = z && el.contains(z) ? z : null; over && over.classList.add('over-drop'); }
+          };
+          const up = ev => {
+            document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+            if (!ghost) return; ghost.remove(); it.classList.remove('drag'); over && over.classList.remove('over-drop');
+            justDragged = true; setTimeout(() => { justDragged = false; }, 50);
+            if (!over || ev.type === 'pointercancel') return;
+            const sibs = Array.from(over.querySelectorAll('[data-drag]')).filter(s => s.dataset.drag !== id);
+            const idx = sibs.filter(s => { const r = s.getBoundingClientRect(); return r.top + r.height / 2 < ev.clientY; }).length;
+            drop(id, over.dataset.drop, idx);
+          };
+          document.addEventListener('pointermove', mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+        };
+        const mvd = (id, dlt) => { const l = W()[selDay] || [], i = l.indexOf(id), j = i + dlt; if (i < 0 || j < 0 || j >= l.length) return; l.splice(j, 0, l.splice(i, 1)[0]); DB.plan = (W()[TODAY] || []).slice(); save(); re(); };
+        el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => mvd(b.dataset.up, -1));
+        el.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => mvd(b.dataset.dn, 1));
+        el.querySelectorAll('[data-addp]').forEach(b => b.onclick = () => drop(b.dataset.addp, selDay));
         el.querySelectorAll('[data-done]').forEach(c => c.onchange = () => { const a = DB.actions.find(x => x.id === c.dataset.done); a.status = c.checked ? 'Done' : 'Open'; a.doneAt = c.checked ? TODAY : ''; save(); re(c.checked ? 'Done' : 'Reopened'); });
       }
     };
@@ -658,7 +754,7 @@
   window.WQOps = {
     TABS, counts, has: k => !!R[k],
     render(k, el, ctx, toast) {
-      const draw = msg => { const v = R[k](ctx); el.innerHTML = v.html; if (v.bind) v.bind(el, m => { draw(); if (m) toast(m); }); if (msg) toast(msg); };
+      const draw = msg => { const v = R[k](ctx); el.onpointerdown = null; el.innerHTML = v.html; if (v.bind) v.bind(el, m => { draw(); if (m) toast(m); }); if (msg) toast(msg); };
       draw();
     },
     reset() { DB = seed(); save(); }
