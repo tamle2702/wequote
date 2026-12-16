@@ -1,18 +1,35 @@
-# Static site export (Cloudflare Pages)
+# Website V8: one public site (Cloudflare Pages)
 
-`site/` is the public website: a plain static copy of the current design (`website-demo/v7-1/V7-1.dc.html`).
-Cloudflare Pages should publish **only** `site/` (build command: none, output directory: `site`).
+`site/` is everything public on wequote.com.au, built from sources:
 
-## Rebuild after a website change
+| Path on the site | What | Source |
+|---|---|---|
+| `/` | Website V8 (V7.1 + client documents + project chat + link to the team portal) | `website-demo/v8/V8.dc.html` |
+| `/portal/` | WeQuote Portal: team side (Projects, trades, actions, chat with Claude, Gmail status) | `portal/app/` |
+| `/demo/` | Side-by-side demo: builder on the website (left) and the WeQuote team portal (right) | `site-build/demo/` |
+
+Cloudflare Pages settings: build command `python3 site-build/build_v8.py --check`, output directory **`site`** (never the repo root).
+
+## Rebuild after a change
 ```
-python3 -I site-build/export_site.py website-demo/v7-1/V7-1.dc.html site
+python3 -I website-demo/v8/source/v8_patch.py website-demo/v7-1/V7-1.dc.html website-demo/v8/V8.dc.html   # only if V7-1 changed
+python3 -I site-build/build_v8.py
 ```
-No npm or build step needed. The script:
-- moves the page's fonts and styles into `<head>`, adds viewport, description, favicon;
-- turns the design template into `site/assets/template.js` (parsed in Python, so lists inside `<select>` survive);
-- copies the page logic unchanged into `site/assets/logic.js`;
-- renders it in the browser with `site/assets/runtime.js` + Preact 10.29.8 (React-compatible, MIT, vendored in `site-build/vendor/`).
+`build_v8.py` exports the website (template parsed in Python, page logic copied, Preact 10.29.8 vendored),
+copies the portal into `site/portal/`, adds the demo page, then checks the whole folder for real emails,
+real record IDs, API keys and private folders. It fails if anything looks private.
+
+## How the two dashboards link
+- Builder logs in on the website (header "Log in"). The portal's builder door now points there, so a client has one login.
+- WeQuote staff use `/portal/` (footer link "WeQuote team" on the website).
+- Client actions on the website dashboard go to the team: project chat messages, urgent follow-up, scope approved,
+  scope change, answers to subbie questions, new documents. Each shows in the portal's "With client" thread and,
+  where work is needed, as a numbered action marked "From the client dashboard".
+- Team replies in the portal's "With client" thread show in the builder's Project chat on the website.
+- DEMO: this runs in the browser through `assets/wq-bridge.js` (nothing leaves the browser). Reset it on `/demo/`.
+- LIVE (phase 1, not built yet): the website dashboard calls the same Apps Script backend as the portal
+  (Code.gs client sign-in + Portal.gs P_Chat / P_Actions), and the bridge is removed.
 
 ## Rules
-- Never put leads, contact lists, the operations workbook or any private data in `site/`: everything there is public once Pages is connected.
-- Everything in the site is still a DEMO: quote form, payments, log-in and chat have no backend.
+- Never put leads, contact lists, the operations workbook or any private data in `site/`.
+- Everything is still a DEMO: quote form, payments, log-in and chat have no backend yet.

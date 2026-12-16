@@ -1,4 +1,4 @@
-/* generated from V7-1.dc.html: the page logic, unchanged */
+/* generated from V8.dc.html: the page logic, unchanged */
 const RED = '#E8262C', INK = '#1A1A1A', BLUSH = '#FFE9E8';
 // Victorian public holidays (weekdays only) Dec 2026 to Apr 2027. Extend before go-live.
 const HOL = ['2026-12-25', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26', '2027-03-29'];
@@ -79,6 +79,11 @@ const FRESH = { step: 0, trades: {}, notSure: false, ptype: null, size: null, du
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = Object.assign({}, FRESH, { trades: {}, dueBy: {}, fu: {}, files: [], screen: 'home', showIntro: true, view: 'raw', days: 8 }); }
   componentDidMount() {
+    try { if (window.WQBridge) { this.wqSeen = {}; window.WQBridge.read().forEach((e) => { this.wqSeen[e.id] = 1; }); window.WQBridge.watch((evs) => this.wqApply(evs), this.wqSeen); } } catch (e) {}
+    try {
+      if (/[?&]demo=client/.test(location.search)) setTimeout(() => { try { this.setState({ showIntro: false }); this.acctVals().acTryDemo(); } catch (e) {} }, 60);
+      else if (location.hash === '#login') setTimeout(() => this.toScreen('acct', { showIntro: false, acView: 'signin', acErr: '' }), 60);
+    } catch (e) {}
     this.introTimer = setTimeout(() => this.setState({ showIntro: false }), 6000);
     let raf = 0;
     this.onScroll = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; try { document.documentElement.style.setProperty('--sy', String(Math.min(window.scrollY || 0, 6000))); } catch (e) {} }); };
@@ -326,7 +331,31 @@ class Component extends DCLogic {
 
 
   // ---------- CLIENT LOGIN + DASHBOARD (demo). Live: Firebase Auth (Google, Microsoft, email link) + Apps Script portal backend. ----------
+  // V8: link with the WeQuote Portal (team side). Demo: shared browser event log (assets/wq-bridge.js). Live: same Apps Script backend.
+  wqEmit(kind, P, T, text, files) {
+    try {
+      if (!window.WQBridge || !P) return;
+      const u = this.state.acUser || {};
+      const e = window.WQBridge.push({ from: 'client', kind: kind, web: P.id, project: P.name, trade: T ? T.name : '', code: T ? (T.code || '') : '', name: u.name || 'Client', company: u.company || '', text: text || '', files: (files || []).map((f) => ({ name: f.name, link: f.link || '' })) });
+      if (this.wqSeen) this.wqSeen[e.id] = 1;
+    } catch (err) {}
+  }
+  wqMsg(e, unread) {
+    if (e.from === 'team') return { who: 'wq', unread: !!unread, text: e.text, files: e.files || [], label: String((e.name || 'Tam').split(' ')[0]).toUpperCase() + ' · WEQUOTE', meta: 'Just now · from the WeQuote Portal' };
+    return { who: 'you', text: e.text, files: e.files || [], meta: 'Earlier · sent to the WeQuote team' };
+  }
+  wqApply(evs) {
+    const ps = this.state.acProjects; if (!ps || !ps.length) return;
+    let n = 0;
+    const out = ps.map((p, i) => { const mine = evs.filter((e) => e.from === 'team' && e.kind === 'chat' && e.web === p.id); if (!mine.length) return p; n += mine.length; return Object.assign({}, p, { chat: (p.chat || []).concat(mine.map((e) => this.wqMsg(e, this.state.acProj !== i))) }); });
+    if (n) { this.setState({ acProjects: out }); this.acFlash(n === 1 ? 'New message from the WeQuote team' : n + ' new messages from the WeQuote team'); }
+  }
   acSample() {
+    const ps = this.acSample0();
+    try { if (window.WQBridge) { const ev = window.WQBridge.read().filter((e) => e.kind === 'chat'); ps.forEach((p) => { const mine = ev.filter((e) => e.web === p.id); if (mine.length) p.chat = (p.chat || []).concat(mine.map((e) => this.wqMsg(e, e.from === 'team'))); }); ev.forEach((e) => { if (this.wqSeen) this.wqSeen[e.id] = 1; }); } } catch (err) {}
+    return ps;
+  }
+  acSample0() {
     const sc = (a, b, c, d) => [['Scope sheets', a], ['Supply / install', b], ['Exclusions', c], ['Drawings issued', d]];
     return [
       { id: 'WQ-2026-0042', name: 'Office fit-out, Level 3', site: 'Richmond VIC', chat: [
@@ -502,7 +531,7 @@ class Component extends DCLogic {
     const linkName = (u) => { try { const x = new URL(u.trim()); return x.hostname.replace(/^www\./, '') + (x.pathname.length > 1 ? x.pathname.slice(0, 24) + (x.pathname.length > 24 ? '…' : '') : ''); } catch (e) { return u; } };
     const updP = (pi2, fn) => { const ps = (this.state.acProjects || projects).map((p, i) => (i !== pi2 ? p : fn(Object.assign({}, p, { chat: (p.chat || []).slice() })))); this.setState({ acProjects: ps }); return ps; };
     const addDocs = (items) => {
-      if (!T || !items.length) return;
+      if (!T || !items.length) return; this.wqEmit('docs', P, T, 'Added ' + (items.length === 1 ? 'a document' : items.length + ' documents') + (T.scopeOk ? ' after scope approval (check for addendum)' : ' before RFQs go out'), items);
       const sent = T.scopeOk;
       upd(pi, ti, (t) => { t.docs = (t.docs || []).concat(items.map((x) => Object.assign({ meta: 'Just now' }, x)));
         if (sent) { t.msgs.push({ who: 'you', text: 'Added ' + (items.length === 1 ? 'a document' : items.length + ' documents') + ' for this trade.', att: items.map((x) => x.name).join(', '), meta: 'Just now' });
@@ -524,17 +553,13 @@ class Component extends DCLogic {
       const txt = (s.acChatTxt || '').trim(), atts = s.acChatAtts || [];
       if (!txt && !atts.length) return this.acFlash('Type a message or attach a file first');
       const projIx = pi, nFiles = atts.length;
-      updP(projIx, (p) => { p.chat.push({ who: 'you', text: txt, files: atts, meta: 'Just now' }); return p; });
-      this.setState({ acChatTxt: '', acChatAtts: [], acChatLink: '', acChatLinkOpen: false, acChatTyping: true });
-      clearTimeout(this.acChatT); this.acChatT = setTimeout(() => {
-        const ps = (this.state.acProjects || []).map((p, i) => (i !== projIx ? p : Object.assign({}, p, { chat: (p.chat || []).concat([{ who: 'wq', unread: this.state.acProj !== projIx, text: 'Thanks, got it.' + (nFiles ? ' I’ve saved ' + (nFiles === 1 ? 'it' : 'everything') + ' to the project folder and will check whether any subbies need it.' : '') + ' I’ll come back to you here shortly.', meta: 'Just now · demo auto-reply' }]) })));
-        this.setState({ acProjects: ps, acChatTyping: false });
-      }, 2600);
+      updP(projIx, (p) => { p.chat.push({ who: 'you', text: txt, files: atts, meta: 'Just now · sent to the WeQuote team' }); return p; });
+      this.setState({ acChatTxt: '', acChatAtts: [], acChatLink: '', acChatLinkOpen: false, acChatTyping: false }); this.wqEmit('chat', P, null, txt, atts); this.acFlash('Sent to the WeQuote team. Replies land here.');
     };
     const sendAnswer = () => {
       const ans = (s.acAns || '').trim(), atts = s.acAtts || [];
       const n = T.invited, ref = P.id + '-' + T.code, mail = this.acMail(ref, T.name, qMsg.text, ans || 'Please see the attached file.', n);
-      const voice = atts.some((a) => a.voice), files = atts.filter((a) => !a.voice).map((a) => a.name);
+      const voice = atts.some((a) => a.voice), files = atts.filter((a) => !a.voice).map((a) => a.name); this.wqEmit('answer', P, T, (qMsg && qMsg.text ? 'Q: ' + qMsg.text + '\nA: ' : '') + (ans || (voice ? 'Voice note (kept with WeQuote)' : 'File attached')), atts.filter((a) => !a.voice));
       upd(pi, ti, (t) => { t.msgs = t.msgs.map((m) => m === qMsg ? Object.assign({}, m, { open: false }) : m);
         t.msgs.push({ who: 'you', text: ans || (voice ? 'Voice note' : 'File attached'), att: atts.map((a) => a.name).join(', '), meta: 'Just now' + (voice ? ' · voice note stays with WeQuote' : '') });
         t.msgs.push({ who: 'wq', text: 'Thanks. We’ve written your answer up as a formal clarification for all ' + n + ' ' + t.name.toLowerCase() + ' subbies' + (files.length ? ', with your file attached' : '') + '. A real person is checking it now.', meta: 'Just now · being checked', mail: mail, pend: true });
@@ -557,7 +582,7 @@ class Component extends DCLogic {
     const isNew = !!s.acNew;
     return Object.assign(foldVals, {
       isAcct: s.screen === 'acct',
-      goAcct: () => this.toScreen('acct', { menuOpen: false, acView: user ? 'dash' : 'signin', acNew: user ? s.acNew : false, acErr: '', acProj: null, acTrade: null }),
+      goTeam: () => { try { window.location.href = 'portal/'; } catch (e) {} }, goAcct: () => this.toScreen('acct', { menuOpen: false, acView: user ? 'dash' : 'signin', acNew: user ? s.acNew : false, acErr: '', acProj: null, acTrade: null }),
       cAcct: s.screen === 'acct' ? '#E8262C' : '#1A1A1A', acNavLabel: user ? 'Dashboard' : 'Log in', acNavShort: user ? 'My jobs' : 'Log in', acLogBg: user || s.screen === 'acct' ? '#1A1A1A' : '#FFFFFF', acLogFg: user || s.screen === 'acct' ? '#FFFFFF' : '#1A1A1A',
       acIsAuth: view !== 'dash', acIsSignin: view === 'signin', acIsCode: view === 'code', acIsDetails: view === 'details', acIsDash: view === 'dash' && !!user,
       acAuthKick: isNew ? 'PAID · ONE MORE STEP' : 'CLIENT LOGIN',
@@ -624,14 +649,14 @@ class Component extends DCLogic {
       acChatFine: 'Tam or the WeQuote team replies here, Mon–Fri 8 am–6 pm. You get an alert ' + notifyWord + '. Files up to 25 MB each, or share a link for big drawing sets.',
       acScopeNeeds: !!T && !T.scopeOk, acScopeDone: !!T && T.scopeOk, acScopeEditing: !!s.acScopeEdit, acScopeTxt: s.acScopeTxt || '',
       setAcScopeTxt: (e) => this.setState({ acScopeTxt: e.target.value, acErr: '' }), acScopeBtn: s.acScopeEdit ? 'Send this change' : 'Something’s wrong',
-      acApproveScope: () => { upd(pi, ti, (t) => { t.scopeOk = true; t.phase = 2; t.invited = 7; t.ch = [7, 7, 0, 0]; t.closes = t.closes === 'Confirming' ? 'Per your deadline' : t.closes; t.msgs.push({ who: 'sys', text: 'You approved the scope.', meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'RFQ emailed to 7 subbies, each with a link to our online quote form. We’ll chase from here.', meta: 'Just now · email + online form' }); return t; }); this.setState({ acScopeEdit: false }); this.acFlash('Scope approved. RFQs on their way.'); },
-      acScopeChange: () => { if (!s.acScopeEdit) return this.setState({ acScopeEdit: true }); const v = (s.acScopeTxt || '').trim(); if (v.length < 8) return err('Tell us what should change, so we can fix it.'); upd(pi, ti, (t) => { t.msgs.push({ who: 'you', text: 'Scope change: ' + v, meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Got it. We’ll update the scope and send it back to you to approve, usually within 2 business hours.', meta: 'Just now' }); return t; }); this.setState({ acScopeEdit: false, acScopeTxt: '' }); this.acFlash('Change sent to WeQuote'); },
+      acApproveScope: () => { this.wqEmit('scope_ok', P, T, 'Scope approved'); upd(pi, ti, (t) => { t.scopeOk = true; t.phase = 2; t.invited = 7; t.ch = [7, 7, 0, 0]; t.closes = t.closes === 'Confirming' ? 'Per your deadline' : t.closes; t.msgs.push({ who: 'sys', text: 'You approved the scope.', meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'RFQ emailed to 7 subbies, each with a link to our online quote form. We’ll chase from here.', meta: 'Just now · email + online form' }); return t; }); this.setState({ acScopeEdit: false }); this.acFlash('Scope approved. RFQs on their way.'); },
+      acScopeChange: () => { if (!s.acScopeEdit) return this.setState({ acScopeEdit: true }); const v = (s.acScopeTxt || '').trim(); if (v.length < 8) return err('Tell us what should change, so we can fix it.'); this.wqEmit('scope_change', P, T, v); upd(pi, ti, (t) => { t.msgs.push({ who: 'you', text: 'Scope change: ' + v, meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Got it. We’ll update the scope and send it back to you to approve, usually within 2 business hours.', meta: 'Just now' }); return t; }); this.setState({ acScopeEdit: false, acScopeTxt: '' }); this.acFlash('Change sent to WeQuote'); },
       acCanUrgent: !!T && T.phase >= 2 && T.phase < 5 && !T.urgent, acIsUrgent: !!T && !!T.urgent && T.phase < 5, acUrgWhen: T && T.urgent ? T.urgent.when + ' · ' + T.urgent.why : '',
       acUrgClosed: !s.acUrgOpen, acUrgForm: !!s.acUrgOpen, acUrgOpen: () => this.setState({ acUrgOpen: true, acUrgWhy: '', acUrgTxt: '', acErr: '' }), acUrgCancel: () => this.setState({ acUrgOpen: false, acErr: '' }),
       acUrgReasons: ['Tender closes sooner', 'Client is pushing', 'Need numbers today', 'Other'].map((u) => { const on = s.acUrgWhy === u; return { label: u, bg: on ? '#1A1A1A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A1A1A', bd: on ? '#1A1A1A' : '#E6D3D2', pick: () => this.setState({ acUrgWhy: u, acErr: '' }) }; }),
       acUrgTxt: s.acUrgTxt || '', setAcUrgTxt: (e) => this.setState({ acUrgTxt: e.target.value }),
       acUrgSend: () => { if (!s.acUrgWhy) return err('Pick a reason so we know how fast to move.'); const why = s.acUrgWhy, note = (s.acUrgTxt || '').trim(), d = new Date(), when = 'Today ' + d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
-        upd(pi, ti, (t) => { t.urgent = { when: when, why: why }; t.msgs.push({ who: 'you', text: '⚑ Urgent follow-up: ' + why + (note ? '. ' + note : ''), meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Flagged as urgent on our team dashboard. We’re calling the ' + Math.max(0, t.invited - t.quotes) + ' subbies who haven’t quoted yet and will update you here.', meta: 'Just now · urgent' }); return t; });
+        this.wqEmit('urgent', P, T, why + (note ? '. ' + note : '')); upd(pi, ti, (t) => { t.urgent = { when: when, why: why }; t.msgs.push({ who: 'you', text: '⚑ Urgent follow-up: ' + why + (note ? '. ' + note : ''), meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Flagged as urgent on our team dashboard. We’re calling the ' + Math.max(0, t.invited - t.quotes) + ' subbies who haven’t quoted yet and will update you here.', meta: 'Just now · urgent' }); return t; });
         this.setState({ acUrgOpen: false, acUrgWhy: '', acUrgTxt: '' }); this.acFlash('Flagged as urgent. We’re on it.'); },
       acHasCmp: !!T && !!T.cmp, acCmpTitle: T && T.cmp ? T.cmp.cols.length + ' quotes, ' + T.name.toLowerCase() : '',
       acCmpCols: T && T.cmp ? T.cmp.cols.map((n, i) => ({ name: n, rec: i === T.cmp.rec, bg: i === T.cmp.rec ? '#E6F5EA' : 'transparent', bt: i === T.cmp.rec ? '3px solid #1C7C3C' : '3px solid transparent' })) : [],

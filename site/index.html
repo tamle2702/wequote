@@ -9,7 +9,7 @@
 <meta property="og:description" content="WeQuote sources and compares subcontractor quotes for commercial builders in Melbourne. We chase the subbies, you get compared quotes on deadline. WeQuote. You build.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#E8262C">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..900,0..100,0..1&amp;family=Schibsted+Grotesk:wght@400..900&amp;family=Instrument+Serif:ital@0;1&amp;family=Instrument+Sans:wght@400..700&amp;family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Hanken+Grotesk:wght@400..800&amp;display=swap" rel="stylesheet">
 <style>
@@ -684,12 +684,13 @@ textarea.pgIn2{resize:vertical}
 <body>
 <div id="app"><div id="wq-loading">Loading WeQuote…</div></div>
 <noscript><p style="padding:24px;font:16px system-ui,sans-serif">WeQuote needs JavaScript to show prices and the quote form. Email <a href="mailto:hello@wequote.com.au">hello@wequote.com.au</a> and we'll help.</p></noscript>
-<script src="/assets/preact.min.js"></script>
-<script src="/assets/hooks.umd.js"></script>
-<script src="/assets/compat.umd.js"></script>
-<script src="/assets/runtime.js"></script>
-<script src="/assets/template.js"></script>
-<script src="/assets/logic.js"></script>
+<script src="assets/preact.min.js"></script>
+<script src="assets/hooks.umd.js"></script>
+<script src="assets/compat.umd.js"></script>
+<script src="assets/wq-bridge.js"></script>
+<script src="assets/runtime.js"></script>
+<script src="assets/template.js"></script>
+<script src="assets/logic.js"></script>
 <script>WQRuntime.mount(window.WQComponent, window.WQ_TPL, window.WQ_PROPS, document.getElementById('app'));</script>
 </body>
 </html>

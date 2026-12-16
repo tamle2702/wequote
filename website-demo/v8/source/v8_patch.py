@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Website V8 = V7.1 (+ PR #3 documents & project chat) + link to the WeQuote Portal (team side).
+Usage: python3 -I website-demo/v8/source/v8_patch.py website-demo/v7-1/V7-1.dc.html website-demo/v8/V8.dc.html
+Anchor patches; fails loudly if an anchor is missing or not unique."""
+import re, sys
+src, out = sys.argv[1], sys.argv[2]
+s = open(src, encoding='utf-8').read()
+
+def rep(old, new, count=1):
+    global s
+    n = s.count(old)
+    if n != count:
+        sys.exit('anchor found %d times (want %d): %s' % (n, count, old[:90]))
+    s = s.replace(old, new)
+
+# 1. bridge helpers + replay on login
+rep("  acSample() {", r"""  // V8: link with the WeQuote Portal (team side). Demo: shared browser event log (assets/wq-bridge.js). Live: same Apps Script backend.
+  wqEmit(kind, P, T, text, files) {
+    try {
+      if (!window.WQBridge || !P) return;
+      const u = this.state.acUser || {};
+      const e = window.WQBridge.push({ from: 'client', kind: kind, web: P.id, project: P.name, trade: T ? T.name : '', code: T ? (T.code || '') : '', name: u.name || 'Client', company: u.company || '', text: text || '', files: (files || []).map((f) => ({ name: f.name, link: f.link || '' })) });
+      if (this.wqSeen) this.wqSeen[e.id] = 1;
+    } catch (err) {}
+  }
+  wqMsg(e, unread) {
+    if (e.from === 'team') return { who: 'wq', unread: !!unread, text: e.text, files: e.files || [], label: String((e.name || 'Tam').split(' ')[0]).toUpperCase() + ' · WEQUOTE', meta: 'Just now · from the WeQuote Portal' };
+    return { who: 'you', text: e.text, files: e.files || [], meta: 'Earlier · sent to the WeQuote team' };
+  }
+  wqApply(evs) {
+    const ps = this.state.acProjects; if (!ps || !ps.length) return;
+    let n = 0;
+    const out = ps.map((p, i) => { const mine = evs.filter((e) => e.from === 'team' && e.kind === 'chat' && e.web === p.id); if (!mine.length) return p; n += mine.length; return Object.assign({}, p, { chat: (p.chat || []).concat(mine.map((e) => this.wqMsg(e, this.state.acProj !== i))) }); });
+    if (n) { this.setState({ acProjects: out }); this.acFlash(n === 1 ? 'New message from the WeQuote team' : n + ' new messages from the WeQuote team'); }
+  }
+  acSample() {
+    const ps = this.acSample0();
+    try { if (window.WQBridge) { const ev = window.WQBridge.read().filter((e) => e.kind === 'chat'); ps.forEach((p) => { const mine = ev.filter((e) => e.web === p.id); if (mine.length) p.chat = (p.chat || []).concat(mine.map((e) => this.wqMsg(e, e.from === 'team'))); }); ev.forEach((e) => { if (this.wqSeen) this.wqSeen[e.id] = 1; }); } } catch (err) {}
+    return ps;
+  }
+  acSample0() {""")
+
+# 2. start watching; deep links (#login, ?demo=client)
+rep("  componentDidMount() {", r"""  componentDidMount() {
+    try { if (window.WQBridge) { this.wqSeen = {}; window.WQBridge.read().forEach((e) => { this.wqSeen[e.id] = 1; }); window.WQBridge.watch((evs) => this.wqApply(evs), this.wqSeen); } } catch (e) {}
+    try {
+      if (/[?&]demo=client/.test(location.search)) setTimeout(() => { try { this.setState({ showIntro: false }); this.acctVals().acTryDemo(); } catch (e) {} }, 60);
+      else if (location.hash === '#login') setTimeout(() => this.toScreen('acct', { showIntro: false, acView: 'signin', acErr: '' }), 60);
+    } catch (e) {}""")
+
+# 3. project chat: send to the team instead of the canned auto-reply
+s2 = re.sub(r"this\.setState\(\{ acChatTxt: '', acChatAtts: \[\], acChatLink: '', acChatLinkOpen: false, acChatTyping: true \}\);\s*clearTimeout\(this\.acChatT\); this\.acChatT = setTimeout\(\(\) => \{.*?\}, 2600\);",
+            "this.setState({ acChatTxt: '', acChatAtts: [], acChatLink: '', acChatLinkOpen: false, acChatTyping: false }); this.wqEmit('chat', P, null, txt, atts); this.acFlash('Sent to the WeQuote team. Replies land here.');",
+            s, count=1, flags=re.S)
+if s2 == s: sys.exit('chat anchor missing')
+s = s2
+rep("p.chat.push({ who: 'you', text: txt, files: atts, meta: 'Just now' }); return p; });",
+    "p.chat.push({ who: 'you', text: txt, files: atts, meta: 'Just now · sent to the WeQuote team' }); return p; });")
+
+# 4. other client events -> team portal (urgent, scope, answers, documents)
+rep("upd(pi, ti, (t) => { t.urgent = { when: when, why: why };",
+    "this.wqEmit('urgent', P, T, why + (note ? '. ' + note : '')); upd(pi, ti, (t) => { t.urgent = { when: when, why: why };")
+rep("acApproveScope: () => { upd(pi, ti, (t) => {", "acApproveScope: () => { this.wqEmit('scope_ok', P, T, 'Scope approved'); upd(pi, ti, (t) => {")
+rep("if (v.length < 8) return err('Tell us what should change, so we can fix it.');",
+    "if (v.length < 8) return err('Tell us what should change, so we can fix it.'); this.wqEmit('scope_change', P, T, v);")
+rep("const voice = atts.some((a) => a.voice), files = atts.filter((a) => !a.voice).map((a) => a.name);",
+    "const voice = atts.some((a) => a.voice), files = atts.filter((a) => !a.voice).map((a) => a.name); this.wqEmit('answer', P, T, (qMsg && qMsg.text ? 'Q: ' + qMsg.text + '\\nA: ' : '') + (ans || (voice ? 'Voice note (kept with WeQuote)' : 'File attached')), atts.filter((a) => !a.voice));")
+rep("const addDocs = (items) => {\n      if (!T || !items.length) return;",
+    "const addDocs = (items) => {\n      if (!T || !items.length) return; this.wqEmit('docs', P, T, 'Added ' + (items.length === 1 ? 'a document' : items.length + ' documents') + (T.scopeOk ? ' after scope approval (check for addendum)' : ' before RFQs go out'), items);")
+
+# 5. footer: team login -> portal
+rep('<button onClick="{{ goAcct }}">Client login</button></div>',
+    '<button onClick="{{ goAcct }}">Client login</button><button onClick="{{ goTeam }}">WeQuote team</button></div>', count=s.count('<button onClick="{{ goAcct }}">Client login</button></div>'))
+rep("goAcct: () => this.toScreen('acct',", "goTeam: () => { try { window.location.href = 'portal/'; } catch (e) {} }, goAcct: () => this.toScreen('acct',")
+
+open(out, 'w', encoding='utf-8').write(s)
+print('V8 written:', out)

@@ -79,9 +79,49 @@
   /* ---------------------------------------------------------------- demo backend (fictional data, in memory) */
   const D = window.WQ_PORTAL_DEMO ? JSON.parse(JSON.stringify(window.WQ_PORTAL_DEMO)) : null;
   let demoSeq = 900;
+  /* V8: client events from the website dashboard (demo bridge, assets/wq-bridge.js). Live: the website writes to the same backend. */
+  const BR = window.WQBridge || null, brDone = {};
+  const KIND = {
+    chat: () => null,
+    urgent: (e, t) => ({ text: 'URGENT follow-up requested by client: call the outstanding ' + (t ? t.trade.toLowerCase() : '') + ' subbies and update the client', needsApproval: false, missing: e.text ? 'Client reason: ' + e.text : '', due: new Date().toISOString().slice(0, 10), msg: '⚑ Urgent follow-up requested' + (t ? ' on ' + t.trade : '') + ': ' + e.text }),
+    scope_ok: (e, t) => ({ text: 'Scope approved by client: send RFQs for ' + (t ? t.trade.toLowerCase() : 'this trade'), needsApproval: false, missing: '', msg: '✓ Scope approved' + (t ? ' for ' + t.trade : '') + ' on the website' }),
+    scope_change: (e, t) => ({ text: 'Update the ' + (t ? t.trade.toLowerCase() : '') + ' scope and send it back for approval', needsApproval: false, missing: 'Client asked: ' + e.text, msg: 'Scope change request' + (t ? ' (' + t.trade + ')' : '') + ': ' + e.text }),
+    answer: (e, t) => ({ text: 'Check the client answer and send the clarification to all ' + (t ? t.trade.toLowerCase() : '') + ' subbies', needsApproval: true, missing: '', msg: 'Answered a subbie question' + (t ? ' (' + t.trade + ')' : '') + ':\n' + e.text }),
+    docs: (e, t) => ({ text: 'Check new client documents for ' + (t ? t.trade.toLowerCase() : 'this project') + ' (addendum to subbies?)', needsApproval: false, missing: '', msg: e.text + (t ? ' (' + t.trade + ')' : '') })
+  };
+  function summaryOf(V, jobNo) {
+    let hit = null;
+    ((V.projects && V.projects.builders) || []).forEach(b => (b.people || []).forEach(pp => (pp.projects || []).forEach(x => { if (x.jobNo === jobNo) hit = x; })));
+    return hit;
+  }
+  function bridgeIngest(V) {
+    if (!BR || !V.project) return 0;
+    let n = 0;
+    BR.read().forEach(e => {
+      if (brDone[e.id] || !e.portal || !V.project[e.portal]) return;
+      brDone[e.id] = 1;
+      const p = V.project[e.portal].project, sum = summaryOf(V, e.portal);
+      if (e.from === 'team') { p.chat.push({ id: 'MSG-W' + (++demoSeq), at: e.at, jobNo: p.jobNo, packageId: '', thread: 'Client', from: 'WeQuote', name: e.name || 'WeQuote', text: e.text, status: '', files: e.files || [], proposals: [] }); return; }
+      const t = p.trades.find(x => e.code && x.code === e.code) || p.trades.find(x => e.trade && x.trade.toLowerCase() === String(e.trade).toLowerCase()) || null;
+      const k = (KIND[e.kind] || KIND.chat)(e, t);
+      p.chat.push({ id: 'MSG-W' + (++demoSeq), at: e.at, jobNo: p.jobNo, packageId: t ? t.id : '', thread: 'Client', from: 'Client', name: (e.name || 'Client') + ' · via website', text: k ? k.msg : e.text, status: '', files: (e.files || []).map(f => ({ name: f.name, url: f.link || '' })), proposals: [], web: true });
+      if (k) {
+        const no = p.actions.reduce((m, a) => Math.max(m, a.no), 0) + 1;
+        p.actions.push({ id: 'ACT-W' + (++demoSeq), jobNo: p.jobNo, packageId: t ? t.id : '', no, text: k.text, owner: 'WeQuote', needsApproval: k.needsApproval, approval: k.needsApproval ? 'Pending' : '', missing: k.missing, status: 'To do', progress: 0, due: k.due || '', showClient: false, fromWeb: true });
+        p.openActions = (p.openActions || 0) + 1; if (k.needsApproval) p.approvals = (p.approvals || 0) + 1; if (k.missing) p.missing = (p.missing || 0) + 1;
+        if (t) { t.openActions = (t.openActions || 0) + 1; if (k.needsApproval) t.approvals = (t.approvals || 0) + 1; }
+        if (sum) { sum.openActions = (sum.openActions || 0) + 1; if (k.needsApproval) sum.approvals = (sum.approvals || 0) + 1; if (k.missing) sum.missing = (sum.missing || 0) + 1; }
+      }
+      if (sum) sum.webNew = (sum.webNew || 0) + 1;
+      p.webNew = (p.webNew || 0) + 1;
+      n++;
+    });
+    return n;
+  }
   function demoApi(action, b) {
     const role = store.get(K.demoRole) || 'team';
     const V = D[role];
+    if (role === 'team') bridgeIngest(V);
     return new Promise((resolve, reject) => setTimeout(() => {
       try { resolve(Object.assign({ ok: true }, demoRun(action, b, V, role))); } catch (e) { reject(e); }
     }, action === 'p.ask' ? 1400 : 180));
@@ -97,7 +137,11 @@
       case 'p.teamLogin': store.set(K.demoRole, 'team'); return { token: 'demo-team-' + 'x'.repeat(40), role: 'team' };
       case 'p.me': return { me: V.me };
       case 'p.projects': return V.projects;
-      case 'p.project': return JSON.parse(JSON.stringify(V.project[b.jobNo] || (() => { throw new Error('Project not found.'); })()));
+      case 'p.project': {
+        const out = JSON.parse(JSON.stringify(V.project[b.jobNo] || (() => { throw new Error('Project not found.'); })()));
+        V.project[b.jobNo].project.webNew = 0; const sm = summaryOf(V, b.jobNo); if (sm) sm.webNew = 0;
+        return out;
+      }
       case 'p.logout': return {};
       case 'p.action': {
         const p = P();
@@ -121,6 +165,7 @@
         const m = { id: 'MSG-' + (++demoSeq), at: now(), jobNo: b.jobNo, packageId: b.packageId || '', thread: role === 'client' ? 'Client' : b.thread,
           from: role === 'team' ? 'WeQuote' : 'Client', name: V.me.name, text: b.text, status: '', files: (b.files || []).map(f => ({ name: f.name, url: '' })), proposals: [] };
         p.chat.push(m);
+        if (BR && role === 'team' && m.thread === 'Client') { const ev = BR.push({ from: 'team', kind: 'chat', portal: b.jobNo, name: V.me.name, text: b.text, files: m.files }); brDone[ev.id] = 1; if (brWatch) brWatch.seen[ev.id] = 1; }
         if (b.draftId) { const d = p.chat.find(x => x.id === b.draftId); if (d) d.status = 'Used'; }
         return { id: m.id };
       }
@@ -194,7 +239,13 @@
           ${DEMO ? '<button class="btn dark wide" id="demoTeam">Continue as team (demo)</button>' : ''}
           <div class="err" id="teamErr" hidden></div>
         </section>
-        <section class="door client">
+        ${CFG.CLIENT_LOGIN_URL ? `<section class="door client">
+          <div class="ico">${ICON.build}</div>
+          <h2>Builders</h2>
+          <p>Your dashboard lives on the WeQuote website: projects, scopes, questions, quotes and chat with us.</p>
+          <a class="btn wide" style="text-decoration:none" href="${esc(CFG.CLIENT_LOGIN_URL)}">Log in on the website</a>
+          <div class="muted small" style="margin-top:10px">Everything you send there shows up here for the WeQuote team.</div>
+        </section>` : `<section class="door client">
           <div class="ico">${ICON.build}</div>
           <h2>Builders</h2>
           <p>For our clients. We email you a 6-digit code, no password needed.</p>
@@ -211,7 +262,7 @@
           </form>
           <div class="muted small" id="cmsg" style="margin-top:10px"></div>
           <div class="err" id="clientErr" hidden></div>
-        </section>
+        </section>`}
       </div>
       <div class="fine">Not a client yet? <a href="${esc(CFG.WEBSITE_URL || '#')}">Get quotes from WeQuote</a> · Help: ${esc(CFG.SUPPORT_EMAIL || '')}</div>
     </div></div>`;
@@ -221,6 +272,7 @@
     else if (CFG.GOOGLE_CLIENT_ID) loadGoogle(teamErr);
     else teamErr('Team sign-in is not set up yet (Google client ID missing in config.js).');
     let email = '';
+    if (!app.querySelector('#emailForm')) return;
     app.querySelector('#emailForm').onsubmit = async ev => {
       ev.preventDefault();
       email = app.querySelector('#em').value.trim();
@@ -271,6 +323,7 @@
       <a class="brand" href="#/">${ICON.mark}<span>We<b>Quote</b></span><span class="tag">${team() ? 'Team' : 'Client'}</span></a>
       ${DEMO ? '<span class="demo">Demo data</span>' : ''}
       <span class="sp"></span>
+      <a class="btn ghost sm" href="${esc(CFG.WEBSITE_URL || '../')}" title="Open the WeQuote website">Website ↗</a>
       <div class="who"><b>${esc(me.name || me.email || '')}</b>${esc(team() ? me.email : (me.company || me.email || ''))}</div>
       <button class="btn ghost sm" id="out">Sign out</button>
     </div></header><main class="wrap">${inner}</main>`;
@@ -288,6 +341,7 @@
     if (p.openActions) flags.push(`<span class="flag">${p.openActions} open actions</span>`);
     if (p.quotesDue) flags.push(dueFlag(p.quotesDue));
     if (p.sample) flags.push('<span class="flag blue">Sample</span>');
+    if (p.webNew) flags.push(`<span class="flag red">${p.webNew} new from website</span>`);
     return `<button class="pcard" data-job="${esc(p.jobNo)}">
       <div class="row"><div><div class="t">${esc(p.project || p.jobNo)}</div><div class="s">${esc(p.jobNo)}${p.suburb ? ' · ' + esc(p.suburb) : ''}</div></div><span class="sp"></span><b>${p.progress}%</b></div>
       <div class="bar ${p.progress === 100 ? 'green' : ''}"><i style="width:${p.progress}%"></i></div>
@@ -381,7 +435,7 @@
     const progCell = a => team() ? `<input type="range" class="rng" min="0" max="100" step="10" value="${a.progress}" data-pg="${esc(a.id)}"><div class="tiny">${a.progress}%</div>` : `<div class="bar" style="margin:4px 0 2px"><i style="width:${a.progress}%"></i></div><div class="tiny">${a.progress}%</div>`;
     return `<div class="chips" style="margin-bottom:10px">${[['open', 'Open'], ['approve', 'Needs approval'], ['missing', 'Missing'], ['done', 'Done'], ['all', 'All']].map(([k, l]) => `<button class="chip ${S.actFilter === k ? 'on' : ''}" data-af="${k}">${l}<span class="c">${counts[k]}</span></button>`).join('')}</div>
     <div class="tscroll"><table class="tbl"><thead><tr><th>#</th><th>Action</th>${tradeId ? '' : '<th>Trade</th>'}<th>Owner</th><th>Approval</th><th>Missing / blocked by</th><th>Status</th><th>Progress</th><th>Due</th></tr></thead><tbody>
-    ${rows.map(a => `<tr><td class="num">${a.no}</td><td class="act"><b>${esc(a.text)}</b>${team() && a.showClient ? '<div class="tiny">Visible to client</div>' : ''}</td>${tradeId ? '' : `<td>${esc(tname(a.packageId))}</td>`}
+    ${rows.map(a => `<tr><td class="num">${a.no}</td><td class="act"><b>${esc(a.text)}</b>${a.fromWeb ? '<div class="tiny" style="color:var(--red);font-weight:700">From the client dashboard</div>' : ''}${team() && a.showClient ? '<div class="tiny">Visible to client</div>' : ''}</td>${tradeId ? '' : `<td>${esc(tname(a.packageId))}</td>`}
       <td>${esc(a.owner)}</td><td>${approvalCell(a)}</td><td>${a.missing ? '<span style="color:var(--amber);font-weight:600">' + esc(a.missing) + '</span>' : '<span class="no">Nothing</span>'}</td>
       <td>${statusCell(a)}</td><td class="pbar">${progCell(a)}</td><td>${a.due ? dueFlag(a.due) : ''}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">No actions here.</td></tr>`}
     </tbody></table></div>
@@ -592,7 +646,7 @@
     if (!S.project || S.project.jobNo !== r.job) {
       app.innerHTML = shell('<div class="loading">Loading project…</div>');
       S.tab = 'trades'; S.thread = team() ? 'Team' : 'Client'; S.composer = ''; S.files = []; S.draftId = '';
-      try { const out = await api('p.project', { jobNo: r.job }); S.project = out.project; S.aiReady = out.aiReady; }
+      try { const out = await api('p.project', { jobNo: r.job }); S.project = out.project; S.aiReady = out.aiReady; if (team() && S.project.webNew) S.thread = 'Client'; }
       catch (e) { toast(e.message); location.hash = '#/'; return; }
     }
     lastJob = r.job;
@@ -607,6 +661,21 @@
       await render();
     } catch (e) { store.del(K.token); renderSignIn(e.message); }
   }
+  let brWatch = null;
+  if (BR && DEMO) {
+    const seen = {}; BR.read().forEach(e => { seen[e.id] = 1; });
+    brWatch = BR.watch(fresh => {
+      const mine = fresh.filter(e => e.from === 'client');
+      if (!mine.length || !S.me || !team()) return;
+      const e = mine[mine.length - 1];
+      if (mine.some(x => x.kind === 'chat')) S.thread = 'Client';
+      toast('From ' + (e.name || 'the client') + ' on the website: ' + ({ chat: 'new message', urgent: 'urgent follow-up', scope_ok: 'scope approved', scope_change: 'scope change', answer: 'answered a question', docs: 'new documents' }[e.kind] || 'update') + ' · ' + (e.web || ''));
+      const busy = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || S.composer || S.thinking;
+      if (busy) return;
+      if (route().job) reloadProject().catch(() => {}); else { S.projects = null; render().catch(() => {}); }
+    }, seen);
+  }
+  if (DEMO && /[?&]demo=team/.test(location.search) && !store.get(K.token)) { store.set(K.demoRole, 'team'); store.set(K.token, 'demo-team-' + 'x'.repeat(40)); store.set(K.role, 'team'); }
   window.addEventListener('hashchange', () => { S.composer = ''; S.files = []; render().catch(e => toast(e.message)); });
   boot();
 })();
