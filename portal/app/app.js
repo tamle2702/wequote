@@ -320,6 +320,22 @@
   /* ---------------------------------------------------------------- shell */
   function shell(inner) {
     const me = S.me || {};
+    if (team() && window.WQOps) {
+      const cur = route().tab || 'summary', cnt = window.WQOps.counts();
+      let g = '';
+      const nav = window.WQOps.TABS.map(t => { const h = t.g !== g ? `<div class="og">${t.g}</div>` : ''; g = t.g; const c = cnt[t.k]; return h + `<a class="onav ${cur === t.k ? 'on' : ''}" href="#/${t.k === 'summary' ? '' : t.k}">${t.i}<span>${t.l}</span>${c ? `<em>${c}</em>` : ''}</a>`; }).join('');
+      const title = (window.WQOps.TABS.find(t => t.k === cur) || {}).l || '';
+      return `<div class="ows"><aside class="oside" id="oside">
+        <a class="obrand" href="#/">${ICON.mark}<span>We<b>Quote</b></span><small>Team</small></a>
+        <nav class="onavs">${nav}</nav>
+        <div class="oside-f"><a class="btn sm backweb wide2" href="${esc(CFG.WEBSITE_URL || '../index.html')}">← Back to website</a></div></aside>
+        <div class="oscrim" id="oscrim"></div>
+        <div class="omain"><header class="otop"><button class="omenu" id="omenu" aria-label="Open menu">☰</button>
+          <a class="btn sm backweb otop-back" href="${esc(CFG.WEBSITE_URL || '../index.html')}" title="Back to the WeQuote website">← Website</a>
+          <b class="otitle">${esc(title)}</b><span class="sp"></span>${DEMO ? '<span class="demo">Demo data</span>' : ''}
+          <div class="who"><b>${esc(me.name || me.email || '')}</b>${esc(me.email || '')}</div><button class="btn ghost sm" id="out">Sign out</button></header>
+          <main class="owrap">${inner}</main></div></div>`;
+    }
     return `<header class="top"><div class="wrap">
       <a class="btn sm backweb" href="${esc(CFG.WEBSITE_URL || '../index.html')}" title="Back to the WeQuote website">← Website</a>
       <a class="brand" href="#/">${ICON.mark}<span>We<b>Quote</b></span><span class="tag">${team() ? 'Team' : 'Client'}</span></a>
@@ -329,7 +345,12 @@
       <button class="btn ghost sm" id="out">Sign out</button>
     </div></header><main class="wrap">${inner}</main>`;
   }
-  function bindShell() { const b = app.querySelector('#out'); if (b) b.onclick = () => signOut(); }
+  function bindShell() {
+    const b = app.querySelector('#out'); if (b) b.onclick = () => signOut();
+    const m = app.querySelector('#omenu'), side = app.querySelector('#oside'), sc = app.querySelector('#oscrim');
+    if (m) { m.onclick = () => { side.classList.add('open'); sc.classList.add('open'); }; sc.onclick = () => { side.classList.remove('open'); sc.classList.remove('open'); }; }
+    app.querySelectorAll('.onav').forEach(a => a.addEventListener('click', () => { if (side) side.classList.remove('open'); if (sc) sc.classList.remove('open'); }));
+  }
 
   /* ---------------------------------------------------------------- projects view */
   function tradeChips(trades) {
@@ -357,7 +378,50 @@
     if (S.bFilter === 'live') return p.progress < 100;
     return true;
   }
+  function renderProjectsTeam() {
+    const B = S.projects.builders;
+    const rows = [];
+    let n = 0, appr = 0, miss = 0, live = 0, due = 0;
+    B.forEach(b => {
+      const items = [];
+      b.people.forEach(pp => pp.projects.filter(matches).forEach(p => items.push({ p, pp })));
+      b.people.forEach(pp => pp.projects.forEach(p => { live += p.progress < 100 ? 1 : 0; appr += p.approvals; miss += p.missing; if (p.quotesDue && daysTo(p.quotesDue) <= 3 && p.progress < 100) due++; }));
+      if (!items.length) return;
+      rows.push(`<tr class="pgrp"><td colspan="7"><span class="av">${esc(initials(b.name))}</span><b>${esc(b.name)}</b><span class="tiny">${items.length} ${items.length === 1 ? 'project' : 'projects'}</span></td></tr>`);
+      items.forEach(({ p, pp }) => {
+        n++;
+        const att = [];
+        if (p.webNew) att.push(`<span class="flag red">${p.webNew} new from website</span>`);
+        if (p.approvals) att.push(`<span class="flag red">${p.approvals} to approve</span>`);
+        if (p.missing) att.push(`<span class="flag amber">${p.missing} missing</span>`);
+        if (p.sample) att.push('<span class="flag blue">Sample</span>');
+        const q = p.trades.reduce((a, t) => [a[0] + (t.received || 0), a[1] + (t.invited || 0)], [0, 0]);
+        rows.push(`<tr class="prow" data-job="${esc(p.jobNo)}" tabindex="0">
+          <td data-l="Project"><b>${esc(p.project || p.jobNo)}</b><small class="d">${esc(p.jobNo)}${p.suburb ? ' · ' + esc(p.suburb) : ''}</small></td>
+          <td data-l="Contact">${esc(pp.name)}<small class="d">${esc(pp.role || '')}</small></td>
+          <td data-l="Trades"><div class="ptr">${p.trades.map(t => `<span title="${esc(t.trade)}: ${esc(PH[t.phase])}"><i class="dot ph${t.phase}"></i>${esc(t.trade.split(' ')[0])}</span>`).join('')}</div></td>
+          <td data-l="Quotes in">${q[1] ? q[0] + '/' + q[1] : '–'}</td>
+          <td data-l="Quotes due">${p.quotesDue ? dueFlag(p.quotesDue) : '<span class="no">–</span>'}</td>
+          <td data-l="Needs">${att.join(' ') || '<span class="no">Nothing</span>'}</td>
+          <td data-l="Progress" class="pprog"><div class="bar ${p.progress === 100 ? 'green' : ''}"><i style="width:${p.progress}%"></i></div><small>${p.progress}%</small></td></tr>`);
+      });
+    });
+    app.innerHTML = shell(`
+      <div class="oh"><div><h1>Projects</h1><p>Every job by builder. Click a project for its trades, actions, quote emails and the chat with the client.</p></div></div>
+      <div class="okpis"><div class="okpi"><div class="n">${live}</div><div class="l">Live projects</div></div><div class="okpi ${appr ? 'hot' : ''}"><div class="n">${appr}</div><div class="l">Waiting approval</div></div>
+        <div class="okpi ${miss ? 'warn' : ''}"><div class="n">${miss}</div><div class="l">Missing items</div></div><div class="okpi"><div class="n">${due}</div><div class="l">Quotes due in 3 days</div></div></div>
+      <div class="toolbar"><input class="inp search" id="q" placeholder="Search project, job no., suburb or trade" value="${esc(S.filter)}">
+        <div class="chips">${[['all', 'All'], ['live', 'Live'], ['approve', 'Needs approval'], ['missing', 'Missing items']].map(([k, l]) => `<button class="chip ${S.bFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div></div>
+      <section class="ocard" style="padding:4px 6px"><div class="tscroll"><table class="tbl otbl ptable"><thead><tr><th>Project</th><th>Contact</th><th>Trades</th><th>Quotes in</th><th>Quotes due</th><th>Needs</th><th>Progress</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="7" class="empty">No projects match.</td></tr>'}</tbody></table></div></section>
+      <div class="tiny" style="margin-top:10px">Trade stages: ${PH.map((p, i) => `<span class="dot ph${i}"></span> ${p}`).join(' &nbsp; ')}</div>`);
+    bindShell();
+    const qi = app.querySelector('#q');
+    qi.oninput = () => { S.filter = qi.value; const pos = qi.selectionStart; renderProjectsTeam(); const x = app.querySelector('#q'); x.focus(); x.setSelectionRange(pos, pos); };
+    app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { S.bFilter = b.dataset.f; renderProjectsTeam(); });
+    app.querySelectorAll('[data-job]').forEach(b => { const go = () => { location.hash = '#/p/' + encodeURIComponent(b.dataset.job); }; b.onclick = go; b.onkeydown = e => { if (e.key === 'Enter') go(); }; });
+  }
   function renderProjects() {
+    if (team() && window.WQOps) return renderProjectsTeam();
     const B = S.projects.builders;
     const all = [].concat(...B.map(b => [].concat(...b.people.map(p => p.projects))));
     const live = all.filter(p => p.progress < 100).length;
@@ -576,7 +640,7 @@
 
   function projectHead(P, trade) {
     const due = P.quotesDue ? dueFlag(P.quotesDue) : '';
-    return `<div class="crumbs"><a href="#/">${team() ? 'Projects' : 'Your projects'}</a> › ${team() ? esc(P.builder) + ' › ' + esc(P.person.name) + ' › ' : ''}${trade ? `<a href="#/p/${encodeURIComponent(P.jobNo)}">${esc(P.project)}</a> › ${esc(trade.trade)}` : esc(P.project)}</div>
+    return `<div class="crumbs"><a href="${team() ? '#/projects' : '#/'}">${team() ? 'Projects' : 'Your projects'}</a> › ${team() ? esc(P.builder) + ' › ' + esc(P.person.name) + ' › ' : ''}${trade ? `<a href="#/p/${encodeURIComponent(P.jobNo)}">${esc(P.project)}</a> › ${esc(trade.trade)}` : esc(P.project)}</div>
       <div class="ph"><div><h1>${esc(trade ? trade.trade : P.project)}</h1>
         <div class="meta">${esc(P.jobNo)}${P.suburb ? ' · ' + esc(P.suburb) : ''}${team() ? ' · ' + esc(P.builder) + ' · ' + esc(P.person.name) : ''} ${due}</div></div>
         <span class="sp"></span>
@@ -626,7 +690,10 @@
   function route() {
     const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
     const m = h.match(/^p\/([^/]+)(?:\/t\/(.+))?$/);
-    return m ? { job: m[1], trade: m[2] || '' } : { job: '', trade: '' };
+    if (m) return { job: m[1], trade: m[2] || '', tab: 'projects' };
+    if (h === 'projects') return { job: '', trade: '', tab: 'projects' };
+    if (window.WQOps && window.WQOps.has(h)) return { job: '', trade: '', tab: h };
+    return { job: '', trade: '', tab: team() ? 'summary' : '' };
   }
   async function reloadProject() {
     const r = route();
@@ -640,6 +707,13 @@
     if (!store.get(K.token)) return renderSignIn();
     if (!S.me) return;
     const r = route();
+    if (team() && window.WQOps && r.tab && r.tab !== 'projects') {
+      lastJob = 'ops';
+      app.innerHTML = shell('<div id="opsEl"></div>'); bindShell();
+      window.WQOps.render(r.tab, app.querySelector('#opsEl'), { me: S.me }, toast);
+      window.scrollTo(0, 0);
+      return;
+    }
     if (!r.job) {
       if (!S.projects || lastJob) { lastJob = ''; app.innerHTML = shell('<div class="loading">Loading projects…</div>'); S.projects = await api('p.projects'); }
       return renderProjects();

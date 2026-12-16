@@ -68,3 +68,16 @@ WeQuote to that builder's people), last message and a link to open it in Gmail.
 
 Phase 2 (Claude on): add `ANTHROPIC_API_KEY` in Apps Script Project Settings > Script properties, set a spend limit,
 and add the AI line to the privacy policy (client messages processed by Anthropic in the US, APP 8).
+
+## Team tabs (V8)
+
+The team side opens on **Summary** with a sidebar: Summary · Projects, Quotes, Schedule, Action items · Sales, Invoicing,
+Expenses · Customer support, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
+(Projects stays in `app.js`).
+
+- DEMO: fictional sample data, saved in the browser only (`localStorage` key `wqp.ops.v1`).
+- LIVE (not built yet): each tab reads/writes its Operations Sheet tab through the Apps Script backend:
+  Sales → A_Builders (pipeline stage), Quotes → D_RFQ_Log + E_Levelling, Invoicing → F_Invoices + Stripe,
+  Expenses → F_Expenses + shared drive folder `F - Finance/Expenses/FYyyyy-yy/Qn/<category>` (Claude reads each bill),
+  Support → P_Chat + website messages, Disputes → new P_Cases tab, Schedule/Actions → P_Actions, Milestones → new P_Milestones tab,
+  Insights → C_Packages + F_TimeLog, Marketing → GA4, Search Console, LinkedIn exports.

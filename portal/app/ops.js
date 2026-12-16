@@ -1,0 +1,549 @@
+/* WeQuote Portal, team side: business tabs (Summary, Sales, Quotes, Invoicing, Expenses, Support, Disputes,
+   Schedule, Actions, Insights, Marketing, Milestones). Projects stays in app.js.
+   DEMO: fictional sample data, kept in this browser (localStorage). LIVE: each tab reads/writes its Operations Sheet tab
+   through the Apps Script backend (see portal/README.md, "Team tabs"). Nothing here is real business data. */
+(function () {
+  'use strict';
+  const KEY = 'wqp.ops.v1';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const TODAY = isoOf(new Date());
+  const addD = (n, from) => { const d = from ? new Date(from + 'T00:00:00') : new Date(); d.setDate(d.getDate() + n); return isoOf(d); };
+  const days = iso => Math.round((new Date(iso + 'T00:00:00') - new Date(TODAY + 'T00:00:00')) / 864e5);
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const fd = iso => { if (!iso) return ''; const d = new Date(iso + 'T00:00:00'); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; };
+  const fds = iso => { if (!iso) return ''; const d = new Date(iso + 'T00:00:00'); return d.getDate() + ' ' + MON[d.getMonth()]; };
+  const money = (n, dp) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-AU', { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 });
+  const rel = iso => { const n = days(iso); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n === -1 ? 'Yesterday' : n < 0 ? Math.abs(n) + ' days ago' : 'In ' + n + ' days'; };
+  const dueTag = iso => { if (!iso) return ''; const n = days(iso); const c = n < 0 ? 'red' : n <= 2 ? 'amber' : ''; return `<span class="flag ${c}">${n < 0 ? 'Overdue · ' : ''}${fds(iso)}</span>`; };
+  const uid = p => p + '-' + Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 4);
+  const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
+  const median = a => { const b = a.slice().sort((x, y) => x - y); const m = b.length >> 1; return b.length ? (b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2) : 0; };
+
+  const T = { PAINT: 'Painting', PLAST: 'Plasterboard', FLOOR: 'Floor coverings', TILE: 'Tiling', JOIN: 'Joinery', CEIL: 'Suspended ceilings', ELEC: 'Electrical', FIRE: 'Fire services' };
+  /* ---------------------------------------------------------------- sample data (fictional) */
+  function seed() {
+    const clients = [
+      { id: 'CUS-9001', name: 'Demo Builder Pty Ltd', contact: 'Sam Estimator' },
+      { id: 'CUS-9002', name: 'Other Builder Pty Ltd', contact: 'Alex Contracts' },
+      { id: 'CUS-9003', name: 'Sample Fitouts Pty Ltd', contact: 'Jordan Lee' },
+      { id: 'CUS-9004', name: 'Example Constructions Pty Ltd', contact: 'Casey Ng' }
+    ];
+    const jobs = [
+      { id: 'WQ-DEMO-0001', name: 'Office fit-out, Level 3', suburb: 'Richmond', client: 'CUS-9001', trades: ['PAINT', 'PLAST', 'FLOOR'], fee: 750, stage: 'Chasing', quotesDue: addD(2), close: addD(5), urgency: 'High', mins: 150, calls: 6, paidOnline: true },
+      { id: 'WQ-DEMO-0002', name: 'Medical centre refurbishment', suburb: 'Box Hill', client: 'CUS-9001', trades: ['TILE', 'JOIN'], fee: 490, stage: 'Comparing', quotesDue: addD(1), close: addD(3), urgency: 'High', mins: 120, calls: 3, paidOnline: true },
+      { id: 'WQ-DEMO-0004', name: 'Retail tenancy', suburb: 'Southbank', client: 'CUS-9003', trades: ['PAINT', 'CEIL'], fee: 390, stage: 'Delivered', quotesDue: addD(-8), close: addD(-5), delivered: addD(-6), urgency: 'Low', mins: 340, calls: 14 },
+      { id: 'WQ-DEMO-0005', name: 'Warehouse office', suburb: 'Dandenong', client: 'CUS-9004', trades: ['ELEC', 'FIRE', 'PLAST'], fee: 950, stage: 'Delivered', quotesDue: addD(-14), close: addD(-10), delivered: addD(-12), urgency: 'Low', mins: 240, calls: 5, paidOnline: true },
+      { id: 'WQ-DEMO-0006', name: 'Café fit-out', suburb: 'Fitzroy', client: 'CUS-9002', trades: ['PAINT', 'TILE', 'JOIN'], fee: 750, stage: 'Out to subbies', quotesDue: addD(8), close: addD(12), urgency: 'Medium', mins: 60, calls: 0 },
+      { id: 'WQ-DEMO-0007', name: 'Dental surgery', suburb: 'Hawthorn', client: 'CUS-9003', trades: ['PLAST', 'PAINT'], fee: 490, stage: 'Received', quotesDue: addD(10), close: addD(14), urgency: 'Medium', mins: 20, calls: 0 }
+    ];
+    const Q = (job, code, invited, list, levelled, rec) => ({ id: job + '-' + code, job, code, trade: T[code], invited, quotes: list.map(([sub, amt, d, gaps]) => ({ sub, amt, d, gaps })), levelled, rec });
+    const quotes = [
+      Q('WQ-DEMO-0001', 'PAINT', 5, [['Alpha Painting', 18400, 3, 1], ['Charlie Paint Co', 21950, 5, 0]], 'Waiting', ''),
+      Q('WQ-DEMO-0001', 'PLAST', 6, [['Foxtrot Linings', 64200, 4, 2], ['Golf Ceilings', 59800, 3, 0], ['Echo Interiors', 71500, 6, 1], ['Bravo Coatings', 62900, 5, 3]], 'In progress', ''),
+      Q('WQ-DEMO-0001', 'FLOOR', 5, [['Hotel Floors', 23700, 2, 0], ['Echo Interiors', 26100, 4, 1], ['Mike Flooring', 21900, 6, 2]], 'In progress', ''),
+      Q('WQ-DEMO-0002', 'TILE', 5, [['India Tiling', 31800, 2, 0], ['November Tiles', 29400, 4, 1], ['Oscar Stone', 36200, 5, 0], ['Papa Tiling', 33100, 3, 2]], 'Done', 'November Tiles'),
+      Q('WQ-DEMO-0002', 'JOIN', 4, [['Quebec Joinery', 48600, 5, 1], ['Romeo Cabinets', 44900, 3, 0], ['Sierra Joinery', 52300, 6, 0]], 'Done', 'Romeo Cabinets'),
+      Q('WQ-DEMO-0004', 'PAINT', 4, [['Alpha Painting', 9200, 2, 0], ['Delta Paint', 8650, 2, 0], ['Charlie Paint Co', 10400, 7, 1]], 'Delivered', 'Delta Paint'),
+      Q('WQ-DEMO-0004', 'CEIL', 4, [['Golf Ceilings', 15800, 4, 0], ['Tango Ceilings', 17900, 8, 2]], 'Delivered', 'Golf Ceilings'),
+      Q('WQ-DEMO-0005', 'ELEC', 5, [['Juliet Electrical', 86400, 3, 0], ['Uniform Electrical', 79200, 5, 1], ['Victor Power', 91800, 6, 0]], 'Delivered', 'Uniform Electrical'),
+      Q('WQ-DEMO-0005', 'FIRE', 4, [['Kilo Fire Services', 38900, 4, 0], ['Whiskey Fire', 41200, 5, 1], ['Xray Fire Protection', 36700, 3, 0]], 'Delivered', 'Xray Fire Protection'),
+      Q('WQ-DEMO-0005', 'PLAST', 6, [['Foxtrot Linings', 52400, 3, 0], ['Golf Ceilings', 49900, 2, 0], ['Bravo Coatings', 55100, 4, 1], ['Echo Interiors', 58700, 5, 2], ['Yankee Interiors', 51200, 6, 0]], 'Delivered', 'Golf Ceilings'),
+      Q('WQ-DEMO-0006', 'PAINT', 5, [], 'Waiting', ''),
+      Q('WQ-DEMO-0006', 'TILE', 5, [['India Tiling', 12400, 1, 0]], 'Waiting', ''),
+      Q('WQ-DEMO-0006', 'JOIN', 4, [], 'Waiting', '')
+    ];
+    const invoices = [
+      { id: 'INV-9001', job: 'WQ-DEMO-0005', client: 'CUS-9004', amt: 950, issued: addD(-14), due: addD(0), status: 'Paid', method: 'Card (online)', paid: addD(-14) },
+      { id: 'INV-9002', job: 'WQ-DEMO-0001', client: 'CUS-9001', amt: 750, issued: addD(-9), due: addD(5), status: 'Paid', method: 'Card (online)', paid: addD(-9) },
+      { id: 'INV-9003', job: 'WQ-DEMO-0002', client: 'CUS-9001', amt: 490, issued: addD(-7), due: addD(7), status: 'Paid', method: 'Card (online)', paid: addD(-7) },
+      { id: 'INV-9004', job: 'WQ-DEMO-0004', client: 'CUS-9003', amt: 390, issued: addD(-6), due: addD(8), status: 'Sent', method: 'Bank transfer' },
+      { id: 'INV-9005', job: 'WQ-DEMO-0000', client: 'CUS-9002', amt: 295, issued: addD(-40), due: addD(-26), status: 'Sent', method: 'Bank transfer', note: 'Bathroom refurb, Brunswick (Nov)' }
+    ];
+    const toInvoice = [
+      { id: uid('TI'), job: 'WQ-DEMO-0006', client: 'CUS-9002', what: 'Café fit-out · 3 trades (ordered by phone)', amt: 750 },
+      { id: uid('TI'), job: 'WQ-DEMO-0001', client: 'CUS-9001', what: 'Add-on trade: floor coverings (added after checkout)', amt: 250 },
+      { id: uid('TI'), job: 'WQ-DEMO-0007', client: 'CUS-9003', what: 'Dental surgery · 2 trades (ordered by email)', amt: 490 }
+    ];
+    const actions = [
+      { id: 'A-01', text: 'Chase 3 painters with no reply (calls)', job: 'WQ-DEMO-0001', owner: 'Tam', due: addD(0), pri: 'P1', status: 'Open', src: 'Quotes' },
+      { id: 'A-02', text: 'Level plasterboard quotes and draft comparison', job: 'WQ-DEMO-0001', owner: 'Claude', due: addD(1), pri: 'P1', status: 'Open', src: 'Quotes' },
+      { id: 'A-03', text: 'Send medical centre comparison report to Sam', job: 'WQ-DEMO-0002', owner: 'Tam', due: addD(1), pri: 'P1', status: 'Open', src: 'Projects' },
+      { id: 'A-04', text: 'Approve RFQ pack for café fit-out', job: 'WQ-DEMO-0006', owner: 'Tam', due: addD(2), pri: 'P2', status: 'Open', src: 'Projects' },
+      { id: 'A-05', text: 'Draft scope sheets for dental surgery', job: 'WQ-DEMO-0007', owner: 'Claude', due: addD(3), pri: 'P2', status: 'Open', src: 'Projects' },
+      { id: 'A-06', text: 'Second reminder for INV-9005 (26 days overdue)', job: 'WQ-DEMO-0000', owner: 'Claude', due: addD(0), pri: 'P1', status: 'Open', src: 'Disputes' },
+      { id: 'A-07', text: 'Reply to refund request (ceilings, only 2 quotes)', job: 'WQ-DEMO-0004', owner: 'Tam', due: addD(1), pri: 'P1', status: 'Open', src: 'Support' },
+      { id: 'A-08', text: 'Post one LinkedIn case study (no client names)', job: '', owner: 'Tam', due: addD(4), pri: 'P3', status: 'Open', src: 'Marketing' },
+      { id: 'A-09', text: 'Thank Golf Ceilings: won 2 jobs this month', job: '', owner: 'Tam', due: addD(5), pri: 'P3', status: 'Open', src: 'Insights' },
+      { id: 'A-10', text: 'File December bills before BAS prep', job: '', owner: 'Tam', due: addD(14), pri: 'P3', status: 'Open', src: 'Expenses' },
+      { id: 'A-11', text: 'Upload signed terms for Example Constructions', job: 'WQ-DEMO-0005', owner: 'Tam', due: addD(-2), pri: 'P2', status: 'Open', src: 'Disputes' },
+      { id: 'A-12', text: 'Send warehouse office comparison', job: 'WQ-DEMO-0005', owner: 'Tam', due: addD(-12), pri: 'P1', status: 'Done', src: 'Projects', doneAt: addD(-12) }
+    ];
+    const tickets = [
+      { id: 'SUP-9001', client: 'CUS-9003', who: 'Jordan Lee', ch: 'Email', subj: 'Refund request: only 2 ceiling quotes', opened: addD(-1) + 'T16:20', status: 'Open', owner: 'Tam', pri: 'High' },
+      { id: 'SUP-9002', client: 'CUS-9001', who: 'Sam Estimator', ch: 'Website chat', subj: 'Can painting include the stairwell?', opened: addD(0) + 'T09:05', status: 'Waiting on us', owner: 'Tam', pri: 'Normal' },
+      { id: 'SUP-9003', client: 'CUS-9002', who: 'Alex Contracts', ch: 'Phone', subj: 'Wants express turnaround on café fit-out', opened: addD(-2) + 'T11:40', status: 'Waiting on client', owner: 'Tam', pri: 'Normal' },
+      { id: 'SUP-9004', client: '', who: 'Subbie (Tango Ceilings)', ch: 'Email', subj: 'Please stop sending us RFQs', opened: addD(-3) + 'T08:15', status: 'Resolved', owner: 'Claude', pri: 'High', note: 'Unsubscribed in B_Subcontractors (Spam Act).' },
+      { id: 'SUP-9005', client: 'CUS-9004', who: 'Casey Ng', ch: 'Website chat', subj: 'How do I add a trade to an existing job?', opened: addD(-5) + 'T14:02', status: 'Resolved', owner: 'Claude', pri: 'Low' }
+    ];
+    const cases = [
+      { id: 'DSP-9001', type: 'Overdue invoice', client: 'CUS-9002', ref: 'INV-9005', amt: 295, opened: addD(-26), step: 1, nextDue: addD(0), note: 'Bathroom refurb quotes delivered in November. First reminder sent.' },
+      { id: 'DSP-9002', type: 'Refund request', client: 'CUS-9003', ref: 'WQ-DEMO-0004-CEIL', amt: 195, opened: addD(-1), step: 0, nextDue: addD(1), note: 'Only 2 ceiling quotes received. Check the terms (minimum quotes / partial refund) before replying.' },
+      { id: 'DSP-9003', type: 'Privacy / unsubscribe', client: '', ref: 'SUP-9004', amt: 0, opened: addD(-3), step: 2, nextDue: '', note: 'Subbie asked to stop RFQs. Removed from mailing within 5 business days (Spam Act).', closed: true }
+    ];
+    const expenses = [
+      { id: uid('EXP'), date: addD(-11), supplier: 'Domain registrar', file: 'domain-renewal-invoice.pdf', amt: 29.95, cat: 'Website & domain', sample: true },
+      { id: uid('EXP'), date: addD(-9), supplier: 'Google Workspace', file: 'google-workspace-dec.pdf', amt: 9.9, cat: 'Software & subscriptions', sample: true },
+      { id: uid('EXP'), date: addD(-6), supplier: 'Stripe', file: 'stripe-fees-statement.pdf', amt: 41.18, cat: 'Bank & payment fees', sample: true },
+      { id: uid('EXP'), date: addD(-3), supplier: 'Mobile provider', file: 'mobile-bill-dec.pdf', amt: 45, cat: 'Phone & internet', sample: true }
+    ];
+    const leads = [
+      { id: 'L-01', co: 'Lakeside Interiors (sample)', who: 'Estimator', stage: 'Trial', value: 750, next: 'Deliver trial package', due: addD(3), src: 'LinkedIn' },
+      { id: 'L-02', co: 'Harbour Builders (sample)', who: 'Senior estimator', stage: 'Conversation', value: 1200, next: 'Call booked', due: addD(1), src: 'Website quiz' },
+      { id: 'L-03', co: 'Gridline Projects (sample)', who: 'Estimating manager', stage: 'Conversation', value: 900, next: 'Send sample comparison', due: addD(2), src: 'Referral' },
+      { id: 'L-04', co: 'Tallbox Construct (sample)', who: 'Estimator', stage: 'Contacted', value: 600, next: 'Follow up (they opted in)', due: addD(4), src: 'LinkedIn' },
+      { id: 'L-05', co: 'Redline Group (sample)', who: 'Director', stage: 'Contacted', value: 1500, next: 'Wait for reply', due: addD(6), src: 'Event' },
+      { id: 'L-06', co: 'Northgate Fitouts (sample)', who: 'Estimator', stage: 'New', value: 600, next: 'Ask permission to send info', due: addD(2), src: 'Website chat' },
+      { id: 'L-07', co: 'Kestrel Build (sample)', who: 'Estimator', stage: 'New', value: 500, next: 'Research and personalise', due: addD(5), src: 'Public register' },
+      { id: 'L-08', co: 'Sample Fitouts Pty Ltd', who: 'Jordan Lee', stage: 'Paying', value: 880, next: 'Ask for testimonial', due: addD(9), src: 'Trial' },
+      { id: 'L-09', co: 'Example Constructions Pty Ltd', who: 'Casey Ng', stage: 'Paying', value: 950, next: 'Offer 5-trade credit pack', due: addD(7), src: 'Website quiz' },
+      { id: 'L-10', co: 'Bluestone Projects (sample)', who: 'Estimator', stage: 'Lost', value: 600, next: 'Lost: does it in-house', due: '', src: 'LinkedIn' }
+    ];
+    const plan = ['A-01', 'A-06', 'A-03', 'A-07', 'A-02'];
+    return { v: 1, clients, jobs, quotes, invoices, toInvoice, actions, tickets, cases, expenses, leads, plan, rate: 75, ms: null };
+  }
+  function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.v === 1) return d; } catch (e) {} return seed(); }
+  let DB = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
+  const client = id => (DB.clients.find(c => c.id === id) || { name: id ? id : '—', contact: '' });
+  const job = id => DB.jobs.find(j => j.id === id);
+  const jobName = id => { const j = job(id); return j ? j.name + ' · ' + j.suburb : (id === 'WQ-DEMO-0000' ? 'Bathroom refurb · Brunswick' : ''); };
+
+  /* ---------------------------------------------------------------- milestones (draft 5-year plan) */
+  function msSeed() {
+    const Y = (y, theme, goal, qs) => ({ y, theme, goal, qs: qs.map((q, i) => ({ q: 'Q' + (i + 1), items: q })) });
+    const years = [
+      Y(2027, 'Prove it and launch', '10 paying builders, 40 trade packages a month by December', [
+        ['20 estimator conversations', '5 paid trials, 3 convert', 'Online payments live'],
+        ['Website live on wequote.com.au', '10 paying builders', '15 packages a month'],
+        ['RFQ sending and chasing fully automated', '25 packages a month', 'Tam under 90 min per package'],
+        ['40 packages a month', 'First part-time helper', 'Pty Ltd set up']]),
+      Y(2028, 'Grow Melbourne', '30 active builders, 80 packages a month', [['Credit packs on 50% of clients'], ['Second trade category marketing'], ['60 packages a month'], ['80 packages a month']]),
+      Y(2029, 'Scale the system', 'AI indicative estimates live, 150 packages a month', [['50+ consented quotes per main trade'], ['AI estimate tier beta'], ['Sydney pilot (2 builders)'], ['150 packages a month']]),
+      Y(2030, 'Expand interstate', 'Sydney and Brisbane running, team of 4', [['Sydney subbie lists for top 10 trades'], ['Brisbane pilot'], ['Team of 4'], ['250 packages a month']]),
+      Y(2031, 'Platform', '500 packages a month across 3 cities', [['Builder self-serve portal'], ['Subbie portal'], ['400 packages a month'], ['500 packages a month']])
+    ];
+    const start = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return isoOf(d); })();
+    const wk = ['Book 5 estimator calls before the Christmas shutdown', 'Dry run of the RFQ engine on the sample job', 'Shutdown week: finish website V8 and legal review', 'Shutdown week: write 3 LinkedIn posts for January', 'Restart: 5 estimator calls', 'First paid trial delivered', '5 more estimator calls (15 total)', 'Second and third paid trials', 'Stripe live payments switched on', '20 conversations done: review pricing', 'Trials 4 and 5 delivered', 'Decide: 3 of 5 converting? Go or adjust', 'Quarter review and plan Q2'];
+    const weeks = wk.map((t, i) => ({ id: 'W' + (i + 1), start: addD(i * 7, start), text: t, sent: false }));
+    return { years, weeks, open: 2027 };
+  }
+  function MS() { if (!DB.ms) { DB.ms = msSeed(); save(); } return DB.ms; }
+
+  /* ---------------------------------------------------------------- tabs */
+  const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const TABS = [
+    { k: 'summary', l: 'Summary', g: 'Overview', i: I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>') },
+    { k: 'projects', l: 'Projects', g: 'Work', i: I('<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>') },
+    { k: 'quotes', l: 'Quotes', g: 'Work', i: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>') },
+    { k: 'schedule', l: 'Schedule', g: 'Work', i: I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') },
+    { k: 'actions', l: 'Action items', g: 'Work', i: I('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>') },
+    { k: 'sales', l: 'Sales', g: 'Money', i: I('<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>') },
+    { k: 'invoicing', l: 'Invoicing', g: 'Money', i: I('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>') },
+    { k: 'expenses', l: 'Expenses', g: 'Money', i: I('<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>') },
+    { k: 'support', l: 'Customer support', g: 'Clients', i: I('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') },
+    { k: 'disputes', l: 'Disputes & collections', g: 'Clients', i: I('<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/>') },
+    { k: 'insights', l: 'Insights & strategy', g: 'Growth', i: I('<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/>') },
+    { k: 'marketing', l: 'Marketing', g: 'Growth', i: I('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>') },
+    { k: 'milestones', l: 'Milestones', g: 'Growth', i: I('<path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/>') }
+  ];
+
+  /* ---------------------------------------------------------------- small UI helpers */
+  const head = (title, sub, right) => `<div class="oh"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${right ? `<div class="oh-r">${right}</div>` : ''}</div>`;
+  const kpi = (n, l, cls, sub) => `<div class="okpi ${cls || ''}"><div class="n">${n}</div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+  const kpis = list => `<div class="okpis">${list.join('')}</div>`;
+  const card = (title, body, right, cls) => `<section class="ocard ${cls || ''}">${title ? `<div class="ocard-h"><h3>${title}</h3>${right || ''}</div>` : ''}${body}</section>`;
+  const sample = '<span class="osample">Sample data</span>';
+  const pill = (t, c) => `<span class="flag ${c || ''}">${esc(t)}</span>`;
+  const hbar = (rows, fmt) => { const max = Math.max(1, ...rows.map(r => Math.abs(r.v))); return `<div class="hbars">${rows.map(r => `<div class="hb"><span class="hb-l">${esc(r.l)}</span><span class="hb-t"><i style="width:${Math.max(2, Math.abs(r.v) / max * 100)}%;${r.c ? 'background:' + r.c : ''}"></i></span><span class="hb-v">${fmt ? fmt(r.v) : r.v}</span></div>`).join('')}</div>`; };
+  const table = (cols, rows, cls) => `<div class="tscroll"><table class="tbl otbl ${cls || ''}"><thead><tr>${cols.map(c => `<th${c[1] ? ` class="${c[1]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${cols.length}" class="empty">Nothing here.</td></tr>`}</tbody></table></div>`;
+
+  /* ---------------------------------------------------------------- SUMMARY */
+  function summary(ctx) {
+    const mth = TODAY.slice(0, 7);
+    const paidM = DB.invoices.filter(i => i.status === 'Paid' && (i.paid || '').slice(0, 7) === mth);
+    const unpaid = DB.invoices.filter(i => i.status !== 'Paid');
+    const overdue = unpaid.filter(i => days(i.due) < 0);
+    const live = DB.jobs.filter(j => j.stage !== 'Delivered');
+    const dueWk = live.filter(j => days(j.quotesDue) >= 0 && days(j.quotesDue) <= 7);
+    const openA = DB.actions.filter(a => a.status !== 'Done');
+    const lateA = openA.filter(a => a.due && days(a.due) < 0);
+    const openT = DB.tickets.filter(t => t.status !== 'Resolved');
+    const web = (window.WQBridge ? window.WQBridge.read().filter(e => e.from === 'client') : []);
+    const plan = DB.plan.map(id => DB.actions.find(a => a.id === id)).filter(a => a && a.status !== 'Done').slice(0, 6);
+    const alerts = [];
+    overdue.forEach(i => alerts.push(['red', `${i.id} is ${Math.abs(days(i.due))} days overdue (${money(i.amt)}, ${client(i.client).name})`, 'disputes']));
+    lateA.forEach(a => alerts.push(['red', `Overdue action: ${a.text}`, 'actions']));
+    DB.quotes.filter(q => job(q.job) && job(q.job).stage !== 'Delivered' && q.quotes.length < 3 && days(job(q.job).quotesDue) <= 3).forEach(q => alerts.push(['amber', `${q.trade} on ${jobName(q.job)}: ${q.quotes.length} of ${q.invited} quotes in, due ${fds(job(q.job).quotesDue)}`, 'quotes']));
+    openT.filter(t => t.pri === 'High').forEach(t => alerts.push(['amber', `Support: ${t.subj}`, 'support']));
+    if (web.length) alerts.unshift(['blue', `${web.length} update${web.length === 1 ? '' : 's'} from builders on the website dashboard`, 'support']);
+    const pipe = ['New', 'Contacted', 'Conversation', 'Trial', 'Paying'].map(s => ({ l: s, v: DB.leads.filter(l => l.stage === s).length }));
+    return {
+      html: head('Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening') + ', ' + esc((ctx.me && ctx.me.name || 'Tam').split(' ')[0]), fd(TODAY) + ' · everything that needs you today, in one place.', sample) +
+        kpis([kpi(money(sum(paidM, i => i.amt)), 'Paid this month', '', paidM.length + ' invoices · no GST (not registered)'), kpi(money(sum(unpaid, i => i.amt)), 'Unpaid invoices', overdue.length ? 'hot' : '', overdue.length + ' overdue'),
+          kpi(live.length, 'Live jobs', '', dueWk.length + ' with quotes due this week'), kpi(openA.length, 'Open actions', lateA.length ? 'warn' : '', lateA.length + ' overdue'), kpi(openT.length, 'Support tickets open', '', 'reply within 2 business hours')]) +
+        `<div class="ogrid2">` +
+        card('Plan for today', `<ol class="oplan">${plan.map(a => `<li><b>${esc(a.text)}</b><span>${esc(a.owner)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}</li>`).join('') || '<li class="empty">Nothing planned.</li>'}</ol>`, '<a class="olink" href="#/schedule">Reorder in Schedule →</a>') +
+        card('Needs attention', `<ul class="oalerts">${alerts.slice(0, 8).map(a => `<li class="${a[0]}"><a href="#/${a[2]}">${esc(a[1])}</a></li>`).join('') || '<li class="empty">All clear.</li>'}</ul>`) +
+        `</div><div class="ogrid3">` +
+        card('Jobs by stage', hbar(['Received', 'Out to subbies', 'Chasing', 'Comparing', 'Delivered'].map(s => ({ l: s, v: DB.jobs.filter(j => j.stage === s).length }))), '<a class="olink" href="#/projects">Projects →</a>') +
+        card('Sales pipeline', hbar(pipe), '<a class="olink" href="#/sales">Sales →</a>') +
+        card('Quotes due next 7 days', `<ul class="olist">${dueWk.map(j => `<li><span>${esc(j.name)}<small>${esc(client(j.client).name)}</small></span>${dueTag(j.quotesDue)}</li>`).join('') || '<li class="empty">None.</li>'}</ul>`, '<a class="olink" href="#/quotes">Quotes →</a>') +
+        `</div>`
+    };
+  }
+
+  /* ---------------------------------------------------------------- SALES */
+  const STAGES = ['New', 'Contacted', 'Conversation', 'Trial', 'Paying', 'Lost'];
+  function sales() {
+    const act = DB.leads.filter(l => l.stage !== 'Lost' && l.stage !== 'Paying');
+    const conv = DB.leads.filter(l => ['Conversation', 'Trial', 'Paying'].includes(l.stage)).length;
+    const trials = DB.leads.filter(l => ['Trial', 'Paying'].includes(l.stage)).length;
+    const sold = DB.jobs.filter(j => (j.paidOnline || DB.invoices.some(i => i.job === j.id))).length;
+    const col = s => `<div class="kcol"><div class="kcol-h">${s}<span>${DB.leads.filter(l => l.stage === s).length}</span></div>${DB.leads.filter(l => l.stage === s).map(l => `<div class="kcard"><b>${esc(l.co)}</b><small>${esc(l.who)} · ${esc(l.src)}</small><div class="kc-n">${esc(l.next)}</div><div class="row">${l.due ? dueTag(l.due) : ''}<span class="sp"></span><b class="kc-v">${money(l.value)}/mo</b></div>
+      <select class="sel" data-lead="${l.id}" aria-label="Move ${esc(l.co)}">${STAGES.map(x => `<option ${x === l.stage ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`).join('')}</div>`;
+    return {
+      html: head('Sales', 'Builders we are talking to, from first contact to paying. Outreach is permission-based only: no cold bulk email.', sample) +
+        kpis([kpi(conv + ' / 20', 'Estimator conversations', conv >= 20 ? 'ok' : '', 'goal before launch'), kpi(trials + ' / 5', 'Paid trials', '', 'goal: 3 of 5 convert'), kpi(money(sum(act, l => l.value)), 'Open pipeline', '', 'est. monthly value'), kpi(sold, 'Jobs sold', '', 'this period')]) +
+        `<div class="kanban">${STAGES.map(col).join('')}</div>` +
+        card('Add a lead', `<form class="oform" id="leadF"><input class="inp" name="co" required placeholder="Company"><input class="inp" name="who" placeholder="Person / role"><select class="inp" name="src"><option>Website quiz</option><option>Website chat</option><option>Referral</option><option>LinkedIn</option><option>Event</option><option>Public register</option></select><input class="inp" name="next" placeholder="Next step"><input class="inp" type="date" name="due"><button class="btn">Add lead</button></form><p class="tiny">Only add people who asked to hear from us or that you contacted one-to-one. Record how they agreed in the Sheet.</p>`),
+      bind(el, re) {
+        el.querySelectorAll('[data-lead]').forEach(s => s.onchange = () => { DB.leads.find(l => l.id === s.dataset.lead).stage = s.value; save(); re('Moved to ' + s.value); });
+        el.querySelector('#leadF').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); DB.leads.unshift({ id: uid('L'), co: f.get('co'), who: f.get('who') || '', stage: 'New', value: 600, next: f.get('next') || 'Research and personalise', due: f.get('due') || addD(3), src: f.get('src') }); save(); re('Lead added'); };
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------- QUOTES */
+  let qFilter = 'live';
+  function quotes() {
+    let rows = DB.quotes.filter(q => job(q.job));
+    if (qFilter === 'live') rows = rows.filter(q => job(q.job).stage !== 'Delivered');
+    if (qFilter === 'short') rows = rows.filter(q => q.quotes.length < 3 && job(q.job).stage !== 'Delivered');
+    const all = DB.quotes.filter(q => job(q.job) && job(q.job).stage !== 'Delivered');
+    const inv = sum(all, q => q.invited), rec = sum(all, q => q.quotes.length);
+    const tr = rows.map(q => {
+      const a = q.quotes.map(x => x.amt), lo = a.length ? Math.min(...a) : 0, hi = a.length ? Math.max(...a) : 0, md = median(a);
+      const spread = lo ? Math.round((hi - lo) / lo * 100) : 0, j = job(q.job);
+      return `<tr class="oexp" data-q="${q.id}"><td><b>${esc(q.trade)}</b><small class="d">${esc(j.name)} · ${esc(j.suburb)}</small></td><td>${esc(client(j.client).name)}</td>
+        <td><div class="qcov"><span class="qcov-b"><i style="width:${Math.min(100, q.quotes.length / Math.max(1, q.invited) * 100)}%" class="${q.quotes.length >= 3 ? 'ok' : ''}"></i></span>${q.quotes.length}/${q.invited}</div></td>
+        <td>${a.length ? money(lo) : '–'}</td><td>${a.length ? money(md) : '–'}</td><td>${a.length > 1 ? spread + '%' : '–'}</td><td>${dueTag(j.quotesDue)}</td>
+        <td>${pill(q.levelled, q.levelled === 'Done' || q.levelled === 'Delivered' ? 'green' : q.levelled === 'Waiting' ? '' : 'blue')}</td></tr>
+        ${openQ[q.id] ? `<tr class="osub"><td colspan="8">${q.quotes.length ? table([['Subcontractor'], ['Price ex GST'], ['vs median'], ['Days to quote'], ['Scope gaps'], ['']], q.quotes.slice().sort((x, y) => x.amt - y.amt).map(x => `<tr><td>${esc(x.sub)}${q.rec === x.sub ? ' ' + pill('Recommended', 'green') : ''}</td><td>${money(x.amt)}</td><td>${md ? ((x.amt - md) / md * 100 > 0 ? '+' : '') + Math.round((x.amt - md) / md * 100) + '%' : ''}</td><td>${x.d}</td><td>${x.gaps ? pill(x.gaps + ' to check', 'amber') : pill('None', 'green')}</td><td class="tiny">${x.gaps ? 'Level before comparing' : ''}</td></tr>`), 'inner') : '<div class="empty">No quotes yet. Chasing runs automatically: emails day 2 and 4, calls day 5 and 6.</div>'}</td></tr>` : ''}`;
+    });
+    return {
+      html: head('Quotes', 'Every trade package: how many quotes are in, the price range and where levelling is at. Click a row for each subbie\'s quote.', sample) +
+        kpis([kpi(rec + '/' + inv, 'Quotes in (live jobs)', '', Math.round(rec / Math.max(1, inv) * 100) + '% response'), kpi(all.filter(q => q.quotes.length < 3).length, 'Packages under 3 quotes', 'warn'), kpi(all.filter(q => q.levelled === 'In progress').length, 'Being levelled'), kpi(DB.quotes.filter(q => q.levelled === 'Delivered' || q.levelled === 'Done').length, 'Compared and sent')]) +
+        `<div class="chips" style="margin-bottom:12px">${[['live', 'Live'], ['short', 'Under 3 quotes'], ['all', 'All']].map(([k, l]) => `<button class="chip ${qFilter === k ? 'on' : ''}" data-qf="${k}">${l}</button>`).join('')}</div>` +
+        card('', table([['Trade'], ['Client'], ['Quotes in'], ['Lowest'], ['Median'], ['Spread'], ['Due'], ['Levelling']], tr, 'clickable')),
+      bind(el, re) {
+        el.querySelectorAll('[data-qf]').forEach(b => b.onclick = () => { qFilter = b.dataset.qf; re(); });
+        el.querySelectorAll('[data-q]').forEach(r => r.onclick = () => { openQ[r.dataset.q] = !openQ[r.dataset.q]; re(); });
+      }
+    };
+  }
+  const openQ = {};
+
+  /* ---------------------------------------------------------------- INVOICING */
+  function invoicing() {
+    const mth = TODAY.slice(0, 7);
+    const thisM = DB.invoices.filter(i => i.issued.slice(0, 7) === mth);
+    const paidOnline = DB.invoices.filter(i => i.status === 'Paid' && /online/i.test(i.method));
+    const unpaid = DB.invoices.filter(i => i.status !== 'Paid');
+    const st = i => i.status === 'Paid' ? pill('Paid ' + fds(i.paid), 'green') : days(i.due) < 0 ? pill(Math.abs(days(i.due)) + ' days overdue', 'red') : pill('Due ' + fds(i.due), 'amber');
+    const row = i => `<tr><td><b>${i.id}</b><small class="d">${esc(i.note || jobName(i.job))}</small></td><td>${esc(client(i.client).name)}</td><td>${fds(i.issued)}</td><td class="r">${money(i.amt, 2)}</td><td>${esc(i.method)}</td><td>${st(i)}</td>
+      <td>${i.status !== 'Paid' ? `<button class="btn ghost sm" data-paid="${i.id}">Mark paid</button>` : ''}</td></tr>`;
+    return {
+      html: head('Invoicing', 'What we invoiced this month, what was paid online, and what still needs an invoice. 14-day terms.', sample) +
+        `<div class="onote">GST: WeQuote is not registered for GST yet, so invoices show no GST. Once registered, prices become + GST and invoices become tax invoices.</div>` +
+        kpis([kpi(money(sum(thisM, i => i.amt)), 'Invoiced this month', '', thisM.length + ' invoices'), kpi(money(sum(paidOnline, i => i.amt)), 'Paid online (card)', 'ok', paidOnline.length + ' payments'), kpi(money(sum(unpaid, i => i.amt)), 'Waiting for payment', unpaid.some(i => days(i.due) < 0) ? 'hot' : ''), kpi(money(sum(DB.toInvoice, t => t.amt)), 'Still to invoice', DB.toInvoice.length ? 'warn' : '', DB.toInvoice.length + ' jobs')]) +
+        card('Needs an invoice', table([['Job'], ['Client'], ['Amount', 'r'], ['']], DB.toInvoice.map(t => `<tr><td><b>${esc(t.what)}</b><small class="d">${esc(t.job)}</small></td><td>${esc(client(t.client).name)}</td><td class="r">${money(t.amt, 2)}</td><td><button class="btn sm" data-inv="${t.id}">Create invoice</button></td></tr>`))) +
+        card('Invoices', table([['Invoice'], ['Client'], ['Issued'], ['Amount', 'r'], ['Paid by'], ['Status'], ['']], DB.invoices.slice().sort((a, b) => b.issued.localeCompare(a.issued)).map(row))) +
+        `<p class="tiny">Live: invoices come from C_Jobs / F_Invoices in the Operations Sheet; card payments are matched from Stripe automatically. "Create invoice" drafts it for Tam to check before it is emailed from accounts@.</p>`,
+      bind(el, re) {
+        el.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => {
+          const t = DB.toInvoice.find(x => x.id === b.dataset.inv); const n = 9000 + DB.invoices.length + 1;
+          DB.invoices.push({ id: 'INV-' + n, job: t.job, client: t.client, amt: t.amt, issued: TODAY, due: addD(14), status: 'Sent', method: 'Bank transfer', note: t.what });
+          DB.toInvoice = DB.toInvoice.filter(x => x !== t); save(); re('Invoice INV-' + n + ' created (demo: not emailed)');
+        });
+        el.querySelectorAll('[data-paid]').forEach(b => b.onclick = () => { const i = DB.invoices.find(x => x.id === b.dataset.paid); i.status = 'Paid'; i.paid = TODAY; save(); re(i.id + ' marked paid'); });
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------- EXPENSES */
+  const CATS = ['Software & subscriptions', 'Website & domain', 'Registrations & licences', 'Phone & internet', 'Advertising & marketing', 'Professional fees (accountant, legal)', 'Insurance', 'Bank & payment fees', 'AI & calling services', 'Office & equipment', 'Travel & vehicle', 'Other'];
+  const RULES = [[/google|workspace|microsoft|office ?365|canva|notion|n8n|zapier|github|cloudflare/i, 0], [/ventra|domain|hosting|godaddy|crazy ?domains/i, 1], [/asic|abn|business ?name|licen[cs]e|registration/i, 2], [/telstra|optus|vodafone|mobile|internet|nbn|phone/i, 3], [/linkedin|facebook|meta|ads|advert|print|flyer/i, 4], [/accountant|lawyer|legal|solicitor|bookkeep/i, 5], [/insur|biz ?cover|indemnity/i, 6], [/stripe|bank|paypal|fee/i, 7], [/anthropic|claude|openai|retell|twilio|vapi/i, 8], [/officeworks|laptop|monitor|printer|desk|chair/i, 9], [/fuel|uber|parking|myki|toll|bp|shell|ampol/i, 10]];
+  const guessCat = s => { for (const [re, i] of RULES) if (re.test(s)) return CATS[i]; return 'Other'; };
+  const fyOf = iso => { const d = new Date(iso + 'T00:00:00'); const y = d.getMonth() >= 6 ? d.getFullYear() : d.getFullYear() - 1; return 'FY' + y + '-' + String(y + 1).slice(2); };
+  const qOf = iso => { const m = new Date(iso + 'T00:00:00').getMonth(); return ['Q3 Jan-Mar', 'Q3 Jan-Mar', 'Q3 Jan-Mar', 'Q4 Apr-Jun', 'Q4 Apr-Jun', 'Q4 Apr-Jun', 'Q1 Jul-Sep', 'Q1 Jul-Sep', 'Q1 Jul-Sep', 'Q2 Oct-Dec', 'Q2 Oct-Dec', 'Q2 Oct-Dec'][m]; };
+  const folderOf = e => `F - Finance / Expenses / ${fyOf(e.date)} / ${qOf(e.date)} / ${e.cat}`;
+  function expenses() {
+    const fy = fyOf(TODAY), inFy = DB.expenses.filter(e => fyOf(e.date) === fy);
+    const byCat = CATS.map(c => ({ l: c, v: sum(inFy.filter(e => e.cat === c), e => +e.amt || 0) })).filter(r => r.v > 0);
+    return {
+      html: head('Expenses', 'Attach a bill or receipt. It is sorted into the right category and folder for tax time.', sample) +
+        `<label class="odrop" id="drop"><input type="file" id="billIn" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.heic,.webp"><b>Drop bills here or tap to attach</b><span>PDF or photo. We read the supplier, date and amount and file it.</span></label>` +
+        `<div class="onote">Not GST registered: no GST credits to claim yet. Keep every bill anyway (ATO record-keeping: 5 years). Once registered, the GST column fills in for BAS.</div>` +
+        kpis([kpi(money(sum(inFy, e => +e.amt || 0), 2), 'Spent ' + fy.replace('FY', 'FY '), '', inFy.length + ' bills'), kpi(byCat.length, 'Categories used'), kpi(DB.expenses.filter(e => !e.amt).length, 'Need an amount', DB.expenses.some(e => !e.amt) ? 'warn' : '')]) +
+        `<div class="ogrid2">` + card('Bills', table([['Date'], ['Supplier / file'], ['Amount', 'r'], ['Category'], ['Saved to']], DB.expenses.slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => `<tr><td>${fds(e.date)}</td><td><b>${esc(e.supplier)}</b><small class="d">📎 ${esc(e.file)}</small></td>
+          <td class="r"><input class="inp sm r" data-amt="${e.id}" inputmode="decimal" value="${e.amt ? (+e.amt).toFixed(2) : ''}" placeholder="0.00" aria-label="Amount"></td>
+          <td><select class="sel" data-cat="${e.id}">${CATS.map(c => `<option ${c === e.cat ? 'selected' : ''}>${c}</option>`).join('')}</select></td><td class="tiny">${esc(folderOf(e))}</td></tr>`)), '<button class="btn ghost sm" id="copyCsv">Copy CSV for accountant</button>') +
+        card('This financial year by category', byCat.length ? hbar(byCat, v => money(v, 2)) : '<div class="empty">No bills yet.</div>') + `</div>` +
+        `<p class="tiny">Live: files go to the shared drive folder shown, Claude reads each bill (supplier, ABN, date, amount, GST) into F_Expenses, and anything unclear becomes an action for Tam.</p>`,
+      bind(el, re) {
+        const add = files => {
+          Array.from(files).forEach(f => {
+            const name = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+            const m = f.name.match(/(\d+[.,]\d{2})/);
+            DB.expenses.push({ id: uid('EXP'), date: TODAY, supplier: name.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 40), file: f.name, amt: m ? +m[1].replace(',', '.') : 0, cat: guessCat(f.name) });
+          });
+          save(); re(files.length + ' bill' + (files.length === 1 ? '' : 's') + ' filed');
+        };
+        el.querySelector('#billIn').onchange = e => add(e.target.files);
+        const d = el.querySelector('#drop');
+        d.ondragover = e => { e.preventDefault(); d.classList.add('on'); }; d.ondragleave = () => d.classList.remove('on');
+        d.ondrop = e => { e.preventDefault(); d.classList.remove('on'); if (e.dataTransfer.files.length) add(e.dataTransfer.files); };
+        el.querySelectorAll('[data-cat]').forEach(s => s.onchange = () => { DB.expenses.find(x => x.id === s.dataset.cat).cat = s.value; save(); re('Moved to ' + s.value); });
+        el.querySelectorAll('[data-amt]').forEach(s => s.onchange = () => { DB.expenses.find(x => x.id === s.dataset.amt).amt = parseFloat(s.value.replace(/[^0-9.]/g, '')) || 0; save(); re('Amount saved'); });
+        el.querySelector('#copyCsv').onclick = () => {
+          const csv = ['Date,Supplier,File,Amount,Category,Folder'].concat(DB.expenses.map(e => [e.date, e.supplier, e.file, (+e.amt || 0).toFixed(2), e.cat, folderOf(e)].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))).join('\n');
+          (navigator.clipboard ? navigator.clipboard.writeText(csv) : Promise.reject()).then(() => re('CSV copied'), () => re('Copy blocked by the browser'));
+        };
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------- SUPPORT */
+  let tFilter = 'open';
+  function support() {
+    if (window.WQBridge) window.WQBridge.read().filter(e => e.from === 'client' && !DB.tickets.some(t => t.br === e.id)).forEach(e => {
+      DB.tickets.unshift({ id: 'SUP-W' + e.id.slice(-4).toUpperCase(), br: e.id, client: 'CUS-9001', who: (e.name || 'Client') + ' (website)', ch: 'Website dashboard', subj: ({ chat: 'Message', urgent: 'Urgent follow-up', scope_ok: 'Scope approved', scope_change: 'Scope change', answer: 'Answered a subbie question', docs: 'New documents' }[e.kind] || 'Update') + (e.trade ? ' · ' + e.trade : '') + ': ' + String(e.text || '').slice(0, 70), opened: e.at.slice(0, 16), status: 'Open', owner: 'Tam', pri: e.kind === 'urgent' ? 'High' : 'Normal' });
+      save();
+    });
+    const rows = DB.tickets.filter(t => tFilter === 'all' || (tFilter === 'open' ? t.status !== 'Resolved' : t.status === 'Resolved'));
+    const age = t => { const h = Math.max(0, Math.round((Date.now() - new Date(t.opened).getTime()) / 36e5)); return h < 24 ? h + 'h' : Math.round(h / 24) + 'd'; };
+    return {
+      html: head('Customer support', 'Every question, request and complaint from builders and subbies, with who owns it. Target first reply: 2 business hours, Mon to Fri 8 am to 6 pm.', sample) +
+        kpis([kpi(DB.tickets.filter(t => t.status === 'Open').length, 'Open', 'hot'), kpi(DB.tickets.filter(t => t.status === 'Waiting on us').length, 'Waiting on us', 'warn'), kpi(DB.tickets.filter(t => t.status === 'Waiting on client').length, 'Waiting on client'), kpi(DB.tickets.filter(t => t.status === 'Resolved').length, 'Resolved')]) +
+        `<div class="chips" style="margin-bottom:12px">${[['open', 'Open'], ['done', 'Resolved'], ['all', 'All']].map(([k, l]) => `<button class="chip ${tFilter === k ? 'on' : ''}" data-tf="${k}">${l}</button>`).join('')}</div>` +
+        card('', table([['Ticket'], ['From'], ['Channel'], ['Age'], ['Priority'], ['Owner'], ['Status']], rows.map(t => `<tr><td><b>${esc(t.subj)}</b><small class="d">${t.id}${t.note ? ' · ' + esc(t.note) : ''}</small></td><td>${esc(t.who)}<small class="d">${esc(client(t.client).name === '—' ? '' : client(t.client).name)}</small></td><td>${esc(t.ch)}</td><td>${age(t)}</td>
+          <td>${pill(t.pri, t.pri === 'High' ? 'red' : '')}</td><td><select class="sel" data-own="${t.id}">${['Tam', 'Claude', 'Helper'].map(o => `<option ${o === t.owner ? 'selected' : ''}>${o}</option>`).join('')}</select></td>
+          <td><select class="sel" data-st="${t.id}">${['Open', 'Waiting on us', 'Waiting on client', 'Resolved'].map(o => `<option ${o === t.status ? 'selected' : ''}>${o}</option>`).join('')}</select></td></tr>`))) +
+        `<p class="tiny">Messages builders send from the website dashboard land here automatically. Reply to them from the project's "With client" chat.</p>`,
+      bind(el, re) {
+        el.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { tFilter = b.dataset.tf; re(); });
+        el.querySelectorAll('[data-own]').forEach(s => s.onchange = () => { DB.tickets.find(t => t.id === s.dataset.own).owner = s.value; save(); re('Owner set'); });
+        el.querySelectorAll('[data-st]').forEach(s => s.onchange = () => { DB.tickets.find(t => t.id === s.dataset.st).status = s.value; save(); re('Status: ' + s.value); });
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------- DISPUTES & COLLECTIONS */
+  const FLOWS = {
+    'Overdue invoice': ['Friendly reminder (day 1 overdue)', 'Second reminder + phone call (day 7)', 'Final notice: 7 days to pay (day 14)', 'Letter of demand (day 21)', 'Decide: payment plan, write off, or small claim at the Magistrates\' Court of Victoria'],
+    'Refund request': ['Acknowledge within 1 business day', 'Check the terms and what was delivered', 'Offer: credit, partial or full refund', 'Confirm in writing and process', 'Note the lesson in Insights'],
+    'Complaint': ['Acknowledge within 1 business day', 'Get the facts and documents', 'Propose a fix', 'Confirm in writing', 'Close and record'],
+    'Privacy / unsubscribe': ['Acknowledge', 'Remove from lists within 5 business days', 'Confirm in writing'],
+    'Contract question': ['Read the signed terms', 'Get advice if over $1,000 or unclear', 'Reply in writing']
+  };
+  function disputes() {
+    const open = DB.cases.filter(c => !c.closed);
+    const cardOf = c => { const f = FLOWS[c.type] || FLOWS.Complaint; return `<div class="dcase ${c.closed ? 'closed' : ''}"><div class="row wrapflex"><b>${esc(c.type)}</b>${pill(c.id)}<span class="sp"></span>${c.amt ? `<b>${money(c.amt)}</b>` : ''}${c.closed ? pill('Closed', 'green') : c.nextDue ? dueTag(c.nextDue) : ''}</div>
+      <div class="tiny" style="margin:3px 0 8px">${esc(client(c.client).name === '—' ? '' : client(c.client).name + ' · ')}${esc(c.ref)} · opened ${fds(c.opened)}</div><div class="small">${esc(c.note)}</div>
+      <ol class="dsteps">${f.map((s, i) => `<li class="${i < c.step || c.closed ? 'done' : i === c.step ? 'now' : ''}">${esc(s)}</li>`).join('')}</ol>
+      ${c.closed ? '' : `<div class="row"><button class="btn sm" data-adv="${c.id}">${c.step >= f.length - 1 ? 'Close case' : 'Done: next step'}</button><button class="btn ghost sm" data-act="${c.id}">Make action item</button></div>`}</div>`; };
+    return {
+      html: head('Disputes & collections', 'Anything that might need a firm or legal response: overdue invoices, refund requests, complaints, privacy requests. Each one follows a set path so nothing is missed.', sample) +
+        `<div class="onote">General process guide only, not legal advice. Check the signed WeQuote terms first, and get advice before a letter of demand or a claim.</div>` +
+        kpis([kpi(open.length, 'Open cases', open.length ? 'hot' : ''), kpi(money(sum(open.filter(c => c.type === 'Overdue invoice'), c => c.amt)), 'Overdue money'), kpi(open.filter(c => c.nextDue && days(c.nextDue) <= 0).length, 'Step due today', 'warn')]) +
+        `<div class="dgrid">${DB.cases.slice().sort((a, b) => (a.closed ? 1 : 0) - (b.closed ? 1 : 0)).map(cardOf).join('')}</div>` +
+        card('Open a case', `<form class="oform" id="caseF"><select class="inp" name="type">${Object.keys(FLOWS).map(k => `<option>${k}</option>`).join('')}</select><select class="inp" name="client"><option value="">No client</option>${DB.clients.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><input class="inp" name="ref" placeholder="Invoice / job / ticket ref"><input class="inp" name="amt" inputmode="decimal" placeholder="Amount $"><input class="inp" name="note" placeholder="What happened"><button class="btn">Open case</button></form>`),
+      bind(el, re) {
+        el.querySelectorAll('[data-adv]').forEach(b => b.onclick = () => { const c = DB.cases.find(x => x.id === b.dataset.adv), f = FLOWS[c.type] || FLOWS.Complaint; if (c.step >= f.length - 1) c.closed = true; else { c.step++; c.nextDue = addD(c.type === 'Overdue invoice' ? 7 : 1); } save(); re(c.closed ? 'Case closed' : 'Next step: ' + f[c.step]); });
+        el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { const c = DB.cases.find(x => x.id === b.dataset.act), f = FLOWS[c.type] || FLOWS.Complaint; DB.actions.push({ id: uid('A'), text: f[c.step] + ' · ' + c.ref, job: '', owner: 'Tam', due: c.nextDue || addD(1), pri: 'P1', status: 'Open', src: 'Disputes' }); save(); re('Added to Action items'); });
+        el.querySelector('#caseF').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); DB.cases.unshift({ id: 'DSP-' + (9001 + DB.cases.length), type: f.get('type'), client: f.get('client'), ref: f.get('ref') || '', amt: parseFloat(f.get('amt')) || 0, opened: TODAY, step: 0, nextDue: addD(1), note: f.get('note') || '' }); save(); re('Case opened'); };
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------- SCHEDULE */
+  function schedule() {
+    const ev = [];
+    DB.jobs.filter(j => j.stage !== 'Delivered').forEach(j => { ev.push({ d: j.quotesDue, t: 'Subbie quotes due', s: j.name, c: 'red', k: 'job' }); ev.push({ d: j.close, t: 'Builder\'s tender closes', s: j.name, c: 'ink', k: 'job' }); });
+    DB.invoices.filter(i => i.status !== 'Paid').forEach(i => ev.push({ d: i.due, t: 'Invoice due ' + i.id, s: client(i.client).name, c: 'amber', k: 'money' }));
+    DB.actions.filter(a => a.status !== 'Done' && a.due).forEach(a => ev.push({ d: a.due, t: a.text, s: a.owner, c: 'blue', k: 'action' }));
+    const strip = Array.from({ length: 14 }, (_, i) => addD(i));
+    const planItems = DB.plan.map(id => DB.actions.find(a => a.id === id)).filter(Boolean);
+    const extra = DB.actions.filter(a => a.status !== 'Done' && !DB.plan.includes(a.id) && a.due && days(a.due) <= 1);
+    const late = ev.filter(e => days(e.d) < 0).sort((a, b) => a.d.localeCompare(b.d));
+    return {
+      html: head('Schedule', 'Deadlines for every job, and your plan for today. Drag to set the order you will follow up in.', sample) +
+        `<div class="wstrip">${strip.map(d => { const n = ev.filter(e => e.d === d); return `<div class="wday ${d === TODAY ? 'today' : ''} ${[0, 6].includes(new Date(d + 'T00:00:00').getDay()) ? 'we' : ''}"><div class="wd">${fd(d).split(' ')[0]}</div><div class="wn">${new Date(d + 'T00:00:00').getDate()}</div>${n.slice(0, 3).map(e => `<i class="${e.c}" title="${esc(e.t + ' · ' + e.s)}"></i>`).join('')}${n.length > 3 ? `<small>+${n.length - 3}</small>` : ''}</div>`; }).join('')}</div>` +
+        `<div class="ogrid2">` +
+        card('Plan for today', `<ol class="dnd" id="dnd">${planItems.map(a => `<li draggable="true" data-id="${a.id}" class="${a.status === 'Done' ? 'done' : ''}"><span class="grip" aria-hidden="true">⋮⋮</span><input type="checkbox" data-done="${a.id}" ${a.status === 'Done' ? 'checked' : ''} aria-label="Done"><span class="dt"><b>${esc(a.text)}</b><small>${esc(a.owner)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</small></span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}<span class="mv"><button data-up="${a.id}" aria-label="Move up">↑</button><button data-dn="${a.id}" aria-label="Move down">↓</button><button data-rm="${a.id}" aria-label="Remove from today">×</button></span></li>`).join('')}</ol>
+          ${extra.length ? `<div class="tiny" style="margin:10px 0 6px">Also due today or tomorrow:</div>${extra.map(a => `<button class="chip" data-addp="${a.id}">+ ${esc(a.text)}</button>`).join(' ')}` : ''}`, `<span class="tiny">${planItems.filter(a => a.status === 'Done').length}/${planItems.length} done</span>`) +
+        card('Coming up', `<ul class="olist">${late.map(e => `<li class="late"><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span>${dueTag(e.d)}</li>`).join('')}${ev.filter(e => days(e.d) >= 0 && days(e.d) <= 14).sort((a, b) => a.d.localeCompare(b.d)).map(e => `<li><span><b>${esc(e.t)}</b><small>${esc(e.s)}</small></span><span class="flag ${e.c === 'red' ? 'red' : e.c === 'amber' ? 'amber' : ''}">${rel(e.d)}</span></li>`).join('')}</ul>`) + `</div>`,
+      bind(el, re) {
+        const list = el.querySelector('#dnd');
+        const commit = msg => { DB.plan = Array.from(list.children).map(li => li.dataset.id); save(); re(msg); };
+        let drag = null;
+        list.querySelectorAll('li').forEach(li => {
+          li.ondragstart = e => { drag = li; li.classList.add('drag'); try { e.dataTransfer.setData('text/plain', li.dataset.id); e.dataTransfer.effectAllowed = 'move'; } catch (x) {} };
+          li.ondragend = () => { li.classList.remove('drag'); if (drag) { drag = null; commit('Order saved'); } };
+          li.ondragover = e => { e.preventDefault(); if (!drag || drag === li) return; const r = li.getBoundingClientRect(); list.insertBefore(drag, e.clientY > r.top + r.height / 2 ? li.nextSibling : li); };
+        });
+        // touch: drag by the grip
+        list.querySelectorAll('.grip').forEach(g => {
+          g.onpointerdown = e => { if (e.pointerType === 'mouse') return; e.preventDefault(); const li = g.closest('li'); li.classList.add('drag'); g.setPointerCapture(e.pointerId);
+            g.onpointermove = ev => { const over = document.elementFromPoint(ev.clientX, ev.clientY); const t = over && over.closest && over.closest('#dnd li'); if (t && t !== li) { const r = t.getBoundingClientRect(); list.insertBefore(li, ev.clientY > r.top + r.height / 2 ? t.nextSibling : t); } };
+            g.onpointerup = () => { g.onpointermove = null; li.classList.remove('drag'); commit('Order saved'); }; };
+        });
+        const mv = (id, d) => { const i = DB.plan.indexOf(id), j = i + d; if (j < 0 || j >= DB.plan.length) return; DB.plan.splice(j, 0, DB.plan.splice(i, 1)[0]); save(); re(); };
+        el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => mv(b.dataset.up, -1));
+        el.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => mv(b.dataset.dn, 1));
+        el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { DB.plan = DB.plan.filter(x => x !== b.dataset.rm); save(); re('Removed from today'); });
+        el.querySelectorAll('[data-addp]').forEach(b => b.onclick = () => { DB.plan.push(b.dataset.addp); save(); re('Added to today'); });
+        el.querySelectorAll('[data-done]').forEach(c => c.onchange = () => { const a = DB.actions.find(x => x.id === c.dataset.done); a.status = c.checked ? 'Done' : 'Open'; a.doneAt = c.checked ? TODAY : ''; save(); re(c.checked ? 'Done' : 'Reopened'); });
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------- ACTION ITEMS */
+  const URG = { High: 3, Medium: 2, Low: 1 };
+  const score = a => { const j = job(a.job); const u = j ? URG[j.urgency] || 1 : 1; const p = { P1: 3, P2: 2, P3: 1 }[a.pri] || 1; const d = a.due ? days(a.due) : 30; return p * 10 + u * 5 + (d < 0 ? 20 : d === 0 ? 12 : d <= 2 ? 6 : 0); };
+  let aOwner = 'All', aStatus = 'Open';
+  function actions() {
+    let rows = DB.actions.filter(a => (aStatus === 'All' || (aStatus === 'Open' ? a.status !== 'Done' : a.status === 'Done')) && (aOwner === 'All' || a.owner === aOwner));
+    rows = rows.sort((a, b) => score(b) - score(a));
+    const open = DB.actions.filter(a => a.status !== 'Done');
+    const owners = ['All', 'Tam', 'Claude', 'Helper'];
+    return {
+      html: head('Action items', 'Every task in one list with who owns it and when it is due. Sorted by priority, how urgent the job is, and how close the deadline is.', sample) +
+        kpis([kpi(open.length, 'Open'), kpi(open.filter(a => a.due && days(a.due) < 0).length, 'Overdue', 'hot'), kpi(open.filter(a => a.due && days(a.due) === 0).length, 'Due today', 'warn'), kpi(open.filter(a => a.owner === 'Tam').length, 'On Tam'), kpi(open.filter(a => a.owner === 'Claude').length, 'On Claude (automation)')]) +
+        `<div class="row wrapflex" style="margin-bottom:12px;gap:14px"><div class="chips">${owners.map(o => `<button class="chip ${aOwner === o ? 'on' : ''}" data-ow="${o}">${o === 'All' ? 'Everyone' : o}</button>`).join('')}</div><div class="chips">${['Open', 'Done', 'All'].map(o => `<button class="chip ${aStatus === o ? 'on' : ''}" data-as="${o}">${o}</button>`).join('')}</div></div>` +
+        card('', table([[''], ['Action'], ['Owner'], ['Due'], ['Priority'], ['Job urgency'], ['From']], rows.map(a => { const j = job(a.job); return `<tr class="${a.status === 'Done' ? 'odone' : ''}"><td><input type="checkbox" data-adone="${a.id}" ${a.status === 'Done' ? 'checked' : ''} aria-label="Done"></td><td><b>${esc(a.text)}</b><small class="d">${a.job ? esc(jobName(a.job)) : 'Business'}</small></td>
+          <td><select class="sel" data-aown="${a.id}">${owners.slice(1).map(o => `<option ${o === a.owner ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td>${a.status === 'Done' ? '<span class="ok">✓ ' + fds(a.doneAt || TODAY) + '</span>' : dueTag(a.due)}</td>
+          <td><select class="sel" data-apri="${a.id}">${['P1', 'P2', 'P3'].map(o => `<option ${o === a.pri ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td>${j ? pill(j.urgency, j.urgency === 'High' ? 'red' : j.urgency === 'Medium' ? 'amber' : '') : '<span class="no">–</span>'}</td><td>${pill(a.src)}</td></tr>`; }))) +
+        card('Add an action', `<form class="oform" id="actF"><input class="inp" name="text" required placeholder="What needs doing?"><select class="inp" name="job"><option value="">Business (no job)</option>${DB.jobs.map(j => `<option value="${j.id}">${esc(j.name)}</option>`).join('')}</select><select class="inp" name="owner"><option>Tam</option><option>Claude</option><option>Helper</option></select><input class="inp" type="date" name="due" value="${addD(1)}"><select class="inp" name="pri"><option>P1</option><option selected>P2</option><option>P3</option></select><button class="btn">Add</button></form><p class="tiny">P1 = do today, P2 = this week, P3 = when there is time. Milestones turn into actions from the Milestones tab.</p>`),
+      bind(el, re) {
+        el.querySelectorAll('[data-ow]').forEach(b => b.onclick = () => { aOwner = b.dataset.ow; re(); });
+        el.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { aStatus = b.dataset.as; re(); });
+        el.querySelectorAll('[data-adone]').forEach(c => c.onchange = () => { const a = DB.actions.find(x => x.id === c.dataset.adone); a.status = c.checked ? 'Done' : 'Open'; a.doneAt = c.checked ? TODAY : ''; save(); re(c.checked ? 'Done' : 'Reopened'); });
+        el.querySelectorAll('[data-aown]').forEach(s => s.onchange = () => { DB.actions.find(x => x.id === s.dataset.aown).owner = s.value; save(); re('Owner: ' + s.value); });
+        el.querySelectorAll('[data-apri]').forEach(s => s.onchange = () => { DB.actions.find(x => x.id === s.dataset.apri).pri = s.value; save(); re('Priority ' + s.value); });
+        el.querySelector('#actF').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); DB.actions.push({ id: uid('A'), text: f.get('text'), job: f.get('job'), owner: f.get('owner'), due: f.get('due'), pri: f.get('pri'), status: 'Open', src: 'Manual' }); save(); re('Action added'); };
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------- INSIGHTS & STRATEGY */
+  function insights() {
+    const R = DB.rate || 75;
+    const jobs = DB.jobs.filter(j => j.mins > 0 && j.stage !== 'Received').map(j => {
+      const pk = j.trades.length, stripe = j.paidOnline ? +(j.fee * 0.017 + 0.3).toFixed(2) : 0, callC = j.calls * 0.9, soft = pk * 6;
+      const cost = stripe + callC + soft, timeC = j.mins / 60 * R, net = j.fee - cost - timeC, perHr = (j.fee - cost) / (j.mins / 60);
+      return { j, pk, cost, timeC, net, perHr, minsPk: Math.round(j.mins / pk) };
+    });
+    const losing = jobs.filter(x => x.net < 0);
+    const subs = {};
+    DB.quotes.forEach(q => { const all = q.quotes.map(x => x.amt), md = median(all); q.quotes.forEach(x => { const s = subs[x.sub] || (subs[x.sub] = { n: 0, d: 0, vs: 0, gaps: 0, win: 0, trades: new Set() }); s.n++; s.d += x.d; s.vs += md ? (x.amt - md) / md : 0; s.gaps += x.gaps; if (q.rec === x.sub) s.win++; s.trades.add(q.trade); }); });
+    const sc = Object.entries(subs).map(([name, s]) => ({ name, n: s.n, d: s.d / s.n, vs: s.vs / s.n * 100, gaps: s.gaps / s.n, win: s.win, trades: Array.from(s.trades).join(', ') }))
+      .map(s => Object.assign(s, { score: Math.round(50 + (s.win * 15) - s.vs * 1.2 - (s.d - 3) * 6 - s.gaps * 8) }))
+      .sort((a, b) => b.score - a.score);
+    const rel = s => s.score >= 70 ? ['Keep close: thank them, invite first', 'green'] : s.score >= 45 ? ['Steady: keep inviting', ''] : ['Watch: slow or gaps, add a backup', 'amber'];
+    const tr = {}; jobs.forEach(x => x.j.trades.forEach(t => { const r = tr[t] || (tr[t] = { fee: 0, mins: 0 }); r.fee += x.j.fee / x.pk; r.mins += x.j.mins / x.pk; }));
+    const trRows = Object.entries(tr).map(([t, r]) => ({ l: T[t] || t, v: Math.round(r.fee / (r.mins / 60)) })).sort((a, b) => b.v - a.v);
+    const avgMin = Math.round(sum(jobs, x => x.j.mins) / Math.max(1, sum(jobs, x => x.pk)));
+    const tips = [];
+    if (avgMin > 90) tips.push(`Average ${avgMin} min per trade package vs the 90 min target. The biggest saver is automating chase calls on jobs with 5+ calls.`);
+    losing.forEach(x => tips.push(`${x.j.name} lost ${money(-x.net)} after your time: ${x.minsPk} min per package and ${x.j.calls} calls. Consider a minimum fee or charging the express rate when chasing is heavy.`));
+    if (trRows.length) tips.push(`Best return per hour: ${trRows[0].l} (${money(trRows[0].v)}/hr). Lowest: ${trRows[trRows.length - 1].l} (${money(trRows[trRows.length - 1].v)}/hr).`);
+    if (sc[0]) tips.push(`${sc[0].name} is your strongest subbie (${sc[0].win} recommended, quotes in ${sc[0].d.toFixed(1)} days). Build the relationship: thank them and give them first look on new jobs.`);
+    return {
+      html: head('Insights & strategy', 'How the business is really doing: which jobs make money after your time, which trades pay best, and which subbies to build relationships with.', sample) +
+        `<div class="row wrapflex" style="margin-bottom:12px"><label class="small"><b>Value of Tam's time</b> <input class="inp sm" id="rate" style="width:90px;display:inline-block" value="${R}" inputmode="numeric"> $/hr</label><span class="tiny">Costs counted: card fees, AI call minutes (~$0.90 each), software (~$6 per package).</span></div>` +
+        kpis([kpi(money(sum(jobs, x => x.j.fee)), 'Fees (jobs worked)'), kpi(money(Math.round(sum(jobs, x => x.net))), 'Profit after your time', sum(jobs, x => x.net) < 0 ? 'hot' : 'ok'), kpi(avgMin + ' min', 'Per trade package', avgMin > 90 ? 'warn' : 'ok', 'target 90'), kpi(losing.length, 'Jobs losing money', losing.length ? 'hot' : '')]) +
+        card('What the numbers say', `<ul class="otips">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`) +
+        `<div class="ogrid2">` + card('Profit per job after your time', hbar(jobs.map(x => ({ l: x.j.name, v: Math.round(x.net), c: x.net < 0 ? 'var(--red)' : 'var(--green)' })), v => money(v))) +
+        card('Return per hour by trade', hbar(trRows.map(r => Object.assign(r, { c: r.v < R ? 'var(--amber)' : 'var(--green)' })), v => money(v) + '/hr')) + `</div>` +
+        card('Job detail', table([['Job'], ['Fee', 'r'], ['Costs', 'r'], ['Your time'], ['$/hr', 'r'], ['Profit after time', 'r']], jobs.map(x => `<tr><td><b>${esc(x.j.name)}</b><small class="d">${x.pk} trades · ${x.j.calls} calls</small></td><td class="r">${money(x.j.fee)}</td><td class="r">${money(x.cost, 2)}</td><td>${Math.round(x.j.mins)} min <small class="d">${x.minsPk}/package</small></td><td class="r">${money(Math.round(x.perHr))}</td><td class="r"><b style="color:${x.net < 0 ? 'var(--red)' : 'var(--green)'}">${money(Math.round(x.net))}</b></td></tr>`))) +
+        card('Subbie scorecard', table([['Subcontractor'], ['Trades'], ['Quotes'], ['Avg days'], ['Price vs median', 'r'], ['Recommended'], ['Score', 'r'], ['Relationship']], sc.map(s => `<tr><td><b>${esc(s.name)}</b></td><td class="small">${esc(s.trades)}</td><td>${s.n}</td><td>${s.d.toFixed(1)}</td><td class="r">${s.vs > 0 ? '+' : ''}${s.vs.toFixed(0)}%</td><td>${s.win}</td><td class="r"><b>${s.score}</b></td><td>${pill(rel(s)[0], rel(s)[1])}</td></tr>`)), '<button class="btn ghost sm" id="thank">Thank the top 3 (make actions)</button>'),
+      bind(el, re) {
+        el.querySelector('#rate').onchange = e => { DB.rate = Math.max(1, parseFloat(e.target.value) || 75); save(); re('Rate updated'); };
+        el.querySelector('#thank').onclick = () => { sc.slice(0, 3).forEach(s => DB.actions.push({ id: uid('A'), text: 'Thank ' + s.name + ' and offer first look on the next ' + s.trades.split(',')[0].toLowerCase() + ' job', job: '', owner: 'Tam', due: addD(3), pri: 'P3', status: 'Open', src: 'Insights' })); save(); re('3 actions added'); };
+      }
+    };
+  }
+
+  /* ---------------------------------------------------------------- MARKETING */
+  function marketing() {
+    const ch = [
+      { c: 'Website', m: [['Visitors', 412], ['Price quiz started', 58], ['Quiz finished', 31], ['Paid', 4]], note: 'Connect Google Analytics 4 for live numbers.' },
+      { c: 'Google search (SEO)', m: [['Impressions', 3260], ['Clicks', 88], ['Avg position', 18.4], ['Top query: "subcontractor quotes melbourne"', '']], note: 'Connect Google Search Console.' },
+      { c: 'LinkedIn', m: [['Followers', 146], ['Posts this month', 5], ['Engagement rate', '4.1%'], ['Profile visits', 230]], note: 'Company page analytics export.' },
+      { c: 'Google Business Profile', m: [['Searches', 190], ['Website clicks', 14], ['Calls', 3], ['Reviews', 2]], note: 'Business Profile insights.' },
+      { c: 'Email (opted-in only)', m: [['Subscribers', 37], ['Open rate', '52%'], ['Click rate', '9%'], ['Unsubscribes', 0]], note: 'Only people who asked to hear from us (Spam Act).' }
+    ];
+    const funnel = [{ l: 'Website visitors', v: 412 }, { l: 'Started price quiz', v: 58 }, { l: 'Finished quiz', v: 31 }, { l: 'Paid online', v: 4 }];
+    return {
+      html: head('Marketing', 'How each channel is performing and whether it turns into paying builders.', sample) +
+        `<div class="onote">These are sample numbers. Live numbers come in once Google Analytics, Search Console and LinkedIn are connected (all free).</div>` +
+        kpis([kpi('412', 'Website visitors (30 days)'), kpi('7.5%', 'Visitor → quiz finished'), kpi('4', 'Paid from the website'), kpi('$0', 'Ad spend', '', 'organic only so far')]) +
+        `<div class="ogrid2">` + card('From visit to paid', hbar(funnel, v => v.toLocaleString('en-AU'))) +
+        card('Next marketing moves', `<ul class="otips"><li>Post one anonymised case study a week on LinkedIn (time saved, quotes compared). No client names without written OK.</li><li>Add 3 trade pages targeting "painting quotes Melbourne" style searches.</li><li>Ask the 2 paying builders for a Google review once their job is delivered.</li></ul>`) + `</div>` +
+        `<div class="mgrid">${ch.map(x => card(x.c, `<dl class="mstat">${x.m.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v === '' ? '' : esc(typeof v === 'number' ? v.toLocaleString('en-AU') : v)}</dd></div>`).join('')}</dl><p class="tiny">${esc(x.note)}</p>`)).join('')}</div>`
+    };
+  }
+
+  /* ---------------------------------------------------------------- MILESTONES */
+  let msEdit = '';
+  function milestones() {
+    const M = MS(), y = M.years.find(x => x.y === M.open) || M.years[0];
+    const sent = M.weeks.filter(w => w.sent).length;
+    return {
+      html: head('Milestones', 'The 5-year plan, broken into yearly goals, quarterly milestones and a target for every week. Send a week to Action items and it lands on the plan.', '<span class="osample">Draft targets: edit to suit</span>') +
+        `<div class="years">${M.years.map(x => `<button class="year ${x.y === M.open ? 'on' : ''}" data-yr="${x.y}"><b>${x.y}</b><span>${esc(x.theme)}</span></button>`).join('')}</div>` +
+        card(y.y + ' · ' + esc(y.theme), `<p class="ygoal">${esc(y.goal)}</p><div class="qgrid">${y.qs.map(q => `<div class="qcol"><div class="qh">${q.q}</div><ul>${q.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')}</div>`) +
+        card('Week by week (next 13 weeks)', `<ol class="weeks">${M.weeks.map(w => `<li class="${w.sent ? 'sent' : ''} ${days(w.start) <= 0 && days(w.start) > -7 ? 'now' : ''}"><span class="wk">Week of ${fds(w.start)}</span>
+          ${msEdit === w.id ? `<input class="inp sm" id="wkIn" value="${esc(w.text)}"><button class="btn sm" data-wsave="${w.id}">Save</button>` : `<span class="wt">${esc(w.text)}</span><button class="link small" data-wedit="${w.id}">Edit</button>`}
+          ${w.sent ? '<span class="ok small">✓ In Action items</span>' : `<button class="btn ghost sm" data-wsend="${w.id}">→ Action item</button>`}</li>`).join('')}</ol>`, `<span class="tiny">${sent}/${M.weeks.length} sent</span>`),
+      bind(el, re) {
+        el.querySelectorAll('[data-yr]').forEach(b => b.onclick = () => { M.open = +b.dataset.yr; save(); re(); });
+        el.querySelectorAll('[data-wedit]').forEach(b => b.onclick = () => { msEdit = b.dataset.wedit; re(); const i = el.querySelector('#wkIn'); if (i) i.focus(); });
+        el.querySelectorAll('[data-wsave]').forEach(b => b.onclick = () => { const w = M.weeks.find(x => x.id === b.dataset.wsave); w.text = el.querySelector('#wkIn').value.trim() || w.text; msEdit = ''; save(); re('Saved'); });
+        el.querySelectorAll('[data-wsend]').forEach(b => b.onclick = () => { const w = M.weeks.find(x => x.id === b.dataset.wsend); w.sent = true; DB.actions.push({ id: uid('A'), text: w.text, job: '', owner: 'Tam', due: addD(4, w.start), pri: 'P2', status: 'Open', src: 'Milestone' }); save(); re('Added to Action items, due ' + fds(addD(4, w.start))); });
+      }
+    };
+  }
+
+  const R = { summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
+  function counts() {
+    return {
+      actions: DB.actions.filter(a => a.status !== 'Done' && a.due && days(a.due) <= 0).length,
+      support: DB.tickets.filter(t => t.status === 'Open').length + (window.WQBridge ? window.WQBridge.read().filter(e => e.from === 'client' && !DB.tickets.some(t => t.br === e.id)).length : 0),
+      invoicing: DB.toInvoice.length,
+      disputes: DB.cases.filter(c => !c.closed && c.nextDue && days(c.nextDue) <= 0).length
+    };
+  }
+  window.WQOps = {
+    TABS, counts, has: k => !!R[k],
+    render(k, el, ctx, toast) {
+      const draw = msg => { const v = R[k](ctx); el.innerHTML = v.html; if (v.bind) v.bind(el, m => { draw(); if (m) toast(m); }); if (msg) toast(msg); };
+      draw();
+    },
+    reset() { DB = seed(); save(); }
+  };
+})();
