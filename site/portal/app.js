@@ -243,7 +243,7 @@
           <div class="ico">${ICON.build}</div>
           <h2>Builders</h2>
           <p>Your dashboard lives on the WeQuote website: projects, scopes, questions, quotes and chat with us.</p>
-          <a class="btn wide" style="text-decoration:none" href="${esc(CFG.CLIENT_LOGIN_URL)}">Log in on the website</a>
+          <a class="btn wide" style="text-decoration:none" href="${esc(CFG.CLIENT_LOGIN_URL)}">Sign in on the website</a>
           <div class="muted small" style="margin-top:10px">Everything you send there shows up here for the WeQuote team.</div>
         </section>` : `<section class="door client">
           <div class="ico">${ICON.build}</div>

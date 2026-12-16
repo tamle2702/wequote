@@ -73,5 +73,20 @@ rep('<button onClick="{{ goAcct }}">Client login</button></div>',
     '<button onClick="{{ goAcct }}">Client login</button><button onClick="{{ goTeam }}">WeQuote team</button></div>', count=s.count('<button onClick="{{ goAcct }}">Client login</button></div>'))
 rep("goAcct: () => this.toScreen('acct',", "goTeam: () => { try { window.location.href = 'portal/'; } catch (e) {} }, goAcct: () => this.toScreen('acct',")
 
+# 6. (Tam, 16 Dec) "Sign in" wording, Dashboard next to Home, WeQuote team next to FAQ
+rep("acNavLabel: user ? 'Dashboard' : 'Log in', acNavShort: user ? 'My jobs' : 'Log in', acLogBg: user || s.screen === 'acct' ? '#1A1A1A' : '#FFFFFF', acLogFg: user || s.screen === 'acct' ? '#FFFFFF' : '#1A1A1A',",
+    "acNavLabel: user ? 'Sign out' : 'Sign in', acNavShort: user ? 'Sign out' : 'Sign in', acSignedIn: !!user, acLogBg: !user && s.screen === 'acct' ? '#1A1A1A' : '#FFFFFF', acLogFg: !user && s.screen === 'acct' ? '#FFFFFF' : '#1A1A1A', acNavBtn: () => (user ? this.acctVals().acSignOut() : this.toScreen('acct', { menuOpen: false, acView: 'signin', acNew: false, acErr: '', acProj: null, acTrade: null })),")
+rep('<button class="btn acLogBtn" onClick="{{ goAcct }}"', '<button class="btn acLogBtn" onClick="{{ acNavBtn }}"')
+rep('<button class="nl nb" onClick="{{ goHomeTop }}" style="color: {{ cHome }}">Home</button>',
+    '<button class="nl nb" onClick="{{ goHomeTop }}" style="color: {{ cHome }}">Home</button> <sc-if value="{{ acSignedIn }}" hint-placeholder-val="{{ false }}"><button class="nl nb" onClick="{{ goAcct }}" style="color: {{ cAcct }}">Dashboard</button></sc-if>')
+rep('<div class="mMenu">\n<button onClick="{{ goHomeTop }}">Home</button>',
+    '<div class="mMenu">\n<button onClick="{{ goHomeTop }}">Home</button><sc-if value="{{ acSignedIn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goAcct }}">Dashboard</button></sc-if>')
+rep('<button onClick="{{ goFaq }}">FAQ</button><button onClick="{{ goPay }}">Pay an invoice</button><button onClick="{{ goAcct }}">{{ acNavLabel }}</button>',
+    '<button onClick="{{ goFaq }}">FAQ</button><button onClick="{{ goTeam }}">WeQuote team</button><button onClick="{{ goPay }}">Pay an invoice</button><button onClick="{{ acNavBtn }}">{{ acNavLabel }}</button>')
+old_f = '<button onClick="{{ goFaq }}">FAQ</button><button onClick="{{ goPay }}">Pay an invoice</button><button onClick="{{ goAcct }}">Client login</button><button onClick="{{ goTeam }}">WeQuote team</button>'
+rep(old_f, '<button onClick="{{ goFaq }}">FAQ</button><button onClick="{{ goTeam }}">WeQuote team</button><button onClick="{{ goPay }}">Pay an invoice</button><button onClick="{{ goAcct }}">Client sign in</button>', count=s.count(old_f))
+rep("'Log in to WeQuote'", "'Sign in to WeQuote'")
+rep("acCodeBtn: isNew ? 'Continue' : 'Log in',", "acCodeBtn: isNew ? 'Continue' : 'Sign in',")
+
 open(out, 'w', encoding='utf-8').write(s)
 print('V8 written:', out)
