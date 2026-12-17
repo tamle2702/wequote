@@ -513,7 +513,7 @@
         el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => mvd(b.dataset.up, -1));
         el.querySelectorAll('[data-dn]').forEach(b => b.onclick = () => mvd(b.dataset.dn, 1));
         el.querySelectorAll('[data-addp]').forEach(b => b.onclick = () => drop(b.dataset.addp, selDay));
-        el.querySelectorAll('[data-done]').forEach(c => c.onchange = () => { const a = DB.actions.find(x => x.id === c.dataset.done); a.status = c.checked ? 'Done' : 'Open'; a.doneAt = c.checked ? TODAY : ''; save(); re(c.checked ? 'Done' : 'Reopened'); });
+        el.querySelectorAll('[data-done]').forEach(c => c.onchange = () => { const a = DB.actions.find(x => x.id === c.dataset.done); setStage(a, c.checked ? 'Done' : 'In progress'); re(c.checked ? 'Done' : 'Reopened'); });
       }
     };
   }
@@ -521,30 +521,96 @@
   /* ---------------------------------------------------------------- ACTION ITEMS */
   const URG = { High: 3, Medium: 2, Low: 1 };
   const score = a => { const j = job(a.job); const u = j ? URG[j.urgency] || 1 : 1; const p = { P1: 3, P2: 2, P3: 1 }[a.pri] || 1; const d = a.due ? days(a.due) : 30; return p * 10 + u * 5 + (d < 0 ? 20 : d === 0 ? 12 : d <= 2 ? 6 : 0); };
-  let aOwner = 'All', aStatus = 'Open';
+  const ASTG = ['Not started', 'Started', 'In progress', 'Done'];
+  const SPCT = { 'Not started': 0, Started: 25, 'In progress': 60, Done: 100 };
+  const SCOL = { 'Not started': '#C9C0BC', Started: '#E89B21', 'In progress': '#2E8BDB', Done: '#2F9E62' };
+  const stOf = a => (ASTG.includes(a.status) ? a.status : 'Not started');
+  const nowStamp = () => { const d = new Date(); return isoOf(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const fstamp = s => { if (!s) return ''; const [d, t] = s.split(' '); return (d === TODAY ? 'Today' : d === addD(-1) ? 'Yesterday' : fds(d)) + (t ? ' ' + t : ''); };
+  function setStage(a, st, by) {
+    const was = stOf(a); if (was === st) return;
+    a.status = st; a.doneAt = st === 'Done' ? TODAY : ''; if (st !== 'Not started' && !a.startedAt) a.startedAt = TODAY;
+    (a.log = a.log || []).push({ by: by || 'Tam', at: nowStamp(), sys: true, text: was + ' → ' + st }); save();
+  }
+  function migrateActions() {
+    if (DB.actV2) return; DB.actV2 = 1;
+    const s = (id, st, extra) => { const a = DB.actions.find(x => x.id === id); if (a && stOf(a) === 'Not started' && a.status !== 'Done') Object.assign(a, { status: st, startedAt: addD(-1) }, extra || {}); };
+    s('A-02', 'In progress', { note: '2 of 3 plasterboard quotes in. Bravo Plastering still to come.', log: [{ by: 'Claude', at: addD(-1) + ' 16:10', sys: true, text: 'Not started → Started' }, { by: 'Claude', at: TODAY + ' 09:05', sys: true, text: 'Started → In progress' }, { by: 'Claude', at: TODAY + ' 09:06', text: 'Levelled Alpha and Charlie. Charlie excludes patching to existing walls, adjusted +$1,850.' }] });
+    s('A-04', 'Started', { log: [{ by: 'Tam', at: TODAY + ' 08:40', sys: true, text: 'Not started → Started' }, { by: 'Tam', at: TODAY + ' 08:41', text: 'Checking tile spec with the builder before I approve.' }] });
+    s('A-05', 'Started', { log: [{ by: 'Claude', at: TODAY + ' 10:20', sys: true, text: 'Not started → Started' }] });
+    s('A-07', 'In progress', { note: 'Offer: re-run ceilings to 2 more subbies at no charge, or 50% refund of that trade.', log: [{ by: 'Tam', at: addD(-1) + ' 15:30', sys: true, text: 'Not started → In progress' }] });
+    save();
+  }
+  let aOwner = 'All', aStatus = 'Open', aView = 'list', aOpen = '';
   function actions() {
-    let rows = DB.actions.filter(a => (aStatus === 'All' || (aStatus === 'Open' ? a.status !== 'Done' : a.status === 'Done')) && (aOwner === 'All' || a.owner === aOwner));
-    rows = rows.sort((a, b) => score(b) - score(a));
-    const open = DB.actions.filter(a => a.status !== 'Done');
+    migrateActions();
     const owners = ['All', 'Tam', 'Claude', 'Helper'];
+    const inOwner = a => aOwner === 'All' || a.owner === aOwner;
+    const pool = DB.actions.filter(inOwner);
+    let rows = pool.filter(a => aStatus === 'All' || (aStatus === 'Open' ? stOf(a) !== 'Done' : stOf(a) === aStatus)).sort((a, b) => (stOf(a) === 'Done') - (stOf(b) === 'Done') || score(b) - score(a));
+    const open = DB.actions.filter(a => stOf(a) !== 'Done');
+    const cnt = st => pool.filter(a => stOf(a) === st).length;
+    const overall = pool.length ? Math.round(sum(pool, a => SPCT[stOf(a)]) / pool.length) : 0;
+    const bar = (list) => { const n = list.length || 1; return `<div class="pbar">${ASTG.map(st => { const c = list.filter(a => stOf(a) === st).length; return c ? `<i style="width:${c / n * 100}%;background:${SCOL[st]}" title="${st}: ${c}">${c}</i>` : ''; }).join('')}</div>`; };
+    const stepper = a => `<div class="astep" role="group" aria-label="Stage">${ASTG.map((st, i) => `<button class="${ASTG.indexOf(stOf(a)) >= i ? 'on' : ''} ${stOf(a) === st ? 'cur' : ''}" style="--c:${SCOL[stOf(a)]}" data-stage="${a.id}|${st}" title="${st}">${st}</button>`).join('')}</div>`;
+    const lastC = a => (a.log || []).filter(c => !c.sys).slice(-1)[0];
+    const detail = a => { const log = (a.log || []).slice().reverse(); return `<div class="adet">
+      <div class="adet-l"><label class="tiny b">Notes</label><textarea class="inp" data-anote="${a.id}" rows="4" placeholder="Working notes: what's done, what's blocking, links…">${esc(a.note || '')}</textarea>
+        <div class="tiny">Saved automatically. ${a.startedAt ? 'Started ' + fds(a.startedAt) + '. ' : ''}${a.doneAt ? 'Done ' + fds(a.doneAt) + '.' : ''}</div>
+        <div class="adet-go"><a class="btn ghost sm" href="${goOf(a).h}">Open in ${esc(goOf(a).l)} →</a> <button class="btn ghost sm" data-aclose>Close</button></div></div>
+      <div class="adet-r"><label class="tiny b">Comments and history</label>
+        <form class="acf" data-acf="${a.id}"><select class="inp sm" name="by">${owners.slice(1).map(o => `<option>${o}</option>`).join('')}</select><input class="inp" name="t" placeholder="Write a comment…" autocomplete="off"><button class="btn sm">Post</button></form>
+        <ul class="acl">${log.map(c => `<li class="${c.sys ? 'sys' : ''}"><b>${esc(c.by)}</b> ${c.sys ? '<span>moved it: ' + esc(c.text) + '</span>' : ''}<small>${fstamp(c.at)}</small>${c.sys ? '' : `<p>${esc(c.text)}</p>`}</li>`).join('') || '<li class="empty tiny">No comments yet.</li>'}</ul></div></div>`; };
+    const listView = card('', table([['Action'], ['Stage'], ['Owner'], ['Due'], ['Priority'], ['Job urgency'], ['']], rows.flatMap(a => { const j = job(a.job), lc = lastC(a), nC = (a.log || []).filter(c => !c.sys).length; return [`<tr class="arow ${stOf(a) === 'Done' ? 'odone' : ''} ${aOpen === a.id ? 'aopen' : ''}" data-arow="${a.id}"><td><b>${esc(a.text)}</b><small class="d">${a.job ? esc(jobName(a.job)) : 'Business'} · from ${esc(a.src)}</small>${lc ? `<small class="alast">💬 ${esc(lc.by)}: ${esc(lc.text.length > 70 ? lc.text.slice(0, 70) + '…' : lc.text)}</small>` : a.note ? `<small class="alast">📝 ${esc(a.note.length > 70 ? a.note.slice(0, 70) + '…' : a.note)}</small>` : ''}</td>
+          <td>${stepper(a)}</td>
+          <td><select class="sel" data-aown="${a.id}">${owners.slice(1).map(o => `<option ${o === a.owner ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td>${stOf(a) === 'Done' ? '<span class="ok">✓ ' + fds(a.doneAt || TODAY) + '</span>' : dueTag(a.due)}</td>
+          <td><select class="sel" data-apri="${a.id}">${['P1', 'P2', 'P3'].map(o => `<option ${o === a.pri ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td>${j ? pill(j.urgency, j.urgency === 'High' ? 'red' : j.urgency === 'Medium' ? 'amber' : '') : '<span class="no">–</span>'}</td>
+          <td><button class="btn ghost sm" data-aexp="${a.id}">${aOpen === a.id ? 'Hide' : (nC ? '💬 ' + nC : 'Notes')}</button></td></tr>`].concat(aOpen === a.id ? [`<tr class="osub"><td colspan="7">${detail(a)}</td></tr>`] : []); }), 'atbl'));
+    const boardView = `<div class="aboard">${ASTG.map(st => { const l = pool.filter(a => stOf(a) === st).sort((a, b) => score(b) - score(a)); return `<div class="acol" data-adrop="${st}"><div class="acol-h"><span class="dot" style="background:${SCOL[st]}"></span>${st}<span>${l.length}</span></div>${l.map(a => `<div class="acard ${aOpen === a.id ? 'aopen' : ''}" data-adrag="${a.id}"><b>${esc(a.text)}</b><small>${esc(a.owner)} · ${a.job ? esc(jobName(a.job)) : 'Business'}</small><div class="row">${pill(a.pri, a.pri === 'P1' ? 'red' : '')}${st === 'Done' ? '<span class="ok small">✓ ' + fds(a.doneAt || TODAY) + '</span>' : dueTag(a.due)}<span class="sp"></span>${(a.log || []).filter(c => !c.sys).length ? '<small>💬 ' + (a.log || []).filter(c => !c.sys).length + '</small>' : ''}${st !== 'Done' ? `<button class="btn ghost sm" data-anext="${a.id}" title="Move to ${ASTG[ASTG.indexOf(st) + 1]}">→</button>` : ''}</div></div>`).join('') || '<div class="empty tiny">Nothing here</div>'}<div class="wdrop">Drop here</div></div>`; }).join('')}</div>${aOpen && DB.actions.find(a => a.id === aOpen) ? card(esc(DB.actions.find(a => a.id === aOpen).text), detail(DB.actions.find(a => a.id === aOpen))) : ''}`;
     return {
-      html: head('Action items', 'Every task in one list with who owns it and when it is due. Sorted by priority, how urgent the job is, and how close the deadline is.', sample) +
-        kpis([kpi(open.length, 'Open'), kpi(open.filter(a => a.due && days(a.due) < 0).length, 'Overdue', 'hot'), kpi(open.filter(a => a.due && days(a.due) === 0).length, 'Due today', 'warn'), kpi(open.filter(a => a.owner === 'Tam').length, 'On Tam'), kpi(open.filter(a => a.owner === 'Claude').length, 'On Claude (automation)')]) +
-        `<div class="row wrapflex" style="margin-bottom:12px;gap:14px"><div class="chips">${owners.map(o => `<button class="chip ${aOwner === o ? 'on' : ''}" data-ow="${o}">${o === 'All' ? 'Everyone' : o}</button>`).join('')}</div><div class="chips">${['Open', 'Done', 'All'].map(o => `<button class="chip ${aStatus === o ? 'on' : ''}" data-as="${o}">${o}</button>`).join('')}</div></div>` +
-        card('', table([[''], ['Action'], ['Owner'], ['Due'], ['Priority'], ['Job urgency'], ['From']], rows.map(a => { const j = job(a.job); return `<tr class="${a.status === 'Done' ? 'odone' : ''}"><td><input type="checkbox" data-adone="${a.id}" ${a.status === 'Done' ? 'checked' : ''} aria-label="Done"></td><td><b>${esc(a.text)}</b><small class="d">${a.job ? esc(jobName(a.job)) : 'Business'}</small></td>
-          <td><select class="sel" data-aown="${a.id}">${owners.slice(1).map(o => `<option ${o === a.owner ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td>${a.status === 'Done' ? '<span class="ok">✓ ' + fds(a.doneAt || TODAY) + '</span>' : dueTag(a.due)}</td>
-          <td><select class="sel" data-apri="${a.id}">${['P1', 'P2', 'P3'].map(o => `<option ${o === a.pri ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td>${j ? pill(j.urgency, j.urgency === 'High' ? 'red' : j.urgency === 'Medium' ? 'amber' : '') : '<span class="no">–</span>'}</td><td>${pill(a.src)}</td></tr>`; }))) +
+      html: head('Action items', 'Every task with who owns it, when it is due and how far along it is. Move each one through Not started → Started → In progress → Done, and leave notes and comments as you go.', sample) +
+        kpis([kpi(open.length, 'Open'), kpi(open.filter(a => a.due && days(a.due) < 0).length, 'Overdue', 'hot'), kpi(open.filter(a => a.due && days(a.due) === 0).length, 'Due today', 'warn'), kpi(DB.actions.filter(a => stOf(a) === 'In progress').length, 'In progress'), kpi(DB.actions.filter(a => a.doneAt && days(a.doneAt) > -7).length, 'Done this week', '', 'last 7 days')]) +
+        card('Progress', `<div class="aprog"><div class="aprog-big"><div class="ring" style="--p:${overall}"><span>${overall}%</span></div><small>overall progress${aOwner !== 'All' ? ' for ' + esc(aOwner) : ''}</small></div>
+          <div class="aprog-bars"><div class="pl-row"><span>Everyone${aOwner !== 'All' ? ' (filtered: ' + esc(aOwner) + ')' : ''}</span>${bar(pool)}</div>${owners.slice(1).filter(o => DB.actions.some(a => a.owner === o)).map(o => `<div class="pl-row"><span>${o}</span>${bar(DB.actions.filter(a => a.owner === o))}</div>`).join('')}
+          <div class="flegend">${ASTG.map(st => `<span><i style="background:${SCOL[st]}"></i>${st} ${cnt(st)}</span>`).join('')}</div></div></div>`) +
+        `<div class="row wrapflex" style="margin-bottom:12px;gap:14px"><div class="seg">${[['list', 'List'], ['board', 'Board']].map(([k, l]) => `<button class="${aView === k ? 'on' : ''}" data-aview="${k}">${l}</button>`).join('')}</div><div class="chips">${owners.map(o => `<button class="chip ${aOwner === o ? 'on' : ''}" data-ow="${o}">${o === 'All' ? 'Everyone' : o}</button>`).join('')}</div>${aView === 'list' ? `<div class="chips">${['Open', ...ASTG, 'All'].map(o => `<button class="chip ${aStatus === o ? 'on' : ''}" data-as="${o}">${o === 'Open' ? 'All open' : o}${o !== 'Open' && o !== 'All' ? ' ' + cnt(o) : ''}</button>`).join('')}</div>` : ''}</div>` +
+        (aView === 'list' ? listView : boardView) +
         card('Add an action', `<form class="oform" id="actF"><input class="inp" name="text" required placeholder="What needs doing?"><select class="inp" name="job"><option value="">Business (no job)</option>${DB.jobs.map(j => `<option value="${j.id}">${esc(j.name)}</option>`).join('')}</select><select class="inp" name="owner"><option>Tam</option><option>Claude</option><option>Helper</option></select><input class="inp" type="date" name="due" value="${addD(1)}"><select class="inp" name="pri"><option>P1</option><option selected>P2</option><option>P3</option></select><button class="btn">Add</button></form><p class="tiny">P1 = do today, P2 = this week, P3 = when there is time. Milestones turn into actions from the Milestones tab.</p>`),
       bind(el, re) {
+        const A = id => DB.actions.find(x => x.id === id);
         el.querySelectorAll('[data-ow]').forEach(b => b.onclick = () => { aOwner = b.dataset.ow; re(); });
         el.querySelectorAll('[data-as]').forEach(b => b.onclick = () => { aStatus = b.dataset.as; re(); });
-        el.querySelectorAll('[data-adone]').forEach(c => c.onchange = () => { const a = DB.actions.find(x => x.id === c.dataset.adone); a.status = c.checked ? 'Done' : 'Open'; a.doneAt = c.checked ? TODAY : ''; save(); re(c.checked ? 'Done' : 'Reopened'); });
-        el.querySelectorAll('[data-aown]').forEach(s => s.onchange = () => { DB.actions.find(x => x.id === s.dataset.aown).owner = s.value; save(); re('Owner: ' + s.value); });
-        el.querySelectorAll('[data-apri]').forEach(s => s.onchange = () => { DB.actions.find(x => x.id === s.dataset.apri).pri = s.value; save(); re('Priority ' + s.value); });
-        el.querySelector('#actF').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); DB.actions.push({ id: uid('A'), text: f.get('text'), job: f.get('job'), owner: f.get('owner'), due: f.get('due'), pri: f.get('pri'), status: 'Open', src: 'Manual' }); save(); re('Action added'); };
+        el.querySelectorAll('[data-aview]').forEach(b => b.onclick = () => { aView = b.dataset.aview; re(); });
+        el.querySelectorAll('[data-stage]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, st] = b.dataset.stage.split('|'); setStage(A(id), st); re(st); });
+        el.querySelectorAll('[data-anext]').forEach(b => b.onclick = e => { e.stopPropagation(); const a = A(b.dataset.anext), st = ASTG[ASTG.indexOf(stOf(a)) + 1]; setStage(a, st); re(st); });
+        el.querySelectorAll('[data-aexp]').forEach(b => b.onclick = e => { e.stopPropagation(); aOpen = aOpen === b.dataset.aexp ? '' : b.dataset.aexp; re(); });
+        el.querySelectorAll('[data-arow]').forEach(r => r.onclick = e => { if (e.target.closest('button,select,input,a')) return; aOpen = aOpen === r.dataset.arow ? '' : r.dataset.arow; re(); });
+        el.querySelectorAll('[data-adrag]').forEach(c => c.addEventListener('click', e => { if (e.target.closest('button,a') || c.dataset.dragged) return; aOpen = aOpen === c.dataset.adrag ? '' : c.dataset.adrag; re(); }));
+        el.querySelectorAll('[data-aclose]').forEach(b => b.onclick = () => { aOpen = ''; re(); });
+        el.querySelectorAll('[data-anote]').forEach(t => { t.onchange = () => { A(t.dataset.anote).note = t.value.trim(); save(); re('Note saved'); }; });
+        el.querySelectorAll('[data-acf]').forEach(f => f.onsubmit = e => { e.preventDefault(); const t = f.t.value.trim(); if (!t) return; const a = A(f.dataset.acf); (a.log = a.log || []).push({ by: f.by.value, at: nowStamp(), text: t }); save(); re('Comment posted'); });
+        el.querySelectorAll('[data-aown]').forEach(s => s.onchange = () => { A(s.dataset.aown).owner = s.value; save(); re('Owner: ' + s.value); });
+        el.querySelectorAll('[data-apri]').forEach(s => s.onchange = () => { A(s.dataset.apri).pri = s.value; save(); re('Priority ' + s.value); });
+        // board: drag a card to another stage
+        el.onpointerdown = e => {
+          const it = e.target.closest('[data-adrag]'); if (!it || e.target.closest('button,a') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+          const x0 = e.clientX, y0 = e.clientY; let ghost = null, over = null;
+          const mv = ev => {
+            if (!ghost) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return; ghost = it.cloneNode(true); ghost.className += ' wghost'; ghost.style.width = it.offsetWidth + 'px'; document.body.appendChild(ghost); it.classList.add('drag'); }
+            ev.preventDefault(); ghost.style.left = ev.clientX + 8 + 'px'; ghost.style.top = ev.clientY + 8 + 'px';
+            const t = document.elementFromPoint(ev.clientX, ev.clientY), z = t && t.closest && t.closest('[data-adrop]');
+            if (z !== over) { over && over.classList.remove('over-drop'); over = z; over && over.classList.add('over-drop'); }
+          };
+          const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+            if (!ghost) return; ghost.remove(); it.classList.remove('drag'); it.dataset.dragged = 1; over && over.classList.remove('over-drop');
+            if (over) { setStage(A(it.dataset.adrag), over.dataset.adrop); re(over.dataset.adrop); } };
+          document.addEventListener('pointermove', mv, { passive: false }); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+        };
+        el.querySelector('#actF').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target); DB.actions.push({ id: uid('A'), text: f.get('text'), job: f.get('job'), owner: f.get('owner'), due: f.get('due'), pri: f.get('pri'), status: 'Not started', src: 'Manual', log: [] }); save(); re('Action added'); };
       }
     };
   }
+
 
   /* ---------------------------------------------------------------- INSIGHTS & STRATEGY */
   function insights() {
@@ -621,7 +687,7 @@
         el.querySelectorAll('[data-yr]').forEach(b => b.onclick = () => { M.open = +b.dataset.yr; save(); re(); });
         el.querySelectorAll('[data-wedit]').forEach(b => b.onclick = () => { msEdit = b.dataset.wedit; re(); const i = el.querySelector('#wkIn'); if (i) i.focus(); });
         el.querySelectorAll('[data-wsave]').forEach(b => b.onclick = () => { const w = M.weeks.find(x => x.id === b.dataset.wsave); w.text = el.querySelector('#wkIn').value.trim() || w.text; msEdit = ''; save(); re('Saved'); });
-        el.querySelectorAll('[data-wsend]').forEach(b => b.onclick = () => { const w = M.weeks.find(x => x.id === b.dataset.wsend); w.sent = true; DB.actions.push({ id: uid('A'), text: w.text, job: '', owner: 'Tam', due: addD(4, w.start), pri: 'P2', status: 'Open', src: 'Milestone' }); save(); re('Added to Action items, due ' + fds(addD(4, w.start))); });
+        el.querySelectorAll('[data-wsend]').forEach(b => b.onclick = () => { const w = M.weeks.find(x => x.id === b.dataset.wsend); w.sent = true; DB.actions.push({ id: uid('A'), text: w.text, job: '', owner: 'Tam', due: addD(4, w.start), pri: 'P2', status: 'Not started', src: 'Milestone' }); save(); re('Added to Action items, due ' + fds(addD(4, w.start))); });
       }
     };
   }
