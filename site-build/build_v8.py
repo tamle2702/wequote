@@ -24,12 +24,16 @@ def build():
     if 'wq-bridge.js' not in h:
         h = h.replace('<script src="app.js"></script>', '<script src="../assets/wq-bridge.js"></script>\n<script src="app.js"></script>')
     idx.write_text(h, encoding='utf-8')
+    img = SITE / 'assets' / 'img'
+    img.mkdir(parents=True, exist_ok=True)
+    for f in sorted((ROOT / 'site-build/images').glob('*.jpg')):  # own renders, see site-build/images/gen_images.py
+        shutil.copy2(f, img / f.name)
     demo = SITE / 'demo'
     if demo.exists():
         shutil.rmtree(demo)
     shutil.copytree(ROOT / 'site-build/demo', demo)
 
-ALLOWED_EXT = {'.html', '.css', '.js', '.png', '.svg', '.ico', '.webmanifest', '.txt', ''}
+ALLOWED_EXT = {'.html', '.css', '.js', '.png', '.jpg', '.svg', '.ico', '.webmanifest', '.txt', ''}
 DEMO_DOMAINS = {'demobuilder.example', 'otherbuilder.example', 'painters.example', 'wequote.com.au', 'yourcompany.com.au', 'example.com.au', 'example.com', 'company.com.au', 'demobuilders.com.au'}  # demo placeholders shown in the site
 
 def check():
@@ -41,7 +45,7 @@ def check():
         if f.suffix.lower() not in ALLOWED_EXT or (f.suffix == '' and f.name != '_headers'):
             problems.append(f'{rel}: file type not allowed on the public site')
             continue
-        if f.suffix.lower() in {'.png', '.ico'}:
+        if f.suffix.lower() in {'.png', '.jpg', '.ico'}:
             continue
         text = f.read_text(encoding='utf-8', errors='ignore')
         for dom in set(re.findall(r'[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})', text)):

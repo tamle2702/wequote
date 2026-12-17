@@ -1,0 +1,117 @@
+<!-- HOME (V8.1, 17 Dec 2026): calm, editorial layout. Imagery = our own renders (site-build/images/gen_images.py). -->
+<div class="eh">
+<section class="ehHero" aria-label="WeQuote">
+<div class="ehHeroIn">
+<div class="ehKick">Melbourne · commercial subcontractor quotes</div>
+<h1 class="ehH1">{{ slogan }}</h1>
+<p class="ehSub">We source, chase and compare subcontractor quotes for your tenders, so you can get on with the build.</p>
+</div>
+<div class="ehCorner ehCL">Sourced · Chased · Compared</div>
+<div class="ehDock"><button class="ehPill" onClick="{{ goQuote }}"><span class="ehDot"></span>Get a price in a minute</button><a class="ehRound" href="#wqIntro" aria-label="Scroll to read more">↓</a></div>
+</section>
+
+<section id="wqIntro" class="ehSplit">
+<div class="ehPanel">
+<div class="ehLabel">The service</div>
+<h2 class="ehH2">Managed quote sourcing for commercial builders and estimators.</h2>
+<p class="ehLead">Tell us the job once. We send the RFQs, chase every reply and line the quotes up side by side, three or more per trade, on your deadline.</p>
+<dl class="ehFacts">
+<div><dt>Price</dt><dd>From $195 per trade, + GST</dd></div>
+<div><dt>Promise</dt><dd>Fewer than 3 quotes on a trade? It's $150.</dd></div>
+<div><dt>Your name</dt><dd>Nothing goes out in your name without your OK</dd></div>
+<div><dt>Coverage</dt><dd>55 trades, commercial projects across Melbourne</dd></div>
+</dl>
+<div class="ehOver"><span>Overheard on site</span>“{{ qText }}” <i>— {{ qBy }}</i></div>
+</div>
+<div class="ehImg ehImgConcrete" role="img" aria-label="Off-form concrete wall in late afternoon light"></div>
+</section>
+
+<section class="ehBand" role="img" aria-label="Floor plan drawing on paper"></section>
+<div class="ehCap"><span>Every tender starts on paper. We read the drawings and scope each trade, so subbies price the same job.</span><span>Scope · RFQ · Compare</span></div>
+
+<section class="ehWrap ehPrinciple">
+<div class="ehLabel">Why comparing matters</div>
+<p class="ehStatement">The cheapest quote on paper is rarely the cheapest on site.</p>
+<div class="ehCols">
+<div><p class="ehBody">Every subbie leaves out something different. We price every gap, so you compare like with like and lock in the trade that's really cheapest.</p></div>
+<div class="ehCmp">
+<div class="ehTabs"><button onClick="{{ showRaw }}" style="color: {{ rawFg }}; border-color: {{ rawBg }}">As quoted</button><button onClick="{{ showLev }}" style="color: {{ levFg }}; border-color: {{ levBg }}">Compared</button></div>
+<sc-for list="{{ compare }}" as="c" hint-placeholder-count="3">
+<div class="ehRow">
+<div class="ehRowTop"><span>{{ c.name }} <em style="opacity: {{ c.badgeOp }}">{{ c.badge }}</em></span><span class="ehAmt">{{ c.amount }}</span></div>
+<div class="ehBar"><div style="width: {{ c.w }}; background: {{ c.barBg }}"></div></div>
+<div class="ehRowNote">{{ c.detail }}</div>
+</div>
+</sc-for>
+<div class="ehNote">{{ levNote }}</div>
+</div>
+</div>
+</section>
+
+<section id="how" class="ehWrap ehHow">
+<div class="ehHead"><div><div class="ehLabel">How it works</div><h2 class="ehH2">Four steps. You do one.</h2></div></div>
+<div class="ehSteps">
+<div><span class="ehNum">01</span><h3>Tell us the job</h3><p>Six quick taps, your deadline and the drawings. That's your bit done.</p></div>
+<div><span class="ehNum">02</span><h3>We send the RFQs</h3><p>Clear scope, quantities and a fill-in form, so subbies can price fast.</p></div>
+<div><span class="ehNum">03</span><h3>We chase every reply</h3><p>Emails and calls on a set schedule until 3+ real quotes are in.</p></div>
+<div><span class="ehNum">04</span><h3>You get them compared</h3><p>One sheet, gaps priced in, originals attached, before your tender closes.</p></div>
+</div>
+</section>
+
+<section id="trades" class="ehTrades">
+<div class="ehWrap">
+<div class="ehHead"><div><div class="ehLabel">Trades</div><h2 class="ehH2">55 trades. One booking.</h2><p class="ehBody" style="max-width: 620px">Price the whole tender in one go, from strip-out to the final clean. Missing a trade? Type it in and we'll still find the subbies.</p></div><button class="ehLink" onClick="{{ goTrades }}">See all 55 trades →</button></div>
+<div class="ehTrGrid"><sc-for list="{{ tpCatTiles }}" as="c" hint-placeholder-count="9"><button class="ehTr" onClick="{{ c.open }}"><span class="ehTrNo">{{ c.no }}</span><span class="ehTrName">{{ c.name }}</span><span class="ehTrEg">{{ c.eg }}</span><span class="ehTrN">{{ c.n }} trades →</span></button></sc-for></div>
+</div>
+</section>
+
+<section id="pricing" class="ehWrap ehPricing">
+<div class="ehHead"><div><div class="ehLabel">Pricing · per trade + GST</div><h2 class="ehH2">One flat price per trade.</h2><p class="ehBody">No subscription. Pay per trade package, plus a surcharge only if the deadline is tight.</p></div></div>
+<div class="ehPrices">
+<div class="ehPrice"><div class="ehPK">Quick scope</div><div class="ehPV">$195</div><div class="ehPS">Simpler scopes, same 3+ quotes</div><p>Builders clean<br>Blinds, line marking, insulation<br>Skips, hoardings, sealants</p><button class="ehLink" onClick="{{ pickClean }}">Price a clean →</button></div>
+<div class="ehPrice ehPOn"><div class="ehPK">Fitout &amp; building trades <b>Most booked</b></div><div class="ehPV">$295</div><div class="ehPS">$250 each when you book 3+ on one tender</div><p>Painting, plaster &amp; ceilings<br>Joinery, carpentry &amp; doors<br>Flooring, tiling, glazing + 20 more</p><button class="ehLink" onClick="{{ pickFit }}">Price a fitout trade →</button></div>
+<div class="ehPrice"><div class="ehPK">Services &amp; specialist</div><div class="ehPV">$395</div><div class="ehPS">$350 each when you book 3+ on one tender</div><p>Electrical, data &amp; security<br>Mechanical, plumbing &amp; fire<br>Structural steel, concrete repair</p><button class="ehLink" onClick="{{ goTrades }}">See all trades →</button></div>
+</div>
+<div class="ehDeadline">
+<div>
+<div class="ehLabel" style="margin-bottom: 10px">How tight is your deadline?</div>
+<div class="ehDH">Drag to see the price change</div>
+<input class="rng" type="range" min="1" max="15" value="{{ days }}" onInput="{{ setDays }}" onChange="{{ setDays }}" aria-label="Working days until quotes are due">
+<div class="ehDScale"><span>1 day</span><span>15 working days</span></div>
+</div>
+<div class="ehDOut" style="border-color: {{ dayBg }}">
+<div class="ehDL"><span style="background: {{ dayBg }}"></span>{{ dayLabel }}</div>
+<div class="ehDT">{{ dayTier }}</div>
+<div class="ehDX">{{ dayText }}</div>
+<div class="ehDP"><span>Painting {{ dayPaint }}</span><span>Builders clean {{ dayClean }}</span></div>
+</div>
+</div>
+<dl class="ehTiers">
+<div><dt>Standard · 10+ days</dt><dd>No surcharge</dd></div>
+<div><dt>Express · 6–9 days</dt><dd>+$100 per trade</dd></div>
+<div><dt>Rush · 3–5 days</dt><dd>+$200 per trade, best efforts</dd></div>
+<div><dt>Our promise</dt><dd>Under 3 quotes on a trade? It's $150.</dd></div>
+</dl>
+<p class="ehFine">Prices are proposed and shown + GST. WeQuote isn't registered for GST yet, so no GST is charged until it is. Deadlines are counted in working days, skipping weekends and Victorian public holidays.</p>
+</section>
+
+<section id="faq" class="ehFaqWrap">
+<div class="ehWrap ehFaq">
+<div><div class="ehLabel">FAQ</div><h2 class="ehH2">Fair questions.</h2></div>
+<div>
+%%FAQ%%
+</div>
+</div>
+</section>
+
+<section class="ehClose">
+<div class="ehCloseIn">
+<div class="ehKick">Price your next tender in about a minute</div>
+<h2 class="ehH1" style="font-size: clamp(36px, 5vw, 68px)">{{ slogan }}</h2>
+<button class="ehPill" onClick="{{ goQuote }}"><span class="ehDot"></span>Get a price</button>
+</div>
+</section>
+<footer class="ehFoot"><div class="ehWrap ehFootIn">
+%%FOOTER%%
+</div></footer>
+</div>

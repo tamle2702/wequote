@@ -88,5 +88,29 @@ rep(old_f, '<button onClick="{{ goFaq }}">FAQ</button><button onClick="{{ goTeam
 rep("'Log in to WeQuote'", "'Sign in to WeQuote'")
 rep("acCodeBtn: isNew ? 'Continue' : 'Log in',", "acCodeBtn: isNew ? 'Continue' : 'Sign in',")
 
+# 7. (Tam, 17 Dec) home page redesign: calm editorial layout, full-bleed imagery, floating pill header on home.
+#    Markup: source/home_v8.html, styles: source/home_v8.css, images: site-build/images/ (own renders).
+import os
+_here = os.path.dirname(os.path.abspath(__file__))
+_home = open(os.path.join(_here, 'home_v8.html'), encoding='utf-8').read()
+_css = open(os.path.join(_here, 'home_v8.css'), encoding='utf-8').read()
+_a = s.index('<!-- HERO -->')
+_b = s.index('<sc-if value="{{ isTradesPg }}"')
+_old = s[_a:_b]
+_fa = _old.index('<div><sc-if value="{{ isLogoStack }}"')
+_fb = _old.rindex('</div>\n</section>')
+_footer = _old[_fa:_fb].rstrip()
+if _footer.endswith('</div>'):
+    _footer = _footer[:-6]  # drop the closing tag of the old footer wrapper
+_faq = '\n'.join(re.findall(r'<details><summary>.*?</details>', _old[_old.index('<!-- FAQ -->'):]))
+if _faq.count('<details>') != 6:
+    sys.exit('FAQ items not found')
+_faq = re.sub(r'<p style="[^"]*">', '<p>', _faq)
+s = s[:_a] + _home.replace('%%FOOTER%%', _footer).replace('%%FAQ%%', _faq) + '</sc-if>\n' + s[_b:]
+rep('<header style="position: sticky;', '<header class="{{ hdrCls }}" style="position: sticky;')
+rep("isHome: s.screen === 'home',", "isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr',")
+rep('</helmet>', '<style>\n' + _css + '</style>\n</helmet>')
+rep('family=Hanken+Grotesk:wght@400..800', 'family=Hanken+Grotesk:wght@200..800')
+
 open(out, 'w', encoding='utf-8').write(s)
 print('V8 written:', out)
