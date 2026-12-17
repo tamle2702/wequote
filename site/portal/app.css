@@ -520,3 +520,17 @@ td.nowrap{white-space:nowrap}
 .ccfg{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:600}.ccfg label{display:flex;gap:8px;align-items:center}
 .ccfg .inp.sm{width:auto;min-width:150px}
 .acl li.call{border-color:#BFE3CD;background:#F4FBF7}
+/* AI call notes */
+.acn{margin-top:12px;background:#F6F4FF;border:1.5px solid #D9D2FA;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.acn-h{display:flex;align-items:center;justify-content:space-between}
+.acn textarea.inp{width:100%;font:inherit;font-size:12.5px;line-height:1.45;padding:8px 10px;resize:vertical}
+.acn-ok{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;font-weight:600}.acn-ok input{margin-top:2px;accent-color:var(--green)}
+.acn-sum ul{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.5}
+.acn-props{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.acn-props li{display:flex;align-items:flex-start;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.acn-props li.done{background:#F4FBF7;border-color:#BFE3CD}.acn-props li.dismissed{opacity:.55}
+.acn-props .pt{flex:1;min-width:0;line-height:1.4}.acn-props .pi{font-size:14px}
+.acn details summary{cursor:pointer;font-size:11.5px;color:var(--ink2);font-weight:700;margin-top:3px}
+.acn pre{white-space:pre-wrap;font:inherit;font-size:12px;background:#FBFAFF;border-radius:8px;padding:8px;margin:5px 0 0;color:var(--ink2)}
+.acl li.ai{border-color:#D9D2FA;background:#F8F6FF}
+.acalls li .btn.ghost{white-space:nowrap}

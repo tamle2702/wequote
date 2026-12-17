@@ -384,7 +384,7 @@
   const monOf = iso => addD(-((new Date(iso + 'T00:00:00').getDay() + 6) % 7), iso);
   let wkStart = monOf(TODAY), selDay = TODAY, pick = '';
   const PJ = ['WQ-DEMO-0001', 'WQ-DEMO-0002', 'WQ-DEMO-0003'];
-  const SRC = { Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', Invoicing: 'invoicing', Sales: 'sales' };
+  const SRC = { Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', 'Call notes': 'actions', Invoicing: 'invoicing', Sales: 'sales' };
   const NAME = { quotes: 'Quotes', projects: 'Projects', disputes: 'Disputes', support: 'Support', marketing: 'Marketing', insights: 'Insights', expenses: 'Expenses', milestones: 'Milestones', invoicing: 'Invoicing', sales: 'Sales', actions: 'Action items' };
   const goOf = a => (a.job && PJ.includes(a.job) && ['Projects', 'Quotes'].includes(a.src)) ? { h: '#/p/' + a.job, l: 'Project' } : { h: '#/' + (SRC[a.src] || 'actions'), l: NAME[SRC[a.src] || 'actions'] };
   const est = a => a.mins || ({ P1: 45, P2: 30, P3: 20 }[a.pri] || 30);
@@ -556,6 +556,89 @@
   }
   const telOf = ph => 'tel:' + (ph || '').replace(/[^\d+]/g, '').replace(/^0/, '+61');
   const callHref = c => { const cfg = callCfg(); return cfg.app === 'hubspot' && cfg.portalId && c.hs ? `https://app.hubspot.com/contacts/${encodeURIComponent(cfg.portalId)}/record/0-1/${encodeURIComponent(c.hs)}` : telOf(c.ph); };
+  /* ---------------------------------------------------------------- AI call notes (demo reader; live = Claude via Portal.gs) */
+  const SAMPLE_TX = {
+    '03 5550 1201': { tx: "Tam: Hi, it's Tam from WeQuote. Quick heads-up, this call is recorded and transcribed so I don't miss anything, is that OK?\nAlpha: Yeah, no worries.\nTam: Just checking on the painting quote for the Richmond office fit-out, Level 3.\nAlpha: We're on it. Can you email me the latest drawings? I've only got Rev B.\nTam: Sure, Rev C came out Monday. I'll send it through today.\nAlpha: Good. I'll have the quote to you by Friday.\nTam: Perfect, thanks mate.", sum: ['Alpha Painting is pricing the Richmond fit-out and will send the quote by Friday.', 'They only have drawings Rev B and need Rev C.'], props: j => [
+      { t: 'email', to: 'Alpha Painting (sample)', subj: 'Office fit-out, Level 3 Richmond: drawings Rev C', body: "Hi,\n\nThanks for the chat today. Attached are the current drawings (Rev C, issued Monday) for the Level 3 office fit-out in Richmond.\n\nAs discussed, could you send your painting quote by Friday?\n\nCheers,\nTam\nWeQuote" },
+      { t: 'action', text: 'Check Alpha Painting quote arrived (Richmond)', due: nextDow(5), owner: 'Claude', pri: 'P2' },
+      { t: 'stage', st: 'In progress' }] },
+    '0491 570 156': { tx: "Tam: Hi, Tam from WeQuote. This call is recorded and transcribed for my notes, all good?\nBravo: Yep.\nTam: Following up the painting RFQ for the Richmond office fit-out.\nBravo: Sorry mate, we're flat out until February. Can't price it.\nTam: No problem, thanks for letting me know. Keep you on the list for next year?\nBravo: Yeah, definitely.", sum: ['Bravo Painters declined: fully booked until February.', 'Happy to stay on the list for 2027 jobs.'], props: j => [
+      { t: 'action', text: 'Find a replacement painter for Richmond (Bravo declined)', due: addD(1), owner: 'Claude', pri: 'P1' },
+      { t: 'note', text: 'Bravo Painters: declined (busy until Feb). Keep on list for 2027.' }] },
+    '0491 570 157': { tx: "Tam: Hi Sam, Tam here. I record and transcribe calls for my notes, that OK?\nSam: Sure.\nTam: The medical centre comparison is nearly done. Tiling and joinery both have 3-plus quotes.\nSam: Great. Can I have it by 10am tomorrow? We lodge at midday.\nTam: Yes, you'll have it by 10.\nSam: Also, can you add a vinyl flooring package? Same job.\nTam: Will do, I'll send the RFQ out today.", sum: ['Sam needs the medical centre comparison by 10am tomorrow (tender lodges midday).', 'Sam asked to add a vinyl flooring package to the same job.'], props: j => [
+      { t: 'email', to: 'Sam Estimator', subj: 'Medical centre refurbishment: comparison by 10am + flooring added', body: "Hi Sam,\n\nThanks for the call. Confirming:\n- Tiling and joinery comparison to you by 10am tomorrow.\n- Vinyl flooring added as a new package. RFQs go out today. Pricing for the extra trade is in your account before you pay.\n\nCheers,\nTam" },
+      { t: 'job', job: 'WQ-DEMO-0002', addTrade: 'FLOOR', label: 'Add Floor coverings package to Medical centre refurbishment' },
+      { t: 'due', due: addD(1), label: 'Set this item due tomorrow (10am deadline)' },
+      { t: 'stage', st: 'In progress' }] },
+    '03 5550 2290': { tx: "Tam: Hi Alex, Tam from WeQuote. Heads-up this call is recorded and transcribed. Calling about invoice INV-9005.\nAlex: Yes, sorry, it got stuck in approvals. It's approved now and goes out in Tuesday's pay run.\nTam: Great, thanks. I'll pencil that in.", sum: ['INV-9005 is approved and will be paid in next Tuesday\'s pay run.'], props: j => [
+      { t: 'email', to: 'Alex Contracts', subj: 'INV-9005: thanks for the update', body: "Hi Alex,\n\nThanks for the call. Noted that INV-9005 is approved and will be paid in Tuesday's pay run.\n\nCheers,\nTam\nWeQuote" },
+      { t: 'action', text: 'Check INV-9005 paid (promised in Tuesday pay run)', due: nextDow(2), owner: 'Claude', pri: 'P2' },
+      { t: 'stage', st: 'Done' }] },
+    '0491 570 158': { tx: "Tam: Hi Jordan, Tam from WeQuote. Just so you know, I record and transcribe calls for my notes.\nJordan: That's fine.\nTam: About the ceilings, we only got 2 quotes. I can re-run it to 2 more subbies at no charge, or refund 50% of that trade.\nJordan: Re-run it please, I'd rather have the extra prices.\nTam: Done, I'll have them to you within 5 working days.", sum: ['Jordan chose the free re-run of the ceilings package (2 more subbies).', 'Promised extra quotes within 5 working days.'], props: j => [
+      { t: 'email', to: 'Jordan Lee', subj: 'Retail tenancy ceilings: re-run confirmed', body: "Hi Jordan,\n\nThanks for the chat. Confirming we're re-running the ceilings package to 2 more subcontractors at no charge. You'll have the extra quotes within 5 working days.\n\nCheers,\nTam" },
+      { t: 'action', text: 'Send ceilings RFQ to 2 more subbies (Southbank re-run)', due: addD(1), owner: 'Claude', pri: 'P1' },
+      { t: 'stage', st: 'Done' }] }
+  };
+  const nextDow = dow => { let d = addD(1); while (new Date(d + 'T00:00:00').getDay() !== dow) d = addD(1, d); return d; };
+  function readCall(a, c, tx) {
+    const s = SAMPLE_TX[c.ph];
+    if (s && tx.trim() === s.tx.trim()) return { sum: s.sum, props: s.props(a).map((p, i) => Object.assign({ k: i, st: p.st, status: 'new' }, p)) };
+    // demo fallback: simple keyword reading so pasted text does something; live = Claude reads it properly
+    const L = tx.toLowerCase(), props = [], sum = [];
+    const day = (L.match(/\b(monday|tuesday|wednesday|thursday|friday)\b/) || [])[1];
+    const due = day ? nextDow(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf(day)) : addD(2);
+    if (/\bquote\b/.test(L)) { sum.push('Quote discussed' + (day ? ', expected ' + day[0].toUpperCase() + day.slice(1) : '') + '.'); props.push({ t: 'action', text: 'Follow up quote from ' + c.n, due, owner: 'Claude', pri: 'P2' }); }
+    if (/\b(email|send|drawings?|attach)/.test(L)) { sum.push('They asked for something by email.'); props.push({ t: 'email', to: c.n, subj: 'Following up our call', body: 'Hi,\n\nThanks for the call today. As discussed, please find the details attached.\n\nCheers,\nTam\nWeQuote' }); }
+    if (/(can't|cannot|not interested|too busy|flat out|decline)/.test(L)) { sum.push(c.n + ' can\'t help this time.'); props.push({ t: 'note', text: c.n + ': declined on this job.' }); }
+    if (/\b(paid|pay run|payment)\b/.test(L)) { sum.push('Payment discussed.'); props.push({ t: 'action', text: 'Check payment received', due, owner: 'Claude', pri: 'P2' }); }
+    if (!sum.length) sum.push('No clear actions found. Add a comment if something needs doing.');
+    props.push({ t: 'stage', st: 'In progress' });
+    return { sum, props: props.map((p, i) => Object.assign({ k: i, status: 'new' }, p)) };
+  }
+  const propLabel = (p, a) => p.t === 'email' ? `Email ${esc(p.to)}: “${esc(p.subj)}”` : p.t === 'action' ? `New action: ${esc(p.text)} · ${esc(p.owner)} · due ${fd(p.due)}` : p.t === 'stage' ? `Move this item to ${esc(p.st)}` : p.t === 'job' || p.t === 'due' ? esc(p.label) : `Add note: ${esc(p.text)}`;
+  const propIcon = { email: '✉️', action: '➕', stage: '⏩', job: '🏗️', due: '📅', note: '📝' };
+  function applyProp(a, p) {
+    const by = 'Tam', at = nowStamp(), L = m => (a.log = a.log || []).push({ by, at, ai: true, text: '🤖 From call notes: ' + m });
+    if (p.t === 'email') L('email to ' + p.to + ' approved, queued to send from quotes@ (demo: nothing was sent)');
+    if (p.t === 'action') { const id = uid('A'); DB.actions.push({ id, text: p.text, job: a.job, owner: p.owner, due: p.due, pri: p.pri, status: 'Not started', src: 'Call notes', log: [] }); const wk = W(); (wk[p.due] = wk[p.due] || []).push(id); L('added action "' + p.text + '", planned ' + fd(p.due)); }
+    if (p.t === 'stage') setStage(a, p.st, 'Tam');
+    if (p.t === 'due') { a.due = p.due; L('due date set to ' + fd(p.due)); }
+    if (p.t === 'job') { const j = job(p.job); if (j && p.addTrade && !j.trades.includes(p.addTrade)) j.trades.push(p.addTrade); L(p.label); }
+    if (p.t === 'note') { a.note = (a.note ? a.note + '\n' : '') + p.text; L('note added'); }
+    p.status = 'done'; save();
+  }
+  let aNotes = null;
+  function notesPanel(a) {
+    if (!aNotes || aNotes.id !== a.id) return '';
+    const c = a.calls[aNotes.i], cn = ((a.cn = a.cn || {})[aNotes.i] = a.cn[aNotes.i] || {});
+    const s = SAMPLE_TX[c.ph];
+    return `<div class="acn"><div class="acn-h"><b>📝 Call notes · ${esc(c.n)}</b><button type="button" class="btn ghost sm" data-cnx>Close</button></div>
+      ${cn.res ? '' : `<label class="acn-ok"><input type="checkbox" data-cnok ${cn.ok ? 'checked' : ''}> I told them at the start that the call is recorded and transcribed, and they were OK with it</label>
+      <textarea class="inp" data-cntx rows="6" placeholder="Live: the transcript arrives here by itself after the call (Pocket recorder or HubSpot). For now, paste a transcript or your rough notes.">${esc(cn.tx || '')}</textarea>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${s ? '<button type="button" class="btn ghost sm" data-cnsample>Load sample transcript</button>' : ''}<button type="button" class="btn sm" data-cnread ${cn.ok ? '' : 'disabled'}>🤖 Read and suggest actions</button>${cn.ok ? '' : '<span class="tiny">Tick the consent box first.</span>'}</div>`}
+      ${cn.res ? `<div class="acn-sum"><div class="tiny b">Summary</div><ul>${cn.res.sum.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+        <div class="tiny b">Suggested actions <span class="no">(nothing happens until you approve)</span></div>
+        <ul class="acn-props">${cn.res.props.map(p => `<li class="${p.status}"><span class="pi">${propIcon[p.t]}</span><span class="pt">${propLabel(p, a)}${p.t === 'email' ? `<details><summary>Show draft</summary><pre>${esc(p.body)}</pre></details>` : ''}</span>${p.status === 'new' ? `<button type="button" class="btn sm" data-cnap="${p.k}">${p.t === 'email' ? 'Approve email' : 'Apply'}</button><button type="button" class="btn ghost sm" data-cndis="${p.k}">Dismiss</button>` : `<span class="${p.status === 'done' ? 'ok' : 'no'} small">${p.status === 'done' ? '✓ Done' : 'Dismissed'}</span>`}</li>`).join('')}</ul>
+        <div class="row" style="gap:6px"><button type="button" class="btn ghost sm" data-cnall ${cn.res.props.some(p => p.status === 'new') ? '' : 'disabled'}>Apply all</button><button type="button" class="btn ghost sm" data-cnredo>Edit transcript</button></div>
+        <details class="acn-tx"><summary>Transcript</summary><pre>${esc(cn.tx)}</pre></details>` : ''}
+      <p class="tiny">Demo: sample transcripts and a simple keyword reader. Live: Claude reads the whole conversation and suggests the same kinds of actions. Emails are only drafts until you approve them.</p></div>`;
+  }
+  function bindNotes(el, re, A) {
+    const cur = () => { const a = A(aNotes.id); return [a, a.cn[aNotes.i], a.calls[aNotes.i]]; };
+    el.querySelectorAll('[data-cnopen]').forEach(b => b.onclick = e => { e.stopPropagation(); const [id, i] = b.dataset.cnopen.split('|'); aOpen = id; aNotes = { id, i: +i }; re(); });
+    if (!aNotes) return;
+    const q = s => el.querySelector(s);
+    if (q('[data-cnx]')) q('[data-cnx]').onclick = () => { aNotes = null; re(); };
+    if (q('[data-cntx]')) q('[data-cntx]').oninput = e => { cur()[1].tx = e.target.value; save(); };
+    if (q('[data-cnok]')) q('[data-cnok]').onchange = e => { cur()[1].ok = e.target.checked; save(); re(); };
+    if (q('[data-cnsample]')) q('[data-cnsample]').onclick = () => { const [, cn, c] = cur(); cn.tx = SAMPLE_TX[c.ph].tx; cn.ok = true; save(); re(); };
+    if (q('[data-cnread]')) q('[data-cnread]').onclick = () => { const [a, cn, c] = cur(); if (!(cn.tx || '').trim()) { re('Paste a transcript or notes first'); return; } cn.res = readCall(a, c, cn.tx); (a.log = a.log || []).push({ by: 'Claude', at: nowStamp(), ai: true, text: '🤖 Read the call with ' + c.n + ': ' + cn.res.sum.join(' ') }); save(); re(cn.res.props.length + ' suggested actions'); };
+    el.querySelectorAll('[data-cnap]').forEach(b => b.onclick = () => { const [a, cn] = cur(); applyProp(a, cn.res.props[+b.dataset.cnap]); re('Done'); });
+    el.querySelectorAll('[data-cndis]').forEach(b => b.onclick = () => { const [, cn] = cur(); cn.res.props[+b.dataset.cndis].status = 'dismissed'; save(); re('Dismissed'); });
+    if (q('[data-cnall]')) q('[data-cnall]').onclick = () => { const [a, cn] = cur(); cn.res.props.filter(p => p.status === 'new').forEach(p => applyProp(a, p)); re('All applied'); };
+    if (q('[data-cnredo]')) q('[data-cnredo]').onclick = () => { const [, cn] = cur(); cn.res = null; save(); re(); };
+  }
+
   let aOwner = 'All', aStatus = 'Open', aView = 'list', aOpen = '', aCall = null;
   function actions() {
     migrateActions(); migrateCalls(); const cfg = callCfg();
@@ -572,12 +655,13 @@
     const detail = a => { const log = (a.log || []).slice().reverse(); return `<div class="adet">
       <div class="adet-l"><label class="tiny b">Notes</label><textarea class="inp" data-anote="${a.id}" rows="4" placeholder="Working notes: what's done, what's blocking, links…">${esc(a.note || '')}</textarea>
         <div class="tiny">Saved automatically. ${a.startedAt ? 'Started ' + fds(a.startedAt) + '. ' : ''}${a.doneAt ? 'Done ' + fds(a.doneAt) + '.' : ''}</div>
-        ${(a.calls || []).length ? `<label class="tiny b" style="margin-top:12px">Call</label><ul class="acalls">${a.calls.map((c, i) => `<li><span><b>${esc(c.n)}</b><small>${esc(c.r || '')} · ${esc(c.ph)}</small></span><a class="btn sm callbtn" href="${callHref(c)}" target="_blank" rel="noopener" data-call="${a.id}|${i}">📞 Call</a></li>`).join('')}</ul>` : ''}
+        ${(a.calls || []).length ? `<label class="tiny b" style="margin-top:12px">Call</label><ul class="acalls">${a.calls.map((c, i) => `<li><span><b>${esc(c.n)}</b><small>${esc(c.r || '')} · ${esc(c.ph)}</small></span><button type="button" class="btn ghost sm" data-cnopen="${a.id}|${i}">📝 Notes</button><a class="btn sm callbtn" href="${callHref(c)}" target="_blank" rel="noopener" data-call="${a.id}|${i}">📞 Call</a></li>`).join('')}</ul>` : ''}
         ${aCall && aCall.id === a.id ? `<form class="alog" data-alog="${a.id}"><div class="tiny b">Log the call to ${esc(a.calls[aCall.i].n)}</div><div class="chips">${['Answered', 'Left voicemail', 'No answer', 'Wrong number'].map((o, k) => `<label class="chip"><input type="radio" name="o" value="${o}" ${k === 0 ? 'checked' : ''}>${o}</label>`).join('')}</div><input class="inp" name="t" placeholder="What was said or agreed (optional)"><div class="row" style="gap:6px"><button class="btn sm">Save to history</button><button type="button" class="btn ghost sm" data-alogx>Skip</button></div></form>` : ''}
+        ${notesPanel(a)}
         <div class="adet-go"><a class="btn ghost sm" href="${goOf(a).h}">Open in ${esc(goOf(a).l)} →</a> <button class="btn ghost sm" data-aclose>Close</button></div></div>
       <div class="adet-r"><label class="tiny b">Comments and history</label>
         <form class="acf" data-acf="${a.id}"><select class="inp sm" name="by">${owners.slice(1).map(o => `<option>${o}</option>`).join('')}</select><input class="inp" name="t" placeholder="Write a comment…" autocomplete="off"><button class="btn sm">Post</button></form>
-        <ul class="acl">${log.map(c => `<li class="${c.sys ? 'sys' : c.call ? 'call' : ''}"><b>${esc(c.by)}</b> ${c.sys ? '<span>moved it: ' + esc(c.text) + '</span>' : ''}<small>${fstamp(c.at)}</small>${c.sys ? '' : `<p>${esc(c.text)}</p>`}</li>`).join('') || '<li class="empty tiny">No comments yet.</li>'}</ul></div></div>`; };
+        <ul class="acl">${log.map(c => `<li class="${c.sys ? 'sys' : c.call ? 'call' : c.ai ? 'ai' : ''}"><b>${esc(c.by)}</b> ${c.sys ? '<span>moved it: ' + esc(c.text) + '</span>' : ''}<small>${fstamp(c.at)}</small>${c.sys ? '' : `<p>${esc(c.text)}</p>`}</li>`).join('') || '<li class="empty tiny">No comments yet.</li>'}</ul></div></div>`; };
     const listView = card('', table([['Action'], ['Stage'], ['Owner'], ['Due'], ['Priority'], ['Job urgency'], ['']], rows.flatMap(a => { const j = job(a.job), lc = lastC(a), nC = (a.log || []).filter(c => !c.sys).length; return [`<tr class="arow ${stOf(a) === 'Done' ? 'odone' : ''} ${aOpen === a.id ? 'aopen' : ''}" data-arow="${a.id}"><td><b>${esc(a.text)}</b><small class="d">${a.job ? esc(jobName(a.job)) : 'Business'} · from ${esc(a.src)}</small>${lc ? `<small class="alast">💬 ${esc(lc.by)}: ${esc(lc.text.length > 70 ? lc.text.slice(0, 70) + '…' : lc.text)}</small>` : a.note ? `<small class="alast">📝 ${esc(a.note.length > 70 ? a.note.slice(0, 70) + '…' : a.note)}</small>` : ''}</td>
           <td>${stepper(a)}</td>
           <td><select class="sel" data-aown="${a.id}">${owners.slice(1).map(o => `<option ${o === a.owner ? 'selected' : ''}>${o}</option>`).join('')}</select></td><td>${stOf(a) === 'Done' ? '<span class="ok">✓ ' + fds(a.doneAt || TODAY) + '</span>' : dueTag(a.due)}</td>
@@ -606,7 +690,8 @@
         el.querySelectorAll('[data-arow]').forEach(r => r.onclick = e => { if (e.target.closest('button,select,input,a')) return; aOpen = aOpen === r.dataset.arow ? '' : r.dataset.arow; re(); });
         el.querySelectorAll('[data-adrag]').forEach(c => c.addEventListener('click', e => { if (e.target.closest('button,a') || c.dataset.dragged) return; aOpen = aOpen === c.dataset.adrag ? '' : c.dataset.adrag; re(); }));
         el.querySelectorAll('[data-call]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const [id, i] = b.dataset.call.split('|'); setTimeout(() => { aOpen = id; aCall = { id, i: +i }; re('Calling ' + A(id).calls[+i].n + ' · log the outcome when you hang up'); }, 50); }));
-        el.querySelectorAll('[data-alog]').forEach(f => f.onsubmit = e => { e.preventDefault(); const a = A(f.dataset.alog), c = a.calls[aCall.i], o = f.querySelector('[name=o]:checked').value, t = f.t.value.trim(); if (stOf(a) === 'Not started') setStage(a, 'Started'); (a.log = a.log || []).push({ by: 'Tam', at: nowStamp(), call: true, text: '📞 Called ' + c.n + ' (' + c.ph + '): ' + o + (t ? '. ' + t : '') }); aCall = null; save(); re('Call logged'); });
+        el.querySelectorAll('[data-alog]').forEach(f => f.onsubmit = e => { e.preventDefault(); const a = A(f.dataset.alog), c = a.calls[aCall.i], o = f.querySelector('[name=o]:checked').value, t = f.t.value.trim(); if (stOf(a) === 'Not started') setStage(a, 'Started'); (a.log = a.log || []).push({ by: 'Tam', at: nowStamp(), call: true, text: '📞 Called ' + c.n + ' (' + c.ph + '): ' + o + (t ? '. ' + t : '') }); if (o === 'Answered') aNotes = { id: a.id, i: aCall.i }; aCall = null; save(); re(o === 'Answered' ? 'Call logged. Add the transcript to get suggested actions' : 'Call logged'); });
+        bindNotes(el, re, A);
         el.querySelectorAll('[data-alogx]').forEach(b => b.onclick = () => { aCall = null; re(); });
         const ca = el.querySelector('#callApp'); if (ca) ca.onchange = () => { callCfg().app = ca.value; save(); re('Calling with ' + CALL_APPS[ca.value]); };
         const hp = el.querySelector('#hsPortal'); if (hp) hp.onchange = () => { callCfg().portalId = hp.value.trim(); save(); re('Saved'); };
