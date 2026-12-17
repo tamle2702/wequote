@@ -9,5 +9,7 @@ window.WQ_PORTAL_CONFIG = {
   WEBSITE_URL: '../index.html',
   // Builders log in on the website dashboard; the portal's builder door links there. Set to '' to show the old email-code door.
   CLIENT_LOGIN_URL: '../index.html#login',
-  SUPPORT_EMAIL: 'hello@wequote.com.au'
+  SUPPORT_EMAIL: 'hello@wequote.com.au',
+  // Click-to-call on Action items: provider 'hubspot' | 'aircall' | 'justcall' | 'dialpad' | 'tel'. hubspotPortalId = HubSpot account ID (not secret).
+  CALLING: { provider: 'hubspot', hubspotPortalId: '' }
 };

@@ -508,3 +508,15 @@ a.cu:hover{background:var(--grey-bg)}a.cu:hover b{text-decoration:underline}
 .acard .row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.acard .row .sp{flex:1}
 .acard.drag{opacity:.35}
 @media(max-width:900px){.aprog{grid-template-columns:1fr}.adet{grid-template-columns:1fr}.pl-row{grid-template-columns:90px 1fr}}
+/* click-to-call */
+.callbtn{background:#1F7A4D;color:#fff!important;border-color:#1F7A4D;text-decoration:none;white-space:nowrap}
+.callbtn:hover{background:#17603C}
+td.nowrap{white-space:nowrap}
+.acalls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.acalls li{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.acalls li>span{flex:1;min-width:0;display:flex;flex-direction:column}.acalls b{font-size:13px}.acalls small{font-size:11.5px;color:var(--ink3)}
+.alog{margin-top:10px;background:#EEF8F2;border:1.5px solid #BFE3CD;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.alog .chip input{position:absolute;opacity:0;pointer-events:none}.alog .chip:has(input:checked){background:var(--ink);color:#fff;border-color:var(--ink)}
+.ccfg{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:600}.ccfg label{display:flex;gap:8px;align-items:center}
+.ccfg .inp.sm{width:auto;min-width:150px}
+.acl li.call{border-color:#BFE3CD;background:#F4FBF7}
