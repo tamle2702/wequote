@@ -90,6 +90,8 @@ rep("acCodeBtn: isNew ? 'Continue' : 'Log in',", "acCodeBtn: isNew ? 'Continue' 
 
 # 7. (Tam, 17 Dec) home page redesign, V8.2: cinematic film hero (5 chapters, film mode), page slides over it,
 #    living skyline band, sticky "How it works" with living clips, sunset close, floating pill header on home.
+#    V8.3: the "Quote of the week" opening is a film title card that hits into the film; the header is see-through
+#    glass (dark over the film and dark sections, light over paper).
 #    Markup: source/home_v8.html, styles: source/home_v8.css. Media: site-build/media/ (free Pexels footage, cut by
 #    make_media.py, credits in CREDITS.md). Motion: site-build/wq-motion.js (added to the page by export_site.py).
 import os
@@ -111,6 +113,9 @@ _faq = re.sub(r'<p style="[^"]*">', '<p>', _faq)
 s = s[:_a] + _home.replace('%%FOOTER%%', _footer).replace('%%FAQ%%', _faq) + '</sc-if>\n' + s[_b:]
 rep('<header style="position: sticky;', '<header class="{{ hdrCls }}" style="position: sticky;')
 rep("isHome: s.screen === 'home',", "isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr',")
+# (Tam, 17 Dec) the glass header keeps the three key tabs visible on tablet widths too (class nk, see home_v8.css)
+for _t in ('goHow }}">How it works', 'goTrades }}" style="color: {{ cTrades }}">Trades', 'goPricing }}">Pricing'):
+    rep('<button class="nl nb" onClick="{{ ' + _t, '<button class="nl nb nk" onClick="{{ ' + _t)
 rep('</helmet>', '<style>\n' + _css + '</style>\n</helmet>')
 rep('family=Hanken+Grotesk:wght@400..800', 'family=Hanken+Grotesk:wght@200..800')
 

@@ -1,5 +1,6 @@
-/* WeQuote home page motion (V8.2): hero film with chapter rail and film mode, scroll reveals,
-   sticky "How it works" stage, living loops, parallax and the section dock.
+/* WeQuote home page motion (V8.2): opening title card that hits into the hero film, hero film with chapter rail
+   and film mode, scroll reveals, sticky "How it works" stage, living loops, parallax, the section dock and the
+   glass header's tone (dark over the film and dark sections, light over paper).
    Plain JS beside the Preact runtime: it only adds <video> elements to empty .ehVid placeholders,
    toggles classes and sets CSS variables. It never changes the page's state. Media: assets/media/. */
 (function () {
@@ -12,7 +13,7 @@
   root.classList.add('wqm');
   if (RM) root.classList.add('wqm-rm');
 
-  var hero = null, dock = null, pars = [], frameQueued = false;
+  var hero = null, dock = null, after = null, pars = [], darks = [], frameQueued = false, didHit = false;
   var revealIO, loopIO, stepIO, dockIO;
 
   function qa(el, s) { return Array.prototype.slice.call(el.querySelectorAll(s)); }
@@ -58,7 +59,7 @@
     v.addEventListener('seeked', function () { tick(h); });
     v.addEventListener('timeupdate', function () { if (!h.raf) tick(h); });
     v.addEventListener('loadedmetadata', function () { setTimeout(function () { makeSeekable(h); }, 4000); });
-    if (!doc.querySelector('.intro')) startHero();
+    if (RM || !doc.querySelector('.intro')) startHero();
     else setTimeout(function () { if (hero === h) startHero(); }, 7000);
   }
   function makeSeekable(h) {
@@ -80,6 +81,8 @@
     var h = hero;
     if (!h || h.started) return;
     h.started = true;
+    root.classList.remove('wq-intro');
+    if (!didHit && !RM) { didHit = true; h.el.classList.add('hit'); }  // the opening's hit, once per visit
     h.el.classList.add('go');
     if (RM) { h.el.classList.add('isPaused'); return; }
     try { h.v.currentTime = 0; } catch (e) {}
@@ -183,6 +186,16 @@
     var vh = window.innerHeight || 800, y = window.pageYOffset || doc.documentElement.scrollTop || 0;
     var h = hero, onHero = !!(h && h.el.isConnected);
     root.classList.toggle('wq-top', onHero && y < vh * 0.75 && !h.film);
+    // header tone: dark glass while the film or a dark section is under it, light glass over paper
+    var dark = false, probe = 40;
+    if (onHero) {
+      if (!after || !after.isConnected || after.getBoundingClientRect().top > probe) dark = true;
+      else for (var d = 0; d < darks.length; d++) {
+        var dr = darks[d].getBoundingClientRect();
+        if (dr.top <= probe && dr.bottom >= probe) { dark = true; break; }
+      }
+    }
+    root.classList.toggle('wq-hdr-dark', dark);
     if (onHero) {
       if (!RM) h.el.style.setProperty('--hp', Math.max(0, Math.min(1, y / vh)).toFixed(3));
       var covered = y > vh * 1.02;
@@ -207,7 +220,15 @@
     var app = doc.getElementById('app') || doc.body;
     var el = app.querySelector('.ehHero');
     if (el && !el.__wq) bindHero(el);
-    if (hero && !hero.started && hero.el.isConnected && !doc.querySelector('.intro')) startHero();
+    var intro = doc.querySelector('.intro');
+    if (intro && !intro.__wq) {
+      intro.__wq = 1;  // the title card's "wqHit" animation is the cue: the film starts as the veil drops
+      intro.addEventListener('animationstart', function (e) { if (e.target === intro && e.animationName === 'wqHit') startHero(); });
+    }
+    root.classList.toggle('wq-intro', !RM && !!intro && !!hero && !hero.started);
+    if (hero && !hero.started && hero.el.isConnected && !intro) startHero();
+    after = app.querySelector('.ehAfter');
+    darks = qa(app, '[data-hdr="dark"]');
     var d = app.querySelector('.ehDockBar');
     if (d) dock = d;
     pars = qa(app, '[data-par]');

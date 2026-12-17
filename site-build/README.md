@@ -19,7 +19,7 @@ python3 -I site-build/build_v8.py
 copies the portal into `site/portal/`, adds the demo page, then checks the whole folder for real emails,
 real record IDs, API keys and private folders. It fails if anything looks private.
 
-## Home page film and motion (V8.2)
+## Home page film and motion (V8.2, V8.3)
 - Footage: free Pexels clips (Pexels licence: free for commercial use, no credit needed). Sources, what each shot shows
   and the licence notes are in `site-build/media/CREDITS.md`.
 - `python3 -I site-build/media/make_media.py` downloads the source clips to /tmp (never the repo) and writes the cut,
@@ -30,6 +30,12 @@ real record IDs, API keys and private folders. It fails if anything looks privat
   sticky "How it works" stage, living loops, parallax and the section dock. It only adds `<video>` tags to empty
   placeholders and toggles classes, so the Preact page logic is untouched. Reduced-motion users get still posters.
 - Keep every media file under 24 MB (Cloudflare Pages limit is 25 MiB a file); `build_v8.py` checks this.
+- Opening (V8.3): the "Quote of the week" card is a film title card (letterbox bars, serif quote over the film's first
+  frame). At 4.85 s its `wqHit` animation drops the veil and `wq-motion.js` starts the film from frame one with a
+  push-out and a burst of light (`.ehHero.hit`), then the title and header arrive. Skip or a click does the same at once.
+- Header (V8.3): on the home page it floats as see-through glass. `wq-motion.js` sets `html.wq-hdr-dark` while the film
+  or a section marked `data-hdr="dark"` (sunset close, footer) is under it, giving dark glass with white tabs; over the
+  paper sections it is light glass with ink tabs. How it works, Trades and Pricing stay visible on tablet widths.
 
 ## How the two dashboards link
 - Builder logs in on the website (header "Log in"). The portal's builder door now points there, so a client has one login.
