@@ -24,16 +24,20 @@ def build():
     if 'wq-bridge.js' not in h:
         h = h.replace('<script src="app.js"></script>', '<script src="../assets/wq-bridge.js"></script>\n<script src="app.js"></script>')
     idx.write_text(h, encoding='utf-8')
-    img = SITE / 'assets' / 'img'
-    img.mkdir(parents=True, exist_ok=True)
-    for f in sorted((ROOT / 'site-build/images').glob('*.jpg')):  # own renders, see site-build/images/gen_images.py
-        shutil.copy2(f, img / f.name)
+    for old in ('img', 'media'):
+        if (SITE / 'assets' / old).exists():
+            shutil.rmtree(SITE / 'assets' / old)
+    media = SITE / 'assets' / 'media'
+    media.mkdir(parents=True)
+    for f in sorted((ROOT / 'site-build/media').iterdir()):  # films + stills from free Pexels footage, see site-build/media/CREDITS.md
+        if f.suffix in ('.mp4', '.jpg'):
+            shutil.copy2(f, media / f.name)
     demo = SITE / 'demo'
     if demo.exists():
         shutil.rmtree(demo)
     shutil.copytree(ROOT / 'site-build/demo', demo)
 
-ALLOWED_EXT = {'.html', '.css', '.js', '.png', '.jpg', '.svg', '.ico', '.webmanifest', '.txt', ''}
+ALLOWED_EXT = {'.html', '.css', '.js', '.png', '.jpg', '.mp4', '.svg', '.ico', '.webmanifest', '.txt', ''}
 DEMO_DOMAINS = {'demobuilder.example', 'otherbuilder.example', 'painters.example', 'wequote.com.au', 'yourcompany.com.au', 'example.com.au', 'example.com', 'company.com.au', 'demobuilders.com.au'}  # demo placeholders shown in the site
 
 def check():
@@ -45,7 +49,9 @@ def check():
         if f.suffix.lower() not in ALLOWED_EXT or (f.suffix == '' and f.name != '_headers'):
             problems.append(f'{rel}: file type not allowed on the public site')
             continue
-        if f.suffix.lower() in {'.png', '.jpg', '.ico'}:
+        if f.suffix.lower() in {'.png', '.jpg', '.ico', '.mp4'}:
+            if f.stat().st_size > 24 * 1024 * 1024:
+                problems.append(f'{rel}: over 24 MB (Cloudflare Pages limit is 25 MiB a file)')
             continue
         text = f.read_text(encoding='utf-8', errors='ignore')
         for dom in set(re.findall(r'[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})', text)):

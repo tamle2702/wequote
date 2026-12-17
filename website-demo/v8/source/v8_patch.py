@@ -88,8 +88,10 @@ rep(old_f, '<button onClick="{{ goFaq }}">FAQ</button><button onClick="{{ goTeam
 rep("'Log in to WeQuote'", "'Sign in to WeQuote'")
 rep("acCodeBtn: isNew ? 'Continue' : 'Log in',", "acCodeBtn: isNew ? 'Continue' : 'Sign in',")
 
-# 7. (Tam, 17 Dec) home page redesign: calm editorial layout, full-bleed imagery, floating pill header on home.
-#    Markup: source/home_v8.html, styles: source/home_v8.css, images: site-build/images/ (own renders).
+# 7. (Tam, 17 Dec) home page redesign, V8.2: cinematic film hero (5 chapters, film mode), page slides over it,
+#    living skyline band, sticky "How it works" with living clips, sunset close, floating pill header on home.
+#    Markup: source/home_v8.html, styles: source/home_v8.css. Media: site-build/media/ (free Pexels footage, cut by
+#    make_media.py, credits in CREDITS.md). Motion: site-build/wq-motion.js (added to the page by export_site.py).
 import os
 _here = os.path.dirname(os.path.abspath(__file__))
 _home = open(os.path.join(_here, 'home_v8.html'), encoding='utf-8').read()

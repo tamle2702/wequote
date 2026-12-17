@@ -1,40 +1,67 @@
-<!-- HOME (V8.1, 17 Dec 2026): calm, editorial layout. Imagery = our own renders (site-build/images/gen_images.py). -->
+<!-- HOME (V8.2, 17 Dec 2026): cinematic home page. The film and loops are free Pexels footage, cut and graded by
+     site-build/media/make_media.py (credits: site-build/media/CREDITS.md). Motion: site-build/wq-motion.js. -->
 <div class="eh">
-<section class="ehHero" aria-label="WeQuote">
+<section class="ehHero" aria-label="WeQuote: how we get your subcontractor quotes">
+<div class="ehMedia"><div class="ehVid" data-vid="hero"></div></div>
+<div class="ehShade"></div>
 <div class="ehHeroIn">
-<div class="ehKick">Melbourne · commercial subcontractor quotes</div>
-<h1 class="ehH1">{{ slogan }}</h1>
-<p class="ehSub">We source, chase and compare subcontractor quotes for your tenders, so you can get on with the build.</p>
+<div class="ehKick ehIn ehIn1">Melbourne · commercial subcontractor quotes</div>
+<h1 class="ehH1 ehIn ehIn2">{{ slogan }}</h1>
+<p class="ehSub ehIn ehIn3">We source, chase and compare subcontractor quotes for your tenders, so you can get on with the build.</p>
+<div class="ehCtas ehIn ehIn4"><button class="ehPill" onClick="{{ goQuote }}"><span class="ehDot"></span>Get a price in a minute</button><button class="ehGhost" type="button" data-film="open"><span class="ehTri"></span>Watch the film</button></div>
 </div>
-<div class="ehCorner ehCL">Sourced · Chased · Compared</div>
-<div class="ehDock"><button class="ehPill" onClick="{{ goQuote }}"><span class="ehDot"></span>Get a price in a minute</button><a class="ehRound" href="#wqIntro" aria-label="Scroll to read more">↓</a></div>
+<div class="ehFilmBar"><button class="ehFBtn" type="button" data-film="pause" aria-label="Pause or play the film"><span class="ehPauseI"></span></button><button class="ehFBtn" type="button" data-film="close" aria-label="Close the film">✕</button></div>
+<div class="ehRail ehIn ehIn5">
+<div class="ehCaps">
+<p class="ehCapI on">A tender lands, and the clock starts.</p>
+<p class="ehCapI">We read the drawings and scope every trade.</p>
+<p class="ehCapI">We find the right subbies and chase every quote.</p>
+<p class="ehCapI">Every quote comes back levelled, like for like.</p>
+<p class="ehCapI">You pick the best quote. You build.</p>
+</div>
+<div class="ehSegs">
+<button class="ehSeg on" type="button" data-seg="0" data-t="0"><span class="ehSegB"><i></i></span><span class="ehSegL"><b>01</b><span>The tender</span></span></button>
+<button class="ehSeg" type="button" data-seg="1" data-t="5.64"><span class="ehSegB"><i></i></span><span class="ehSegL"><b>02</b><span>The scope</span></span></button>
+<button class="ehSeg" type="button" data-seg="2" data-t="11.33"><span class="ehSegB"><i></i></span><span class="ehSegL"><b>03</b><span>The chase</span></span></button>
+<button class="ehSeg" type="button" data-seg="3" data-t="15.63"><span class="ehSegB"><i></i></span><span class="ehSegL"><b>04</b><span>The compare</span></span></button>
+<button class="ehSeg" type="button" data-seg="4" data-t="19.09"><span class="ehSegB"><i></i></span><span class="ehSegL"><b>05</b><span>You build</span></span></button>
+</div>
+</div>
 </section>
 
-<section id="wqIntro" class="ehSplit">
+<div class="ehAfter">
+<section id="wqIntro" class="ehSplit" data-dock="The service">
 <div class="ehPanel">
-<div class="ehLabel">The service</div>
-<h2 class="ehH2">Managed quote sourcing for commercial builders and estimators.</h2>
-<p class="ehLead">Tell us the job once. We send the RFQs, chase every reply and line the quotes up side by side, three or more per trade, on your deadline.</p>
-<dl class="ehFacts">
+<div class="ehLabel rv">The service</div>
+<h2 class="ehH2 rv">Managed quote sourcing for commercial builders and estimators.</h2>
+<p class="ehLead rv">Tell us the job once. We send the RFQs, chase every reply and line the quotes up side by side, three or more per trade, on your deadline.</p>
+<dl class="ehFacts rv">
 <div><dt>Price</dt><dd>From $195 per trade, + GST</dd></div>
 <div><dt>Promise</dt><dd>Fewer than 3 quotes on a trade? It's $150.</dd></div>
 <div><dt>Your name</dt><dd>Nothing goes out in your name without your OK</dd></div>
 <div><dt>Coverage</dt><dd>55 trades, commercial projects across Melbourne</dd></div>
 </dl>
-<div class="ehOver"><span>Overheard on site</span>“{{ qText }}” <i>— {{ qBy }}</i></div>
+<div class="ehOver rv"><span>Overheard on site</span>“{{ qText }}” <i>— {{ qBy }}</i></div>
 </div>
-<div class="ehImg ehImgConcrete" role="img" aria-label="Off-form concrete wall in late afternoon light"></div>
+<div class="ehImg rvm" role="img" aria-label="A roller painting a grey stripe on a concrete wall"><div class="ehImgIn" data-par="1"></div><div class="ehImgTag">Painting · our first trade</div></div>
 </section>
 
-<section class="ehBand" role="img" aria-label="Floor plan drawing on paper"></section>
-<div class="ehCap"><span>Every tender starts on paper. We read the drawings and scope each trade, so subbies price the same job.</span><span>Scope · RFQ · Compare</span></div>
+<section class="ehBand" data-par="1" data-dock="Melbourne" aria-label="Aerial view of suburbs and the city skyline">
+<div class="ehVid" data-vid="band"></div>
+<div class="ehBandShade"></div>
+<div class="ehWrap ehBandIn">
+<div class="ehLabel rv" style="color: rgba(255,255,255,.75)">Melbourne</div>
+<p class="ehBandBig rv">Made for the builders and estimators pricing Melbourne's commercial work.</p>
+<p class="ehBandSm rv">Fitouts, refurbishments and remedial jobs. One trade or the whole tender.</p>
+</div>
+</section>
 
-<section class="ehWrap ehPrinciple">
-<div class="ehLabel">Why comparing matters</div>
-<p class="ehStatement">The cheapest quote on paper is rarely the cheapest on site.</p>
+<section class="ehWrap ehPrinciple" data-dock="Why comparing matters">
+<div class="ehLabel rv">Why comparing matters</div>
+<p class="ehStatement rv">The cheapest quote on paper is rarely the cheapest on site.</p>
 <div class="ehCols">
-<div><p class="ehBody">Every subbie leaves out something different. We price every gap, so you compare like with like and lock in the trade that's really cheapest.</p></div>
-<div class="ehCmp">
+<div><p class="ehBody rv">Every subbie leaves out something different. We price every gap, so you compare like with like and lock in the trade that's really cheapest.</p></div>
+<div class="ehCmp rv">
 <div class="ehTabs"><button onClick="{{ showRaw }}" style="color: {{ rawFg }}; border-color: {{ rawBg }}">As quoted</button><button onClick="{{ showLev }}" style="color: {{ levFg }}; border-color: {{ levBg }}">Compared</button></div>
 <sc-for list="{{ compare }}" as="c" hint-placeholder-count="3">
 <div class="ehRow">
@@ -48,31 +75,43 @@
 </div>
 </section>
 
-<section id="how" class="ehWrap ehHow">
-<div class="ehHead"><div><div class="ehLabel">How it works</div><h2 class="ehH2">Four steps. You do one.</h2></div></div>
-<div class="ehSteps">
-<div><span class="ehNum">01</span><h3>Tell us the job</h3><p>Six quick taps, your deadline and the drawings. That's your bit done.</p></div>
-<div><span class="ehNum">02</span><h3>We send the RFQs</h3><p>Clear scope, quantities and a fill-in form, so subbies can price fast.</p></div>
-<div><span class="ehNum">03</span><h3>We chase every reply</h3><p>Emails and calls on a set schedule until 3+ real quotes are in.</p></div>
-<div><span class="ehNum">04</span><h3>You get them compared</h3><p>One sheet, gaps priced in, originals attached, before your tender closes.</p></div>
-</div>
-</section>
-
-<section id="trades" class="ehTrades">
+<section id="how" class="ehHow" data-dock="How it works">
 <div class="ehWrap">
-<div class="ehHead"><div><div class="ehLabel">Trades</div><h2 class="ehH2">55 trades. One booking.</h2><p class="ehBody" style="max-width: 620px">Price the whole tender in one go, from strip-out to the final clean. Missing a trade? Type it in and we'll still find the subbies.</p></div><button class="ehLink" onClick="{{ goTrades }}">See all 55 trades →</button></div>
-<div class="ehTrGrid"><sc-for list="{{ tpCatTiles }}" as="c" hint-placeholder-count="9"><button class="ehTr" onClick="{{ c.open }}"><span class="ehTrNo">{{ c.no }}</span><span class="ehTrName">{{ c.name }}</span><span class="ehTrEg">{{ c.eg }}</span><span class="ehTrN">{{ c.n }} trades →</span></button></sc-for></div>
+<div class="ehHead"><div><div class="ehLabel rv">How it works</div><h2 class="ehH2 rv">Four steps. You do one.</h2></div><p class="ehBody rv" style="max-width: 430px">You brief us once. Everything after that, from the first RFQ to the last chase call, is our job.</p></div>
+<div class="ehScrolly">
+<div class="ehStage"><div class="ehStageIn">
+<div class="ehVid ehLayer on" data-vid="step-1"></div>
+<div class="ehVid ehLayer" data-vid="step-2"></div>
+<div class="ehVid ehLayer" data-vid="step-3"></div>
+<div class="ehVid ehLayer" data-vid="step-4"></div>
+<div class="ehStageShade"></div>
+<div class="ehStageTag"><span class="ehSN on">01</span><span class="ehSN">02</span><span class="ehSN">03</span><span class="ehSN">04</span><i>/ 04</i></div>
+</div></div>
+<div class="ehStepList">
+<article class="ehStep on"><div class="ehStepIn"><span class="ehNum">01</span><h3>Tell us the job</h3><p>Six quick taps, your deadline and the drawings. That's your bit done.</p><span class="ehWho">Your part</span></div></article>
+<article class="ehStep"><div class="ehStepIn"><span class="ehNum">02</span><h3>We send the RFQs</h3><p>Clear scope, quantities and a fill-in form, so subbies can price fast.</p><span class="ehWho">Our part</span></div></article>
+<article class="ehStep"><div class="ehStepIn"><span class="ehNum">03</span><h3>We chase every reply</h3><p>Emails and calls on a set schedule until 3+ real quotes are in.</p><span class="ehWho">Our part</span></div></article>
+<article class="ehStep"><div class="ehStepIn"><span class="ehNum">04</span><h3>You get them compared</h3><p>One sheet, gaps priced in, originals attached, before your tender closes.</p><span class="ehWho">Back to you</span></div></article>
+</div>
+</div>
 </div>
 </section>
 
-<section id="pricing" class="ehWrap ehPricing">
-<div class="ehHead"><div><div class="ehLabel">Pricing · per trade + GST</div><h2 class="ehH2">One flat price per trade.</h2><p class="ehBody">No subscription. Pay per trade package, plus a surcharge only if the deadline is tight.</p></div></div>
-<div class="ehPrices">
+<section id="trades" class="ehTrades" data-dock="Trades">
+<div class="ehWrap">
+<div class="ehHead"><div><div class="ehLabel rv">Trades</div><h2 class="ehH2 rv">55 trades. One booking.</h2><p class="ehBody rv" style="max-width: 620px">Price the whole tender in one go, from strip-out to the final clean. Missing a trade? Type it in and we'll still find the subbies.</p></div><button class="ehLink rv" onClick="{{ goTrades }}">See all 55 trades →</button></div>
+<div class="ehTrGrid rv"><sc-for list="{{ tpCatTiles }}" as="c" hint-placeholder-count="9"><button class="ehTr" onClick="{{ c.open }}"><span class="ehTrNo">{{ c.no }}</span><span class="ehTrName">{{ c.name }}</span><span class="ehTrEg">{{ c.eg }}</span><span class="ehTrN">{{ c.n }} trades →</span></button></sc-for></div>
+</div>
+</section>
+
+<section id="pricing" class="ehWrap ehPricing" data-dock="Pricing">
+<div class="ehHead"><div><div class="ehLabel rv">Pricing · per trade + GST</div><h2 class="ehH2 rv">One flat price per trade.</h2><p class="ehBody rv">No subscription. Pay per trade package, plus a surcharge only if the deadline is tight.</p></div></div>
+<div class="ehPrices rv">
 <div class="ehPrice"><div class="ehPK">Quick scope</div><div class="ehPV">$195</div><div class="ehPS">Simpler scopes, same 3+ quotes</div><p>Builders clean<br>Blinds, line marking, insulation<br>Skips, hoardings, sealants</p><button class="ehLink" onClick="{{ pickClean }}">Price a clean →</button></div>
 <div class="ehPrice ehPOn"><div class="ehPK">Fitout &amp; building trades <b>Most booked</b></div><div class="ehPV">$295</div><div class="ehPS">$250 each when you book 3+ on one tender</div><p>Painting, plaster &amp; ceilings<br>Joinery, carpentry &amp; doors<br>Flooring, tiling, glazing + 20 more</p><button class="ehLink" onClick="{{ pickFit }}">Price a fitout trade →</button></div>
 <div class="ehPrice"><div class="ehPK">Services &amp; specialist</div><div class="ehPV">$395</div><div class="ehPS">$350 each when you book 3+ on one tender</div><p>Electrical, data &amp; security<br>Mechanical, plumbing &amp; fire<br>Structural steel, concrete repair</p><button class="ehLink" onClick="{{ goTrades }}">See all trades →</button></div>
 </div>
-<div class="ehDeadline">
+<div class="ehDeadline rv">
 <div>
 <div class="ehLabel" style="margin-bottom: 10px">How tight is your deadline?</div>
 <div class="ehDH">Drag to see the price change</div>
@@ -86,7 +125,7 @@
 <div class="ehDP"><span>Painting {{ dayPaint }}</span><span>Builders clean {{ dayClean }}</span></div>
 </div>
 </div>
-<dl class="ehTiers">
+<dl class="ehTiers rv">
 <div><dt>Standard · 10+ days</dt><dd>No surcharge</dd></div>
 <div><dt>Express · 6–9 days</dt><dd>+$100 per trade</dd></div>
 <div><dt>Rush · 3–5 days</dt><dd>+$200 per trade, best efforts</dd></div>
@@ -95,23 +134,27 @@
 <p class="ehFine">Prices are proposed and shown + GST. WeQuote isn't registered for GST yet, so no GST is charged until it is. Deadlines are counted in working days, skipping weekends and Victorian public holidays.</p>
 </section>
 
-<section id="faq" class="ehFaqWrap">
+<section id="faq" class="ehFaqWrap" data-dock="FAQ">
 <div class="ehWrap ehFaq">
-<div><div class="ehLabel">FAQ</div><h2 class="ehH2">Fair questions.</h2></div>
-<div>
+<div><div class="ehLabel rv">FAQ</div><h2 class="ehH2 rv">Fair questions.</h2></div>
+<div class="rv">
 %%FAQ%%
 </div>
 </div>
 </section>
 
-<section class="ehClose">
+<section class="ehClose" data-dock="">
+<div class="ehVid" data-vid="close"></div>
+<div class="ehCloseShade"></div>
 <div class="ehCloseIn">
-<div class="ehKick">Price your next tender in about a minute</div>
-<h2 class="ehH1" style="font-size: clamp(36px, 5vw, 68px)">{{ slogan }}</h2>
-<button class="ehPill" onClick="{{ goQuote }}"><span class="ehDot"></span>Get a price</button>
+<div class="ehKick rv">Price your next tender in about a minute</div>
+<h2 class="ehH1 rv">{{ slogan }}</h2>
+<button class="ehPill rv" onClick="{{ goQuote }}"><span class="ehDot"></span>Get a price</button>
 </div>
 </section>
-<footer class="ehFoot"><div class="ehWrap ehFootIn">
+<footer class="ehFoot" data-dock=""><div class="ehWrap ehFootIn">
 %%FOOTER%%
 </div></footer>
+</div>
+<div class="ehDockBar"><span class="ehDockL" data-label=""></span><button class="ehPill ehPillSm" onClick="{{ goQuote }}"><span class="ehDot"></span>Get a price</button></div>
 </div>

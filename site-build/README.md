@@ -19,6 +19,18 @@ python3 -I site-build/build_v8.py
 copies the portal into `site/portal/`, adds the demo page, then checks the whole folder for real emails,
 real record IDs, API keys and private folders. It fails if anything looks private.
 
+## Home page film and motion (V8.2)
+- Footage: free Pexels clips (Pexels licence: free for commercial use, no credit needed). Sources, what each shot shows
+  and the licence notes are in `site-build/media/CREDITS.md`.
+- `python3 -I site-build/media/make_media.py` downloads the source clips to /tmp (never the repo) and writes the cut,
+  graded films into `site-build/media/`: `hero-1080.mp4` / `hero-720.mp4` (16:9), `hero-portrait.mp4` (9:16 for phones),
+  short seamless loops (`step-1..4`, `band`, `close`) and posters. `build_v8.py` copies them to `site/assets/media/`.
+- Chapter times printed by `make_media.py` go into `data-t` on the chapter buttons in `website-demo/v8/source/home_v8.html`.
+- `site-build/wq-motion.js` runs the film (chapters, "Watch the film" mode, pause when covered), scroll reveals, the
+  sticky "How it works" stage, living loops, parallax and the section dock. It only adds `<video>` tags to empty
+  placeholders and toggles classes, so the Preact page logic is untouched. Reduced-motion users get still posters.
+- Keep every media file under 24 MB (Cloudflare Pages limit is 25 MiB a file); `build_v8.py` checks this.
+
 ## How the two dashboards link
 - Builder logs in on the website (header "Log in"). The portal's builder door now points there, so a client has one login.
 - WeQuote staff use `/portal/` (footer link "WeQuote team" on the website).

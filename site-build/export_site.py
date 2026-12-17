@@ -71,7 +71,7 @@ def w(name, text):
 w('assets/template.js', '/* generated from %s by site-build/export_site.py: do not edit */\nwindow.WQ_TPL=%s;\nwindow.WQ_PROPS=%s;\n'
   % (os.path.basename(SRC), json.dumps(tree, ensure_ascii=False, separators=(',', ':')), json.dumps(defaults, ensure_ascii=False)))
 w('assets/logic.js', '/* generated from %s: the page logic, unchanged */\n%s\nwindow.WQComponent = Component;\n' % (os.path.basename(SRC), logic.strip()))
-for f in ('runtime.js', 'wq-bridge.js'):
+for f in ('runtime.js', 'wq-bridge.js', 'wq-motion.js'):
     shutil.copy(os.path.join(HERE, f), os.path.join(OUT, 'assets', f))
 for f in os.listdir(os.path.join(HERE, 'vendor')):
     shutil.copy(os.path.join(HERE, 'vendor', f), os.path.join(OUT, 'assets', f))
@@ -107,6 +107,7 @@ w('index.html', f'''<!doctype html>
 <script src="assets/template.js"></script>
 <script src="assets/logic.js"></script>
 <script>WQRuntime.mount(window.WQComponent, window.WQ_TPL, window.WQ_PROPS, document.getElementById('app'));</script>
+<script src="assets/wq-motion.js"></script>
 </body>
 </html>
 ''')
