@@ -119,5 +119,16 @@ for _t in ('goHow }}">How it works', 'goTrades }}" style="color: {{ cTrades }}">
 rep('</helmet>', '<style>\n' + _css + '</style>\n</helmet>')
 rep('family=Hanken+Grotesk:wght@400..800', 'family=Hanken+Grotesk:wght@200..800')
 
+# 8. (Tam, 18 Dec) the opening quote should suit the film and say what we do. Tam's line: "you don't need 20 phone
+#    calls, you only need the call from WeQuote". New QUOTES entry, made the default (the old quotes stay selectable).
+#    Tam picked: "We make the 20 phone calls. You take the one that matters." (\u00a0 avoids a lone last word).
+_Q9 = ('9 · One call', 'We make the 20 phone calls. You take the one that\\u00a0matters.', 'Every tender, every trade')
+rep("      '8 · Allow for': ['Allow for: whatever the architect draws next week.', 'Provisional sums, explained']\n",
+    "      '8 · Allow for': ['Allow for: whatever the architect draws next week.', 'Provisional sums, explained'],\n"
+    "      '%s': ['%s', '%s']\n" % _Q9)
+rep('"default":"5 · Measure twice","options":["1 · Tender closes 2 pm"', '"default":"%s","options":["1 · Tender closes 2 pm"' % _Q9[0])
+rep('"8 · Allow for"]', '"8 · Allow for","%s"]' % _Q9[0])
+rep("this.props.weekQuote ?? '5 · Measure twice'", "this.props.weekQuote ?? '%s'" % _Q9[0])
+
 open(out, 'w', encoding='utf-8').write(s)
 print('V8 written:', out)

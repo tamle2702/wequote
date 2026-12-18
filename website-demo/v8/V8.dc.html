@@ -2244,7 +2244,7 @@ Different deadline for some trades
 </div>
 </x-dc>
 
-<script type="text/x-dc" data-dc-script data-props='{"fonts":{"editor":"enum","default":"Crafted · Fraunces + Schibsted","options":["Crafted · Fraunces + Schibsted","Architect · Instrument Serif","Site sign · Bricolage Grotesque","Original · Plus Jakarta Sans"]},"gstRegistered":{"editor":"boolean","default":false},"logo":{"editor":"enum","default":"Three-quote stack","options":["Three-quote stack","Wordmark bubble","Q speech bubble"]},"weekQuote":{"editor":"enum","default":"5 · Measure twice","options":["1 · Tender closes 2 pm","2 · The missing grinder","3 · Excludes the expensive bit","4 · Rev C vs the ute","5 · Measure twice","6 · Three scopes","7 · Send it tonight","8 · Allow for"]},"slogan":{"editor":"enum","default":"WeQuote. You build.","options":["WeQuote. You build.","WeQuote. You win.","Three quotes. Zero chasing.","We chase. You win.","Every quote, levelled.","Real quotes. On deadline.","Stop chasing. Start pricing.","Tenders priced. Quotes levelled."]},"$preview":{"width":1440,"height":6200}}'>
+<script type="text/x-dc" data-dc-script data-props='{"fonts":{"editor":"enum","default":"Crafted · Fraunces + Schibsted","options":["Crafted · Fraunces + Schibsted","Architect · Instrument Serif","Site sign · Bricolage Grotesque","Original · Plus Jakarta Sans"]},"gstRegistered":{"editor":"boolean","default":false},"logo":{"editor":"enum","default":"Three-quote stack","options":["Three-quote stack","Wordmark bubble","Q speech bubble"]},"weekQuote":{"editor":"enum","default":"9 · One call","options":["1 · Tender closes 2 pm","2 · The missing grinder","3 · Excludes the expensive bit","4 · Rev C vs the ute","5 · Measure twice","6 · Three scopes","7 · Send it tonight","8 · Allow for","9 · One call"]},"slogan":{"editor":"enum","default":"WeQuote. You build.","options":["WeQuote. You build.","WeQuote. You win.","Three quotes. Zero chasing.","We chase. You win.","Every quote, levelled.","Real quotes. On deadline.","Stop chasing. Start pricing.","Tenders priced. Quotes levelled."]},"$preview":{"width":1440,"height":6200}}'>
 const RED = '#E8262C', INK = '#1A1A1A', BLUSH = '#FFE9E8';
 // Victorian public holidays (weekdays only) Dec 2026 to Apr 2027. Extend before go-live.
 const HOL = ['2026-12-25', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26', '2027-03-29'];
@@ -2361,9 +2361,10 @@ class Component extends DCLogic {
       '5 · Measure twice': ['Measure twice, cut once, re-quote three times.', 'The old carpenter’s rule, updated'],
       '6 · Three scopes': ['Three quotes. Three different scopes. One very long Friday night.', 'Estimators who haven’t met us yet'],
       '7 · Send it tonight': ['“I’ll send it through tonight.” Five of the most hopeful words in construction.', 'Every inbox, Monday morning'],
-      '8 · Allow for': ['Allow for: whatever the architect draws next week.', 'Provisional sums, explained']
+      '8 · Allow for': ['Allow for: whatever the architect draws next week.', 'Provisional sums, explained'],
+      '9 · One call': ['We make the 20 phone calls. You take the one that\u00a0matters.', 'Every tender, every trade']
     };
-    const qk = this.props.weekQuote ?? '5 · Measure twice', q = QUOTES[qk] || QUOTES['1 · Tender closes 2 pm'];
+    const qk = this.props.weekQuote ?? '9 · One call', q = QUOTES[qk] || QUOTES['1 · Tender closes 2 pm'];
     const qWords = q[0].split(' ').map((t, i) => ({ t: t, d: (0.75 + i * 0.07).toFixed(2) + 's' }));
     const now = new Date(), th = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())); th.setUTCDate(th.getUTCDate() + 4 - (th.getUTCDay() || 7));
     const wk = Math.ceil(((th - Date.UTC(th.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);

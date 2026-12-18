@@ -115,9 +115,10 @@ class Component extends DCLogic {
       '5 · Measure twice': ['Measure twice, cut once, re-quote three times.', 'The old carpenter’s rule, updated'],
       '6 · Three scopes': ['Three quotes. Three different scopes. One very long Friday night.', 'Estimators who haven’t met us yet'],
       '7 · Send it tonight': ['“I’ll send it through tonight.” Five of the most hopeful words in construction.', 'Every inbox, Monday morning'],
-      '8 · Allow for': ['Allow for: whatever the architect draws next week.', 'Provisional sums, explained']
+      '8 · Allow for': ['Allow for: whatever the architect draws next week.', 'Provisional sums, explained'],
+      '9 · One call': ['We make the 20 phone calls. You take the one that\u00a0matters.', 'Every tender, every trade']
     };
-    const qk = this.props.weekQuote ?? '5 · Measure twice', q = QUOTES[qk] || QUOTES['1 · Tender closes 2 pm'];
+    const qk = this.props.weekQuote ?? '9 · One call', q = QUOTES[qk] || QUOTES['1 · Tender closes 2 pm'];
     const qWords = q[0].split(' ').map((t, i) => ({ t: t, d: (0.75 + i * 0.07).toFixed(2) + 's' }));
     const now = new Date(), th = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())); th.setUTCDate(th.getUTCDate() + 4 - (th.getUTCDay() || 7));
     const wk = Math.ceil(((th - Date.UTC(th.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
