@@ -159,9 +159,9 @@ function makeContext(sheets) {
     GmailApp: { sendEmail: (to, subject, body, opts) => mail.push({ to, subject, body, opts }), getThreadById: () => null, search: (q) => (ctx.__gmail ? ctx.__gmail(q) : []) },
     UrlFetchApp: { fetch: (url, o) => { if (ctx.__fetch) return ctx.__fetch(url, o); ctx.__claude.push(JSON.parse(o.payload)); return ctx.__claudeReply(JSON.parse(o.payload)); } },
     DriveApp: (() => {
-      const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, createFile(blob) { files.push(blob); return { getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
+      const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, getName() { return name; }, getLastUpdated: () => new Date('2026-12-07T05:25:00Z'), getFolders() { const l = Object.values(this.kids); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, createFile(blob) { files.push(blob); return { getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
       const root = mkFolder('root');
-      return { files, createFolder: n => root.createFolder(n), getFolderById: () => root, getFileById: () => ({ getBlob: () => ({ blob: 1 }) }) };
+      return { files, root, createFolder: n => root.createFolder(n), getFolderById: () => root, getFileById: () => ({ getBlob: () => ({ blob: 1 }) }) };
     })(),
     MailApp: { sendEmail: (to, subject, body) => mail.push({ to, subject, body }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) }

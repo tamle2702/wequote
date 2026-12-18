@@ -232,6 +232,20 @@ test('Gmail sync: replied, quote attached, question, forwarded to client', () =>
   ctx.__api.syncMail();
   assert.strictEqual(ctx.__api.readTab_('G_Mail').length, 2);
 });
+test('documents: team gets shared drive folder links; clients never do', () => {
+  assert.strictEqual(call(ctx, { action: 'p.docs', token: client }).code, 'FORBIDDEN');
+  const empty = call(ctx, { action: 'p.docs', token: team });
+  assert.ok(empty.ok && empty.folders.length === 0 && empty.driveUrl === '');
+  ctx.__props.set('DOCS_DRIVE_ID', 'SHAREDDRIVE01');
+  const root = ctx.DriveApp.root;
+  root.createFolder('B - Subcontractors'); root.createFolder('A - Builders');
+  const r = call(ctx, { action: 'p.docs', token: team });
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.strictEqual(r.driveUrl, 'https://drive.google.com/drive/folders/SHAREDDRIVE01');
+  const names = r.folders.map(f => f.name);
+  assert.ok(names.indexOf('A - Builders') >= 0 && names.indexOf('A - Builders') < names.indexOf('B - Subcontractors'), names.join());
+  assert.ok(r.folders.every(f => f.url.indexOf('https://drive.google.com/drive/folders/') === 0 && Object.keys(f).join() === 'name,url,updated'));
+});
 test('unknown and forged fields do nothing special', () => {
   assert.strictEqual(call(ctx, { action: 'p.projects', token: 'y'.repeat(64), __me: { role: 'team' } }).code, 'AUTH');
   assert.ok(!call(ctx, { action: 'p.nothing', token: team }).ok);

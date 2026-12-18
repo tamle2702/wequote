@@ -71,7 +71,7 @@ and add the AI line to the privacy policy (client messages processed by Anthropi
 
 ## Team tabs (V8)
 
-The team side opens on **Summary** with a sidebar: Summary · Projects, Quotes, Schedule, Action items · Finance, Sales, Invoicing,
+The team side opens on **Summary** with a sidebar: Summary, Documents · Projects, Quotes, Schedule, Action items · Finance, Sales, Invoicing,
 Expenses · Contacts, Customer support, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
 (Projects stays in `app.js`, Contacts is `portal/app/contacts.js`).
 
@@ -94,3 +94,16 @@ Expenses · Contacts, Customer support, Disputes & collections · Insights & str
 - LIVE (not built yet): Operations Sheet `Contacts` tab behind sign-in (new columns: Type, Mobile, Office, Qualified on, Source and consent,
   HubSpot ID, About them), two-way sync with HubSpot contacts and companies (private app token in Apps Script properties, never in the site),
   transcripts from Pocket or HubSpot calling read by Claude through Portal.gs. Privacy policy needs a line on call recording and relationship notes first.
+
+### Documents tab
+
+- One place to open WeQuote's Google Workspace: the **WeQuote** shared drive and its folders A–F (Builders, Subcontractors,
+  Jobs and Tenders, RFQs and Chasing, Quote Levelling, Money and Reporting), plus Drive, Gmail, Calendar and Sheets.
+  Code: `portal/app/docs.js`.
+- **Links only.** The portal never grants access: Google Drive sharing does. Each person needs to be a member of the WeQuote
+  shared drive (or have the folder shared with them) and be signed in to Google with their @wequote.com.au account.
+  Links add `authuser=<their email>` so they open in the WeQuote account, not a personal Gmail.
+- No folder IDs, file names or contents are in this public repo. Where links come from: LIVE, `p.docs` in Portal.gs lists the
+  shared drive's top folders (team only; set Script property `DOCS_DRIVE_ID` to the shared drive's ID); otherwise links a team
+  member pasted under "Set folder links" (this browser only, Google Drive folder links only); otherwise `DOCS` in config.js;
+  otherwise Drive's "Shared drives" page.

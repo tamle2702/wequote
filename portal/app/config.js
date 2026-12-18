@@ -11,5 +11,8 @@ window.WQ_PORTAL_CONFIG = {
   CLIENT_LOGIN_URL: '../index.html#login',
   SUPPORT_EMAIL: 'hello@wequote.com.au',
   // Click-to-call on Action items: provider 'hubspot' | 'aircall' | 'justcall' | 'dialpad' | 'tel'. hubspotPortalId = HubSpot account ID (not secret).
-  CALLING: { provider: 'hubspot', hubspotPortalId: '' }
+  CALLING: { provider: 'hubspot', hubspotPortalId: '' },
+  // Documents tab. Leave empty in this public repo: live, the backend lists the shared drive's folders after sign-in
+  // (Script property DOCS_DRIVE_ID). Folder links never give access; Google Drive sharing decides who can open them.
+  DOCS: { SHARED_DRIVE_URL: '', FOLDERS: {} }
 };

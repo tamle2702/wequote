@@ -1,4 +1,4 @@
-/* WeQuote Portal, team side: business tabs (Summary, Sales, Quotes, Invoicing, Expenses, Support, Disputes,
+/* WeQuote Portal, team side: business tabs (Summary, Documents, Sales, Quotes, Invoicing, Expenses, Support, Disputes,
    Schedule, Actions, Insights, Marketing, Milestones). Projects stays in app.js.
    DEMO: fictional sample data, kept in this browser (localStorage). LIVE: each tab reads/writes its Operations Sheet tab
    through the Apps Script backend (see portal/README.md, "Team tabs"). Nothing here is real business data. */
@@ -146,6 +146,7 @@
   const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const TABS = [
     { k: 'summary', l: 'Summary', g: 'Overview', i: I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>') },
+    { k: 'documents', l: 'Documents', g: 'Overview', i: I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') },
     { k: 'projects', l: 'Projects', g: 'Work', i: I('<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>') },
     { k: 'quotes', l: 'Quotes', g: 'Work', i: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>') },
     { k: 'schedule', l: 'Schedule', g: 'Work', i: I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') },
@@ -970,7 +971,10 @@
   const CH = { DB: () => DB, save, addD, TODAY, fds, fd, rel, esc, head, kpi, kpis, card, pill, sample, money, nowStamp, callCfg, callHref, CALL_APPS, addAction };
   const contacts = ctx => window.WQContacts ? window.WQContacts.view(ctx, CH) : { html: '<p class="empty">Contacts is loading.</p>' };
 
-  const R = { contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
+  /* ---------------------------------------------------------------- DOCUMENTS (docs.js): links to the WeQuote shared drive */
+  const documents = ctx => window.WQDocs ? window.WQDocs.view(ctx, CH) : { html: '<p class="empty">Documents is loading.</p>' };
+
+  const R = { documents, contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
   function counts() {
     return {
       actions: DB.actions.filter(a => a.status !== 'Done' && a.due && days(a.due) <= 0).length,
@@ -982,6 +986,7 @@
   window.WQOps = {
     TABS, counts, has: k => !!R[k],
     render(k, el, ctx, toast) {
+      ctx = Object.assign({}, ctx, { refresh: () => { if (el.isConnected) draw(); } });
       const draw = msg => { const v = R[k](ctx); el.onpointerdown = null; el.innerHTML = v.html; if (v.bind) v.bind(el, m => { draw(); if (m) toast(m); }); if (msg) toast(msg); };
       draw();
     },
