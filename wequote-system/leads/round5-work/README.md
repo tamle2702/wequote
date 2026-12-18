@@ -9,3 +9,5 @@ Goal: at least 50 subcontractors per website trade. Part 1 covers the office-fit
 - `build5.py`: writes `../WeQuote_New_Leads_Round5_Dec2026.xlsx` (IDs from SUB-0435). Keeps generic emails only (named-person emails dropped).
 
 Rows 2-5 (SUB-0102 to SUB-0717) were loaded into the Operations Google Sheet (B_Subcontractors rows 106-721) on 18 Dec 2026 (part 2, SUB-0718 to SUB-0766, rows 722-770, from build5b.py), and Lists A14:B59 now holds all 55 trade codes.
+
+Part 3 (19 Dec 2026 AEDT): `build5c.py` writes `../WeQuote_New_Leads_Round5c_Dec2026.xlsx`, 324 rows SUB-0767 to SUB-1090, mostly add-on trades (candidates in `cands6-8.txt`). Loaded to B_Subcontractors rows 771-1094; 100 rows were inserted inside the table (formulas and validation copied) so the sheet now runs to row 1104. Next free: SUB-1091 / row 1095.
