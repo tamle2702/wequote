@@ -1,0 +1,11 @@
+# Round 5 subbie leads (18 Dec 2026)
+
+Goal: at least 50 subcontractors per website trade. Part 1 covers the office-fitout trades.
+
+- `cands*.txt`: `TRADE|domain` candidates found by web search.
+- `extract.py cands.txt out.jsonl`: fetches each company's home/contact/about page with curl and records published phone, email, VIC address and title.
+- `held.py`: builds held domains/phones from the Operations workbook and rounds 2-4.
+- `stat.py`: drops directories, duplicates, no-contact and interstate rows, writes `good.json` and per-trade counts.
+- `build5.py`: writes `../WeQuote_New_Leads_Round5_Dec2026.xlsx` (IDs from SUB-0435). Keeps generic emails only (named-person emails dropped).
+
+Rows 2-5 (SUB-0102 to SUB-0717) were loaded into the Operations Google Sheet (B_Subcontractors rows 106-721) on 18 Dec 2026, and Lists A14:B59 now holds all 55 trade codes.
