@@ -561,3 +561,45 @@ td.nowrap{white-space:nowrap}
 .jlog li{display:flex;gap:10px}.jlog span{flex:0 0 52px;font-weight:800;color:var(--ink2);font-size:12px}
 @media(max-width:900px){.jphases{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.jphases{grid-template-columns:1fr}}
+
+/* ---------- Contacts tab (contacts.js) */
+.ctbar{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.ctrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ctrow #ctq{flex:1 1 260px;width:auto}
+.ctsel{width:auto;min-width:130px}
+.cttbl td{vertical-align:middle}
+.ctr{cursor:pointer;transition:background .12s}.ctr:hover,.ctr:focus{background:#FFF6F5;outline:none}
+.ctsort{border:0;background:none;padding:0;font:inherit;font-weight:800;color:inherit;cursor:pointer;white-space:nowrap}.ctsort.on{color:var(--red)}
+.ctname{display:flex;align-items:center;gap:10px;min-width:180px}.ctname b{display:block;line-height:1.25}.ctname small{display:block;color:var(--ink3);font-size:11.5px}
+.ctav{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--blush);color:var(--red);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12.5px}
+.ctav.co{border-radius:9px;background:var(--ink);color:#fff}.ctav.big{flex-basis:60px;width:60px;height:60px;font-size:20px}
+.cttr{display:inline-block;font-size:11.5px;font-weight:700;background:var(--grey-bg);color:var(--ink2);border-radius:6px;padding:2px 7px;margin:1px 4px 1px 0;white-space:nowrap}
+.ctcall{text-decoration:none;font-weight:700;white-space:nowrap;font-size:13px}.ctcall:hover span{text-decoration:underline}
+.ctcall.btn{font-size:13.5px;height:36px}.ctcall.btn:hover span{text-decoration:none}
+.ctadd{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.ctgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.ctgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--ink2)}
+.ctback{display:inline-block;margin:4px 0 10px}
+.cthead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.cth-t{flex:1;min-width:220px}.cth-t h1{margin:0;font-size:24px}.cth-t p{margin:2px 0 8px;color:var(--ink2)}
+.cth-a{display:flex;gap:8px;flex-wrap:wrap}
+.ctgrid2{align-items:start}.ctgrid2>div{display:flex;flex-direction:column;gap:16px}.ctgrid2 .ocard{margin:0}
+.ctkv th{width:38%;text-align:left;font-weight:700;color:var(--ink2);font-size:12.5px}.ctkv td{word-break:break-word}
+.ctppl,.ctlinks,.ctfacts,.ctlog{list-style:none;margin:0;padding:0}
+.ctppl li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}.ctppl li:last-child{border:0}.ctppl li:hover{background:#FFF6F5}
+.ctppl li>div{flex:1;min-width:0}.ctppl b{display:block}.ctppl small{color:var(--ink3)}
+.ctlinks li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.ctlinks li:last-child{border:0}.ctlinks span{color:var(--ink2);white-space:nowrap}
+.ctfg{margin-bottom:10px}
+.ctfacts li{display:flex;align-items:baseline;gap:8px;padding:5px 0;font-size:13.5px}.ctfacts li span{flex:1}.ctfacts small{color:var(--ink3);font-size:11px}
+.ctx{border:0;background:none;color:var(--ink3);font-size:17px;line-height:1;cursor:pointer;padding:0 4px}.ctx:hover{color:var(--red)}
+.ctfadd{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}.ctfadd select{width:auto}.ctfadd input{flex:1 1 160px;width:auto}
+.ctcom{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.ctcom textarea,.ctcallp textarea{height:auto;padding:10px 12px;resize:vertical;font:inherit}
+.ctlog li{border-left:3px solid var(--line);padding:4px 0 8px 10px;margin-bottom:6px}
+.ctlog li.call{border-color:var(--blue)}.ctlog li.ai{border-color:var(--red)}.ctlog li.note{border-color:#C9C0BC}
+.ctlog li>div{display:flex;gap:8px;align-items:baseline}.ctlog small{color:var(--ink3);font-size:11.5px}.ctlog p{margin:2px 0 0;font-size:13.5px;white-space:pre-wrap}
+.ctcallp{border:2px solid var(--red);margin-bottom:16px;display:flex;flex-direction:column;gap:10px}
+.ctout label{font-weight:700;font-size:13px;display:inline-flex;gap:5px;align-items:center}
+.ctcallp .acn-props li.dis{opacity:.55}
+.ctskip{background:var(--grey-bg);border-radius:9px;padding:8px 10px;font-size:12.5px;margin:0}
+@media(max-width:760px){.cth{display:none}.ctname{min-width:0}.ctgrid2{grid-template-columns:1fr}.cth-a{width:100%}.ctcall.btn{flex:1}}
+a.btn{text-decoration:none}

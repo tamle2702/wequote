@@ -20,7 +20,7 @@ for f in sorted(APP.rglob("*")):
         continue
     text = f.read_text(encoding="utf-8", errors="ignore")
     for email in set(re.findall(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})", text)):
-        if email.lower() not in DEMO_DOMAINS:
+        if email.lower() not in DEMO_DOMAINS and not email.lower().endswith(".example"):  # .example is reserved (RFC 2606)
             problems.append(f"{rel}: email address at {email} (real contact data?)")
     if re.search(r"\b(CUS|SUB|CON)-0\d{3}\b", text):
         problems.append(f"{rel}: real record ID (CUS-/SUB-/CON-0xxx). Demo data must use 9xxx IDs.")

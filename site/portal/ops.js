@@ -154,6 +154,7 @@
     { k: 'sales', l: 'Sales', g: 'Money', i: I('<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>') },
     { k: 'invoicing', l: 'Invoicing', g: 'Money', i: I('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>') },
     { k: 'expenses', l: 'Expenses', g: 'Money', i: I('<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>') },
+    { k: 'contacts', l: 'Contacts', g: 'Clients', i: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>') },
     { k: 'support', l: 'Customer support', g: 'Clients', i: I('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') },
     { k: 'disputes', l: 'Disputes & collections', g: 'Clients', i: I('<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/>') },
     { k: 'insights', l: 'Insights & strategy', g: 'Growth', i: I('<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/>') },
@@ -384,8 +385,8 @@
   const monOf = iso => addD(-((new Date(iso + 'T00:00:00').getDay() + 6) % 7), iso);
   let wkStart = monOf(TODAY), selDay = TODAY, pick = '';
   const PJ = ['WQ-DEMO-0001', 'WQ-DEMO-0002', 'WQ-DEMO-0003'];
-  const SRC = { Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', 'Call notes': 'actions', Invoicing: 'invoicing', Sales: 'sales' };
-  const NAME = { quotes: 'Quotes', projects: 'Projects', disputes: 'Disputes', support: 'Support', marketing: 'Marketing', insights: 'Insights', expenses: 'Expenses', milestones: 'Milestones', invoicing: 'Invoicing', sales: 'Sales', actions: 'Action items' };
+  const SRC = { Contacts: 'contacts', Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', 'Call notes': 'actions', Invoicing: 'invoicing', Sales: 'sales' };
+  const NAME = { contacts: 'Contacts', quotes: 'Quotes', projects: 'Projects', disputes: 'Disputes', support: 'Support', marketing: 'Marketing', insights: 'Insights', expenses: 'Expenses', milestones: 'Milestones', invoicing: 'Invoicing', sales: 'Sales', actions: 'Action items' };
   const goOf = a => (a.job && PJ.includes(a.job) && ['Projects', 'Quotes'].includes(a.src)) ? { h: '#/p/' + a.job, l: 'Project' } : { h: '#/' + (SRC[a.src] || 'actions'), l: NAME[SRC[a.src] || 'actions'] };
   const est = a => a.mins || ({ P1: 45, P2: 30, P3: 20 }[a.pri] || 30);
   const fmtM = m => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm');
@@ -961,7 +962,15 @@
     };
   }
 
-  const R = { finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
+  /* ---------------------------------------------------------------- CONTACTS (contacts.js) */
+  function addAction(a) {
+    const it = { id: uid('A'), text: a.text, job: a.job || '', owner: a.owner || 'Tam', due: a.due || addD(1), pri: a.pri || 'P2', status: 'Not started', src: a.src || 'Contacts', log: [{ by: 'Claude', at: nowStamp(), sys: true, text: 'Added from Contacts' }] };
+    DB.actions.push(it); const w = W(); (w[it.due] = w[it.due] || []).push(it.id); save(); return it;
+  }
+  const CH = { DB: () => DB, save, addD, TODAY, fds, fd, rel, esc, head, kpi, kpis, card, pill, sample, money, nowStamp, callCfg, callHref, CALL_APPS, addAction };
+  const contacts = ctx => window.WQContacts ? window.WQContacts.view(ctx, CH) : { html: '<p class="empty">Contacts is loading.</p>' };
+
+  const R = { contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
   function counts() {
     return {
       actions: DB.actions.filter(a => a.status !== 'Done' && a.due && days(a.due) <= 0).length,

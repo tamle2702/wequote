@@ -72,8 +72,8 @@ and add the AI line to the privacy policy (client messages processed by Anthropi
 ## Team tabs (V8)
 
 The team side opens on **Summary** with a sidebar: Summary · Projects, Quotes, Schedule, Action items · Finance, Sales, Invoicing,
-Expenses · Customer support, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
-(Projects stays in `app.js`).
+Expenses · Contacts, Customer support, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
+(Projects stays in `app.js`, Contacts is `portal/app/contacts.js`).
 
 - DEMO: fictional sample data, saved in the browser only (`localStorage` key `wqp.ops.v1`).
 - LIVE (not built yet): each tab reads/writes its Operations Sheet tab through the Apps Script backend:
@@ -81,3 +81,16 @@ Expenses · Customer support, Disputes & collections · Insights & strategy, Mar
   Expenses → F_Expenses + shared drive folder `F - Finance/Expenses/FYyyyy-yy/Qn/<category>` (Claude reads each bill),
   Support → P_Chat + website messages, Disputes → new P_Cases tab, Schedule/Actions → P_Actions, Milestones → new P_Milestones tab,
   Finance → F_Invoices (paid) + Stripe payouts + F_Expenses, forecast from the plan; Insights → C_Packages + F_TimeLog, Marketing → GA4, Search Console, LinkedIn exports.
+
+### Contacts tab
+
+- One list for clients, subcontractors and suppliers, as people and as companies. Search (name, company, phone, email, trade),
+  filter (type, people/companies, trade), sort by any column, tap a number to call (HubSpot calling once connected, otherwise the phone app).
+- Detail page per contact: details (editable), people at the company, their jobs or quotes, "About them" notes, comments and call history.
+- Call notes: tick consent, paste or receive the transcript, Claude suggests a summary, "About them" notes and follow-ups.
+  Nothing is saved until approved. Sensitive information (health, religion, politics, union, ethnicity, sexuality, criminal record) is never saved.
+- "Export for HubSpot (CSV)" uses HubSpot's import column names.
+- DEMO: fictional contacts only (CON-9xxx, ACMA fictional numbers, `.example` emails). Real contact lists must never go in `portal/app` or `site/`.
+- LIVE (not built yet): Operations Sheet `Contacts` tab behind sign-in (new columns: Type, Mobile, Office, Qualified on, Source and consent,
+  HubSpot ID, About them), two-way sync with HubSpot contacts and companies (private app token in Apps Script properties, never in the site),
+  transcripts from Pocket or HubSpot calling read by Claude through Portal.gs. Privacy policy needs a line on call recording and relationship notes first.
