@@ -618,3 +618,10 @@ a.btn{text-decoration:none}
 .dform{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:8px 12px;align-items:center}
 .dform label.f{margin:0;font-size:13px}.dform .err,.dform .dform-b{grid-column:1/-1}.dform-b{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:700px){.dform{grid-template-columns:1fr}}
+
+/* M8 live Sheet bar */
+.olive{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;line-height:1.45;padding:9px 14px;margin:0 0 14px;border-radius:10px;background:#eef2f7;color:#334}
+.olive.on{background:#e8f6ee;color:#1d5b3a}
+.olive.err{background:#fdeeee;color:#8a2323}
+.olive .btn{margin-left:auto}
+.osample.live{color:#1d5b3a;background:#e8f6ee}
