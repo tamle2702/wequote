@@ -710,7 +710,7 @@
     if (team() && window.WQOps && r.tab && r.tab !== 'projects') {
       lastJob = 'ops';
       app.innerHTML = shell('<div id="opsEl"></div>'); bindShell();
-      window.WQOps.render(r.tab, app.querySelector('#opsEl'), { me: S.me }, toast);
+      window.WQOps.render(r.tab, app.querySelector('#opsEl'), { me: S.me, api, demo: DEMO }, toast);
       window.scrollTo(0, 0);
       return;
     }

@@ -70,6 +70,8 @@ function portalRoute_(body) {
     case 'p.ask':       return ask_(body);
     case 'p.apply':     return applyProposal_(body);
     case 'p.logout':    return logout_(body);
+    case 'p.docs':      return docs_(body);
+    case 'p.ops':       return opsData_(body);      // Ops.gs: team tabs from the live Sheet
     default:            return { ok: false, error: 'Unknown action' };
   }
 }
@@ -121,6 +123,24 @@ function who_(token) {
   }
   const c = session_(token);
   return { role: 'client', email: c.email, name: c.name, builderId: c.builderId };
+}
+
+/* ------------------------------------------------------------------ Documents tab */
+
+/** Team only. Lists the top folders of the WeQuote shared drive (names + links) for the portal's Documents tab.
+ *  The shared drive ID lives in Script property DOCS_DRIVE_ID, never in the public site. Links only: whether a person can
+ *  open a folder is still decided by Google Drive sharing. Runs as the script owner, so only folder NAMES are returned. */
+function docs_(body) {
+  teamOnly_(who_(body.token));
+  const id = String(PropertiesService.getScriptProperties().getProperty('DOCS_DRIVE_ID') || '').trim();
+  if (!id) return { ok: true, driveUrl: '', folders: [] };
+  const root = DriveApp.getFolderById(id), it = root.getFolders(), folders = [];
+  while (it.hasNext() && folders.length < 50) {
+    const f = it.next();
+    folders.push({ name: f.getName(), url: 'https://drive.google.com/drive/folders/' + f.getId(), updated: f.getLastUpdated().toISOString() });
+  }
+  folders.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  return { ok: true, driveUrl: 'https://drive.google.com/drive/folders/' + id, folders: folders };
 }
 
 function teamOnly_(me) {

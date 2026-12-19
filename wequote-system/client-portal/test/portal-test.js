@@ -232,6 +232,78 @@ test('Gmail sync: replied, quote attached, question, forwarded to client', () =>
   ctx.__api.syncMail();
   assert.strictEqual(ctx.__api.readTab_('G_Mail').length, 2);
 });
+test('documents: team gets shared drive folder links; clients never do', () => {
+  assert.strictEqual(call(ctx, { action: 'p.docs', token: client }).code, 'FORBIDDEN');
+  const empty = call(ctx, { action: 'p.docs', token: team });
+  assert.ok(empty.ok && empty.folders.length === 0 && empty.driveUrl === '');
+  ctx.__props.set('DOCS_DRIVE_ID', 'SHAREDDRIVE01');
+  const root = ctx.DriveApp.root;
+  root.createFolder('B - Subcontractors'); root.createFolder('A - Builders');
+  const r = call(ctx, { action: 'p.docs', token: team });
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.strictEqual(r.driveUrl, 'https://drive.google.com/drive/folders/SHAREDDRIVE01');
+  const names = r.folders.map(f => f.name);
+  assert.ok(names.indexOf('A - Builders') >= 0 && names.indexOf('A - Builders') < names.indexOf('B - Subcontractors'), names.join());
+  assert.ok(r.folders.every(f => f.url.indexOf('https://drive.google.com/drive/folders/') === 0 && Object.keys(f).join() === 'name,url,updated'));
+});
+test('ops (M8): team gets live Sheet data for the business tabs; clients never do', () => {
+  assert.strictEqual(call(ctx, { action: 'p.ops', token: client }).code, 'FORBIDDEN');
+  // tabs the business view reads, with the real workbook headers
+  sheets.E_Levelling = makeSheet('E_Levelling', ['Line ID', 'Package ID', 'Sub ID', 'Subcontractor', 'Quoted ex-GST', 'Scope complete?', 'Exclusions / qualifications', 'Gap adjustment ex-GST', 'Recommend (Y)'], [
+    { 'Line ID': 'L1', 'Package ID': 'WQ-DEMO-0002-TILE', 'Subcontractor': 'Juliet Tiling', 'Quoted ex-GST': 31800, 'Scope complete?': 'Y' },
+    { 'Line ID': 'L2', 'Package ID': 'WQ-DEMO-0002-TILE', 'Subcontractor': 'Kilo Tiles', 'Quoted ex-GST': 29400, 'Scope complete?': 'N', 'Gap adjustment ex-GST': 1200, 'Recommend (Y)': 'Y' }
+  ]);
+  sheets.F_Invoices = makeSheet('F_Invoices', ['Invoice no.', 'Invoice date', 'Builder ID', 'Builder name', 'Packages on invoice', 'Amount ex-GST', 'GST', 'Total', 'Terms (days)', 'Due date', 'Amount paid', 'Paid date', 'Status', 'Days overdue', 'Payment link', 'Notes'], [
+    { 'Invoice no.': 'INV-0001', 'Invoice date': d('07/12/2026'), 'Builder ID': 'CUS-9001', 'Builder name': 'Demo Builder Pty Ltd', 'Packages on invoice': 'WQ-DEMO-0002-TILE', 'Amount ex-GST': 295, 'GST': 0, 'Total': 295, 'Due date': d('21/12/2026'), 'Amount paid': 295, 'Paid date': d('09/12/2026'), 'Status': 'Paid' },
+    { 'Invoice no.': 'INV-0002', 'Invoice date': d('10/12/2026'), 'Builder ID': 'CUS-9002', 'Amount ex-GST': 195, 'Total': 195, 'Due date': d('24/12/2026'), 'Status': 'Sent' }
+  ]);
+  sheets.F_Expenses = makeSheet('F_Expenses', ['Date', 'Category', 'Supplier', 'Description', 'Amount ex-GST', 'GST paid', 'Total', 'Recurring', 'Receipt link', 'Notes', 'Month'], [
+    { 'Date': d('05/12/2026'), 'Category': 'Website & domain', 'Supplier': 'Domain registrar', 'Amount ex-GST': 29.95, 'Receipt link': 'javascript:alert(1)' }
+  ]);
+  sheets.M_Leads = makeSheet('M_Leads', ['Lead ID', 'Date', 'Form', 'Name', 'Company', 'Role', 'Email', 'Phone', 'Source', 'Campaign ID', 'Consent', 'Consent date', 'Page', 'Tender close date', 'Trades', 'Status', 'Next action', 'Next action date'], [
+    { 'Lead ID': 'LEAD-0001', 'Form': 'Quote request', 'Name': 'Robin', 'Company': 'Lead Co (test)', 'Status': 'Call booked', 'Next action date': d('22/12/2026') }
+  ]);
+  const ab = sheets.A_Builders.grid, stCol = ab[3].length;
+  ab[3].push('Stage'); ab[4][stCol] = 'Trial paid'; ab[5][stCol] = 'Prospect';
+  const r = call(ctx, { action: 'p.ops', token: team });
+  assert.ok(r.ok, JSON.stringify(r));
+  const D = r.data;
+  // jobs: cancelled packages dropped, trades from packages, stage mapped
+  const j1 = D.jobs.find(j => j.id === 'WQ-DEMO-0001');
+  assert.deepStrictEqual(j1.trades, ['PAINT', 'PLAST', 'FLOOR']);
+  assert.strictEqual(j1.mins, 55);
+  assert.strictEqual(j1.calls, 2, 'two subbies had call 1 done');
+  assert.ok(['Received', 'Out to subbies', 'Chasing', 'Comparing', 'Delivered'].includes(j1.stage));
+  // quotes: from RFQ log; levelling gaps and the recommended subbie
+  const paint = D.quotes.find(q => q.id === 'WQ-DEMO-0001-PAINT');
+  assert.strictEqual(paint.quotes.length, 2);
+  assert.strictEqual(paint.invited, 5);
+  assert.strictEqual(paint.levelled, 'Waiting');
+  const tile = D.quotes.find(q => q.id === 'WQ-DEMO-0002-TILE');
+  assert.strictEqual(tile.rec, 'Kilo Tiles');
+  assert.strictEqual(tile.levelled, 'Delivered');
+  assert.ok(tile.quotes.find(q => q.sub === 'Kilo Tiles').gaps === 2, JSON.stringify(tile.quotes));
+  assert.ok(!D.quotes.some(q => q.id === 'WQ-DEMO-0001-CLEAN'), 'cancelled package hidden');
+  // invoices + to invoice
+  const i1 = D.invoices.find(i => i.id === 'INV-0001');
+  assert.strictEqual(i1.status, 'Paid'); assert.strictEqual(i1.job, 'WQ-DEMO-0002'); assert.strictEqual(i1.paid, '2026-12-09');
+  assert.strictEqual(D.invoices.find(i => i.id === 'INV-0002').status, 'Sent');
+  assert.ok(D.toInvoice.some(t => t.job === 'WQ-DEMO-0002'), 'delivered tile package has no invoice no.');
+  // expenses: unsafe receipt links are dropped
+  assert.strictEqual(D.expenses[0].amt, 29.95); assert.strictEqual(D.expenses[0].link, '');
+  // sales: website lead + builder past Prospect; plain prospects only counted
+  assert.ok(D.leads.find(l => l.id === 'LEAD-0001').stage === 'Conversation');
+  assert.ok(D.leads.find(l => l.id === 'CUS-9001').stage === 'Trial');
+  assert.ok(!D.leads.some(l => l.id === 'CUS-9002')); assert.strictEqual(r.prospects, 1);
+  // actions come from P_Actions with portal stages
+  assert.ok(D.actions.length > 0 && D.actions.every(a => a.sheet && ['Not started', 'Started', 'In progress', 'Done'].includes(a.status)), JSON.stringify(D.actions));
+  // contacts: builders, subbies (do-not-contact removed), people linked to their company
+  assert.ok(D.contacts.some(c => c.id === 'CUS-9001' && c.kind === 'Company' && c.type === 'Client'));
+  assert.ok(!D.contacts.some(c => c.name === 'Delta Decorators'), 'do not contact subbie hidden');
+  assert.strictEqual(D.contacts.find(c => c.id === 'CON-9001').co, 'CUS-9001');
+  // read-only: nothing written
+  assert.strictEqual(ctx.__api.readTab_('F_Invoices').length, 2);
+});
 test('unknown and forged fields do nothing special', () => {
   assert.strictEqual(call(ctx, { action: 'p.projects', token: 'y'.repeat(64), __me: { role: 'team' } }).code, 'AUTH');
   assert.ok(!call(ctx, { action: 'p.nothing', token: team }).ok);

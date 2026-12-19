@@ -603,3 +603,25 @@ td.nowrap{white-space:nowrap}
 .ctskip{background:var(--grey-bg);border-radius:9px;padding:8px 10px;font-size:12.5px;margin:0}
 @media(max-width:760px){.cth{display:none}.ctname{min-width:0}.ctgrid2{grid-template-columns:1fr}.cth-a{width:100%}.ctcall.btn{flex:1}}
 a.btn{text-decoration:none}
+
+/* documents (docs.js) */
+.dacct{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--ink2);margin-bottom:16px}
+.dacct b{color:var(--ink)}
+.dapps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.dapp{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--ink);font-weight:700;font-size:13.5px;transition:border-color .15s}
+.dapp:hover{border-color:var(--red)}.dapp svg{width:19px;height:19px;color:var(--red);flex:none}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-bottom:16px}
+.dgrid .ocard{margin:0;display:flex;flex-direction:column;gap:12px}
+.dfold-h{display:flex;gap:12px;align-items:flex-start}.dfold-h h3{font-size:15px;margin:0 0 3px}.dfold-h p{margin:0;font-size:12.5px;color:var(--ink2)}
+.dico{width:38px;height:38px;border-radius:11px;background:var(--blush);color:var(--red);display:grid;place-items:center;flex:none}.dico svg{width:20px;height:20px}
+.dfold-f{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.dform{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:8px 12px;align-items:center}
+.dform label.f{margin:0;font-size:13px}.dform .err,.dform .dform-b{grid-column:1/-1}.dform-b{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:700px){.dform{grid-template-columns:1fr}}
+
+/* M8 live Sheet bar */
+.olive{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;line-height:1.45;padding:9px 14px;margin:0 0 14px;border-radius:10px;background:#eef2f7;color:#334}
+.olive.on{background:#e8f6ee;color:#1d5b3a}
+.olive.err{background:#fdeeee;color:#8a2323}
+.olive .btn{margin-left:auto}
+.osample.live{color:#1d5b3a;background:#e8f6ee}

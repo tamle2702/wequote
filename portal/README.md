@@ -14,6 +14,7 @@ Inside: **Projects** grouped by builder company > the people at that builder > t
 | `portal/app/` | Static front end (no build step). The ONLY folder Cloudflare publishes. No data in it except fictional demo data. |
 | `wequote-system/client-portal/backend/Code.gs` | Existing client-portal backend (client sign-in, client data). Routes `p.*` calls to Portal.gs. |
 | `wequote-system/client-portal/backend/Portal.gs` | Portal backend: team sign-in, projects, actions, chat, Claude specialist, Gmail sync. |
+| `wequote-system/client-portal/backend/Ops.gs` | `p.ops`: the team business tabs' data read live from the Operations Sheet (M8). |
 | `wequote-system/client-portal/test/` | `node harness.js` (client portal, 30 tests), `node portal-test.js` (portal, 17 tests), `node make-portal-demo.js ../../../portal/app/demo-data.js` (rebuilds demo data from the real backend). |
 | `portal/check_publish.py` | Safety check: fails if anything that looks like real contact data, real record IDs or keys is in `portal/app`. |
 
@@ -52,7 +53,7 @@ WeQuote to that builder's people), last message and a link to open it in Gmail.
 
 ## Go-live steps (phase 1, no cost; Tam approves before anything goes public)
 
-1. **Sheet**: paste `Code.gs` and `Portal.gs` into the Operations Sheet's Apps Script project. Run `setup()` then
+1. **Sheet**: paste `Code.gs`, `Portal.gs` and `Ops.gs` into the Operations Sheet's Apps Script project. Run `setup()` then
    `portalSetup()` (creates P_Actions, P_Chat, G_Mail, adds "Contact ID" to C_Jobs, starts the Gmail sync).
    Fill C_Jobs "Contact ID" with the builder person from the Contacts tab.
 2. **Google sign-in**: Google Cloud console > APIs & Services > Credentials > Create OAuth client ID (Web).
@@ -71,12 +72,27 @@ and add the AI line to the privacy policy (client messages processed by Anthropi
 
 ## Team tabs (V8)
 
-The team side opens on **Summary** with a sidebar: Summary · Projects, Quotes, Schedule, Action items · Finance, Sales, Invoicing,
+The team side opens on **Summary** with a sidebar: Summary, Documents · Projects, Quotes, Schedule, Action items · Finance, Sales, Invoicing,
 Expenses · Contacts, Customer support, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
 (Projects stays in `app.js`, Contacts is `portal/app/contacts.js`).
 
 - DEMO: fictional sample data, saved in the browser only (`localStorage` key `wqp.ops.v1`).
-- LIVE (not built yet): each tab reads/writes its Operations Sheet tab through the Apps Script backend:
+- LIVE (built, M8): with `API_URL` set and a team sign-in, the tabs load the real business from the Operations Sheet
+  through `p.ops` (`backend/Ops.gs`, team only, read-only). A green "Live" bar shows when it was read, with Refresh.
+  | Portal | Sheet tabs |
+  |---|---|
+  | Summary, Projects, Schedule | C_Jobs + C_Packages + D_RFQ_Log (calls = Call 1/2 done) |
+  | Quotes | C_Packages + D_RFQ_Log (quotes, days to respond) + E_Levelling (gaps, Recommend Y) |
+  | Invoicing, Finance | F_Invoices; "to invoice" = delivered packages with no Invoice no. |
+  | Expenses, Finance | F_Expenses (only https receipt links are shown) |
+  | Sales | M_Leads + A_Builders past "Prospect" (plain prospects are only counted) |
+  | Action items, Schedule | P_Actions; stage changes are written back with `p.action` op `update` |
+  | Contacts | A_Builders, B_Subcontractors (Do not contact hidden), Contacts (unsubscribed hidden) |
+  Sheet data is kept in memory only, never in `localStorage`. Your planner, comments, call notes, finance settings and
+  milestones stay in this browser (`wqp.ops.live.v1`). Jobs, quotes, invoices, expenses, leads and contacts are still
+  edited in the Sheet. Support and Disputes have no Sheet tab yet, so they start empty in live mode; Marketing stays sample.
+  Tests: `node test/portal-test.js` (backend) and `node test/ops-live-ui.js [shots dir]` (browser, needs Playwright).
+- Planned write-back, later: each tab reads/writes its Operations Sheet tab through the Apps Script backend:
   Sales → A_Builders (pipeline stage), Quotes → D_RFQ_Log + E_Levelling, Invoicing → F_Invoices + Stripe,
   Expenses → F_Expenses + shared drive folder `F - Finance/Expenses/FYyyyy-yy/Qn/<category>` (Claude reads each bill),
   Support → P_Chat + website messages, Disputes → new P_Cases tab, Schedule/Actions → P_Actions, Milestones → new P_Milestones tab,
@@ -94,3 +110,16 @@ Expenses · Contacts, Customer support, Disputes & collections · Insights & str
 - LIVE (not built yet): Operations Sheet `Contacts` tab behind sign-in (new columns: Type, Mobile, Office, Qualified on, Source and consent,
   HubSpot ID, About them), two-way sync with HubSpot contacts and companies (private app token in Apps Script properties, never in the site),
   transcripts from Pocket or HubSpot calling read by Claude through Portal.gs. Privacy policy needs a line on call recording and relationship notes first.
+
+### Documents tab
+
+- One place to open WeQuote's Google Workspace: the **WeQuote** shared drive and its folders A–F (Builders, Subcontractors,
+  Jobs and Tenders, RFQs and Chasing, Quote Levelling, Money and Reporting), plus Drive, Gmail, Calendar and Sheets.
+  Code: `portal/app/docs.js`.
+- **Links only.** The portal never grants access: Google Drive sharing does. Each person needs to be a member of the WeQuote
+  shared drive (or have the folder shared with them) and be signed in to Google with their @wequote.com.au account.
+  Links add `authuser=<their email>` so they open in the WeQuote account, not a personal Gmail.
+- No folder IDs, file names or contents are in this public repo. Where links come from: LIVE, `p.docs` in Portal.gs lists the
+  shared drive's top folders (team only; set Script property `DOCS_DRIVE_ID` to the shared drive's ID); otherwise links a team
+  member pasted under "Set folder links" (this browser only, Google Drive folder links only); otherwise `DOCS` in config.js;
+  otherwise Drive's "Shared drives" page.

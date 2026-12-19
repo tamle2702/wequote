@@ -1,4 +1,4 @@
-/* WeQuote Portal, team side: business tabs (Summary, Sales, Quotes, Invoicing, Expenses, Support, Disputes,
+/* WeQuote Portal, team side: business tabs (Summary, Documents, Sales, Quotes, Invoicing, Expenses, Support, Disputes,
    Schedule, Actions, Insights, Marketing, Milestones). Projects stays in app.js.
    DEMO: fictional sample data, kept in this browser (localStorage). LIVE: each tab reads/writes its Operations Sheet tab
    through the Apps Script backend (see portal/README.md, "Team tabs"). Nothing here is real business data. */
@@ -116,7 +116,56 @@
   }
   function load() { try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.v === 1) return d; } catch (e) {} return seed(); }
   let DB = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
+  /* ---------------------------------------------------------------- LIVE (M8): the Operations Sheet through p.ops (Ops.gs)
+     With an API_URL and a team sign-in, the Sheet-backed lists below are replaced by the real business. They are kept in
+     memory only (never in localStorage) and edited in the Sheet. Action item stage changes are written back (p.action).
+     Your own planner, notes and settings (week plan, comments, finance settings, milestones) stay in this browser. */
+  const KEY_LIVE = 'wqp.ops.live.v1';
+  const SHEET_KEYS = ['clients', 'jobs', 'quotes', 'invoices', 'toInvoice', 'expenses', 'leads', 'actions', 'contacts'];
+  const LIVE = { on: false, started: false, loading: false, at: '', err: '', missing: [], prospects: 0, api: null };
+  function liveLocal() { try { return JSON.parse(localStorage.getItem(KEY_LIVE) || 'null') || {}; } catch (e) { return {}; } }
+  function liveSave() {
+    const o = { v: 1, ov: { actions: {}, contacts: {} } };
+    Object.keys(DB).forEach(k => { if (SHEET_KEYS.indexOf(k) < 0) o[k] = DB[k]; });
+    (DB.actions || []).forEach(a => { if (a.log || a.note || a.calls) o.ov.actions[a.id] = { log: a.log, note: a.note, calls: a.calls }; });
+    (DB.contacts || []).forEach(c => { if ((c.log && c.log.length) || (c.about && c.about.length)) o.ov.contacts[c.id] = { log: c.log, about: c.about }; });
+    try { localStorage.setItem(KEY_LIVE, JSON.stringify(o)); } catch (e) {}
+  }
+  function applyLive(r) {
+    const loc = liveLocal(), ov = loc.ov || { actions: {}, contacts: {} }, d = r.data || {};
+    const next = { v: 1, tickets: [], cases: [], plan: [], rate: 75, ms: null, actV2: 1, actV3: 1 };
+    Object.keys(loc).forEach(k => { if (k !== 'ov' && SHEET_KEYS.indexOf(k) < 0) next[k] = loc[k]; });
+    SHEET_KEYS.forEach(k => { next[k] = Array.isArray(d[k]) ? d[k] : []; });
+    next.actions.forEach(a => { const o = ov.actions[a.id]; if (o) { if (o.log) a.log = o.log; if (o.calls) a.calls = o.calls; if (o.note && !a.note) a.note = o.note; } });
+    next.contacts.forEach(c => { const o = ov.contacts[c.id]; if (o) { c.log = o.log || []; c.about = o.about || []; } });
+    const ids = {}; next.actions.forEach(a => { ids[a.id] = 1; });
+    next.plan = (next.plan || []).filter(id => ids[id]);
+    if (next.week) Object.keys(next.week).forEach(k => { next.week[k] = next.week[k].filter(id => ids[id]); });
+    DB = next; LIVE.on = true; LIVE.at = r.synced || ''; LIVE.missing = r.missing || []; LIVE.prospects = r.prospects || 0;
+    sample = '<span class="osample live">Live · Operations Sheet</span>'; CH.sample = sample;
+  }
+  function goLive(ctx, force) {
+    if (!ctx || ctx.demo || !ctx.api || (LIVE.started && !force) || LIVE.loading) return;
+    LIVE.started = true; LIVE.loading = true; LIVE.err = ''; LIVE.api = ctx.api;
+    ctx.api('p.ops', {}).then(r => { LIVE.loading = false; if (!r || !r.ok) throw new Error((r && r.error) || 'No data'); applyLive(r); window.dispatchEvent(new HashChangeEvent('hashchange')); })
+      .catch(e => { LIVE.loading = false; LIVE.err = e.message || String(e); ctx.refresh(); });
+  }
+  const STAGE_TO_SHEET = { 'Not started': 'To do', 'Started': 'In progress', 'In progress': 'In progress', 'Done': 'Done' };
+  function liveStage(a, st) {
+    if (!LIVE.on || !a.sheet || !LIVE.api || !a.job) return;
+    LIVE.api('p.action', { op: 'update', jobNo: a.job, id: a.id, item: { status: STAGE_TO_SHEET[st] || 'To do' } })
+      .then(r => { if (r && r.ok === false) throw new Error(r.error); })
+      .catch(e => { (a.log = a.log || []).push({ by: 'System', at: nowStamp(), sys: true, text: 'Not saved to the Sheet: ' + (e.message || e) }); save(); });
+  }
+  function liveBar(ctx) {
+    if (!ctx || ctx.demo) return '';
+    if (LIVE.loading && !LIVE.on) return '<div class="olive">Loading the Operations Sheet…</div>';
+    if (LIVE.err) return `<div class="olive err">Couldn't read the Operations Sheet: ${esc(LIVE.err)}. Showing sample data. <button type="button" class="btn ghost sm" data-live-refresh>Try again</button></div>`;
+    if (!LIVE.on) return '';
+    const t = LIVE.at ? fds(LIVE.at.slice(0, 10)) + (LIVE.at.slice(11, 16) ? ' ' + LIVE.at.slice(11, 16) : '') : '';
+    return `<div class="olive on"><b>Live</b> from the Operations Sheet${t ? ' · read ' + esc(t) : ''}. Jobs, quotes, invoices, expenses, leads and contacts are edited in the Sheet; action stages save back to it.${LIVE.missing.length ? ' Missing tabs: ' + esc(LIVE.missing.join(', ')) + '.' : ''} <button type="button" class="btn ghost sm" data-live-refresh>Refresh</button></div>`;
+  }
+  function save() { if (LIVE.on) return liveSave(); try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} }
   const client = id => (DB.clients.find(c => c.id === id) || { name: id ? id : '—', contact: '' });
   const job = id => DB.jobs.find(j => j.id === id);
   const jobName = id => { const j = job(id); return j ? j.name + ' · ' + j.suburb : (id === 'WQ-DEMO-0000' ? 'Bathroom refurb · Brunswick' : ''); };
@@ -146,6 +195,7 @@
   const I = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const TABS = [
     { k: 'summary', l: 'Summary', g: 'Overview', i: I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>') },
+    { k: 'documents', l: 'Documents', g: 'Overview', i: I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') },
     { k: 'projects', l: 'Projects', g: 'Work', i: I('<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>') },
     { k: 'quotes', l: 'Quotes', g: 'Work', i: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>') },
     { k: 'schedule', l: 'Schedule', g: 'Work', i: I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') },
@@ -167,7 +217,8 @@
   const kpi = (n, l, cls, sub) => `<div class="okpi ${cls || ''}"><div class="n">${n}</div><div class="l">${l}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
   const kpis = list => `<div class="okpis">${list.join('')}</div>`;
   const card = (title, body, right, cls) => `<section class="ocard ${cls || ''}">${title ? `<div class="ocard-h"><h3>${title}</h3>${right || ''}</div>` : ''}${body}</section>`;
-  const sample = '<span class="osample">Sample data</span>';
+  const SAMPLE = '<span class="osample">Sample data</span>';
+  let sample = SAMPLE;
   const pill = (t, c) => `<span class="flag ${c || ''}">${esc(t)}</span>`;
   const hbar = (rows, fmt) => { const max = Math.max(1, ...rows.map(r => Math.abs(r.v))); return `<div class="hbars">${rows.map(r => `<div class="hb"><span class="hb-l">${esc(r.l)}</span><span class="hb-t"><i style="width:${Math.max(2, Math.abs(r.v) / max * 100)}%;${r.c ? 'background:' + r.c : ''}"></i></span><span class="hb-v">${fmt ? fmt(r.v) : r.v}</span></div>`).join('')}</div>`; };
   const table = (cols, rows, cls) => `<div class="tscroll"><table class="tbl otbl ${cls || ''}"><thead><tr>${cols.map(c => `<th${c[1] ? ` class="${c[1]}"` : ''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${cols.length}" class="empty">Nothing here.</td></tr>`}</tbody></table></div>`;
@@ -197,7 +248,7 @@
         kpis([kpi(money(sum(paidM, i => i.amt)), 'Paid this month', '', paidM.length + ' invoices · no GST (not registered)'), kpi(money(sum(unpaid, i => i.amt)), 'Unpaid invoices', overdue.length ? 'hot' : '', overdue.length + ' overdue'),
           kpi(live.length, 'Live jobs', '', dueWk.length + ' with quotes due this week'), kpi(openA.length, 'Open actions', lateA.length ? 'warn' : '', lateA.length + ' overdue'), kpi(openT.length, 'Support tickets open', '', 'reply within 2 business hours')]) +
         `<div class="ogrid2">` +
-        card('Plan for today', `<ol class="oplan">${plan.map(a => `<li><b>${esc(a.text)}</b><span>${esc(a.owner)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}</li>`).join('') || '<li class="empty">Nothing planned.</li>'}</ol>`, '<a class="olink" href="#/schedule">Plan the week →</a>') +
+        card('Plan for today', (plan.length ? `<ol class="oplan">${plan.map(a => `<li><b>${esc(a.text)}</b><span>${esc(a.owner)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}</li>`).join('')}</ol>` : '<p class="empty">Nothing planned yet. Open Schedule to plan the day.</p>'), '<a class="olink" href="#/schedule">Plan the week →</a>') +
         card('Needs attention', `<ul class="oalerts">${alerts.slice(0, 8).map(a => `<li class="${a[0]}"><a href="#/${a[2]}">${esc(a[1])}</a></li>`).join('') || '<li class="empty">All clear.</li>'}</ul>`) +
         `</div><div class="ogrid3">` +
         card('Jobs by stage', hbar(['Received', 'Out to subbies', 'Chasing', 'Comparing', 'Delivered'].map(s => ({ l: s, v: DB.jobs.filter(j => j.stage === s).length }))), '<a class="olink" href="#/projects">Projects →</a>') +
@@ -531,7 +582,7 @@
   function setStage(a, st, by) {
     const was = stOf(a); if (was === st) return;
     a.status = st; a.doneAt = st === 'Done' ? TODAY : ''; if (st !== 'Not started' && !a.startedAt) a.startedAt = TODAY;
-    (a.log = a.log || []).push({ by: by || 'Tam', at: nowStamp(), sys: true, text: was + ' → ' + st }); save();
+    (a.log = a.log || []).push({ by: by || 'Tam', at: nowStamp(), sys: true, text: was + ' → ' + st }); save(); liveStage(a, st);
   }
   function migrateActions() {
     if (DB.actV2) return; DB.actV2 = 1;
@@ -772,7 +823,7 @@
     ];
     const funnel = [{ l: 'Website visitors', v: 412 }, { l: 'Started price quiz', v: 58 }, { l: 'Finished quiz', v: 31 }, { l: 'Paid online', v: 4 }];
     return {
-      html: head('Marketing', 'How each channel is performing and whether it turns into paying builders.', sample) +
+      html: head('Marketing', 'How each channel is performing and whether it turns into paying builders.', SAMPLE) +
         `<div class="onote">These are sample numbers. Live numbers come in once Google Analytics, Search Console and LinkedIn are connected (all free).</div>` +
         kpis([kpi('412', 'Website visitors (30 days)'), kpi('7.5%', 'Visitor → quiz finished'), kpi('4', 'Paid from the website'), kpi('$0', 'Ad spend', '', 'organic only so far')]) +
         `<div class="ogrid2">` + card('From visit to paid', hbar(funnel, v => v.toLocaleString('en-AU'))) +
@@ -784,7 +835,7 @@
   /* ---------------------------------------------------------------- MILESTONES */
   let msEdit = '';
   /* ---------------------------------------------------------------- our journey: real roadmap progress (as of JV date). No contact data. */
-  const JV = '2026-12-17';
+  const JV = '2026-12-19';
   const PHASES = [
     { n: 1, t: 'Set up', when: '9–19 Dec 2026', from: '2026-12-01', to: '2026-12-19', gate: 'Business name confirmed', gateMet: true },
     { n: 2, t: 'Build the engine', when: 'Late Dec – mid Jan', from: '2026-12-20', to: '2027-01-17', gate: 'Dry run on the sample job' },
@@ -800,7 +851,7 @@
     { id: 'M5', t: 'RFQ engine: send, chase, level', ph: '2', due: 'Mid Jan 2027', st: 'In progress', items: [T_('Claude', 'Quote forms for 6 trades + generator', 1, '5 Dec'), T_('Claude', 'Test painting RFQ pack', 1, '5 Dec'), T_('Claude', 'n8n send / chase / reply workflows designed', 1, '8 Dec'), T_('Claude', 'RFQ email templates with consent line and Spam Act footer'), T_('Tam', 'Sign up to n8n and connect Gmail, Sheets and Drive'), T_('Claude', 'Build workflows: intake, send + chase, read replies'), T_('Claude', 'Levelling report template'), T_('Tam', 'Dry run on the sample job (test addresses only)')] },
     { id: 'M6', t: 'Validation: 20 chats, 5 paid trials', ph: '3', due: 'Feb 2027', st: 'Started', items: [T_('Tam', 'First builder feedback call (1 of 20)', 1, '10 Dec'), T_('Claude', 'Estimator interview script'), T_('Claude', 'Personalised outreach for Tam to approve'), T_('Tam', '5–10 conversations before the shutdown'), T_('Tam', 'Remaining conversations from mid Jan (20 total)'), T_('Tam', 'Offer 5 paid trials'), T_('Tam', 'Go / no-go: 3 of 5 pay and want more')] },
     { id: 'M7', t: 'Website and payments', ph: '2–4', due: 'Launch Mar 2027', st: 'In progress', items: [T_('Claude', 'Design directions and demo site', 1, '5 Dec'), T_('Claude', '55-trade catalogue, trade search, client folders (V7.1)', 1, '14 Dec'), T_('Tam', 'Platform: GitHub repo + Cloudflare Pages (free)', 1, '15 Dec'), T_('Claude', 'Legal drafts: terms, privacy, disclaimer', 1, '13 Dec'), T_('Claude', 'V8: website + client dashboard + team portal in one site', 1, '16 Dec'), T_('Tam', 'Review and merge PR 5'), T_('Tam', 'Create a free Cloudflare account and connect GitHub'), T_('Claude', 'Cloudflare Pages private preview from site/'), T_('Tam', 'Lawyer review of the legal pages'), T_('Tam', 'Open Stripe once the company ABN exists'), T_('Tam', 'Connect the domain and go public after the go decision')] },
-    { id: 'M8', t: 'Dashboard → team portal', ph: '2–4', due: 'Mar 2027', st: 'In progress', items: [T_('Claude', 'Ops dashboard prototype', 1, '7 Dec'), T_('Claude', 'Portal with team + client sign-in, Projects, Claude chat', 1, '15 Dec'), T_('Claude', '14 business tabs: finance, schedule, actions, milestones…', 1, '16 Dec'), T_('Claude', 'Action stages, notes, click-to-call, AI call notes', 1, '17 Dec'), T_('Tam', 'Paste backend into Apps Script and run setup'), T_('Claude', 'Connect every tab to the live Sheet')] },
+    { id: 'M8', t: 'Dashboard → team portal', ph: '2–4', due: 'Mar 2027', st: 'In progress', items: [T_('Claude', 'Ops dashboard prototype', 1, '7 Dec'), T_('Claude', 'Portal with team + client sign-in, Projects, Claude chat', 1, '15 Dec'), T_('Claude', '14 business tabs: finance, schedule, actions, milestones…', 1, '16 Dec'), T_('Claude', 'Action stages, notes, click-to-call, AI call notes', 1, '17 Dec'), T_('Tam', 'Paste backend into Apps Script and run setup'), T_('Claude', 'Connect the business tabs to the live Sheet (p.ops, PR 7)', 1, '19 Dec')] },
     { id: 'M9', t: 'Call notes (Pocket + portal)', ph: '1–3', due: 'Before M6 calls', st: 'In progress', items: [T_('Tam', 'Connect Pocket to Claude', 1, '11 Dec'), T_('Tam', 'Say "recorded and transcribed" at the start of every call', 1, '11 Dec'), T_('Claude', 'Portal call notes: summary + suggested actions', 1, '17 Dec'), T_('Claude', 'Calls log tab in the Sheet'), T_('Claude', 'Pocket webhook → portal, nightly sweep for misses'), T_('Tam', 'Pick a phone app (HubSpot Starter recommended)')] },
     { id: 'M10', t: 'Data for AI estimates', ph: 'Ongoing', due: 'From first job', st: 'In progress', items: [T_('Claude', 'Benchmark consent on every quote form', 1, '5 Dec'), T_('Claude', 'Benchmark tab live', 1, '12 Dec'), T_('Claude', 'Consent line in every RFQ email'), T_('Claude', 'Log every consented quote from the first real job'), T_('Claude', 'First indicative model at 50+ quotes in one trade')] }],
     log: [['5 Dec', 'Applied for the WEQUOTE business name, bought wequote.com.au, built the Sheet A–C'], ['7 Dec', 'Google Workspace live; Sheet became the system of record; ops dashboard and briefing page'], ['9 Dec', 'Business name WEQUOTE active'], ['10 Dec', 'First builder feedback call'], ['11 Dec', 'Email fully authenticated (SPF, DKIM, DMARC); Pocket connected'], ['14 Dec', 'Website V7.1 with 55 trades'], ['15 Dec', 'Everything moved into the private GitHub repo; portal phase 0'], ['16 Dec', 'Website V8: site + client dashboard + team portal in one'], ['17 Dec', 'Portal: action stages, click-to-call, AI call notes']] }; }
@@ -970,7 +1021,10 @@
   const CH = { DB: () => DB, save, addD, TODAY, fds, fd, rel, esc, head, kpi, kpis, card, pill, sample, money, nowStamp, callCfg, callHref, CALL_APPS, addAction };
   const contacts = ctx => window.WQContacts ? window.WQContacts.view(ctx, CH) : { html: '<p class="empty">Contacts is loading.</p>' };
 
-  const R = { contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
+  /* ---------------------------------------------------------------- DOCUMENTS (docs.js): links to the WeQuote shared drive */
+  const documents = ctx => window.WQDocs ? window.WQDocs.view(ctx, CH) : { html: '<p class="empty">Documents is loading.</p>' };
+
+  const R = { documents, contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
   function counts() {
     return {
       actions: DB.actions.filter(a => a.status !== 'Done' && a.due && days(a.due) <= 0).length,
@@ -982,9 +1036,16 @@
   window.WQOps = {
     TABS, counts, has: k => !!R[k],
     render(k, el, ctx, toast) {
-      const draw = msg => { const v = R[k](ctx); el.onpointerdown = null; el.innerHTML = v.html; if (v.bind) v.bind(el, m => { draw(); if (m) toast(m); }); if (msg) toast(msg); };
-      draw();
+      ctx = Object.assign({}, ctx, { refresh: () => { if (el.isConnected) draw(); } });
+      const draw = msg => {
+        const v = R[k](ctx); el.onpointerdown = null; el.innerHTML = liveBar(ctx) + v.html;
+        if (v.bind) v.bind(el, m => { draw(); if (m) toast(m); });
+        el.querySelectorAll('[data-live-refresh]').forEach(b => b.onclick = () => { goLive(ctx, true); draw(); });
+        if (msg) toast(msg);
+      };
+      draw(); goLive(ctx);
     },
-    reset() { DB = seed(); save(); }
+    reset() { if (LIVE.on) return; DB = seed(); save(); },
+    live: () => ({ on: LIVE.on, at: LIVE.at, err: LIVE.err, loading: LIVE.loading })
   };
 })();
