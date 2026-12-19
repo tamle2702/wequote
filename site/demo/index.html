@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeQuote V8 demo · client website + team portal</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}html,body{margin:0;height:100%;background:#1A1A1A;font-family:'Schibsted Grotesk',system-ui,sans-serif;color:#1A1A1A}
+  .bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;background:#1A1A1A;color:#fff}
+  .logo{font-weight:800;font-size:18px;letter-spacing:-.02em}.logo b{color:#E8262C}
+  .v{background:#E8262C;color:#fff;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800}
+  .tip{font-size:13px;color:#D9CFCE;flex:1;min-width:260px;line-height:1.4}.tip b{color:#fff}
+  .btn{border:1px solid #fff3;background:transparent;color:#fff;border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none}
+  .btn:hover{border-color:#fff}.btn.red{background:#E8262C;border-color:#E8262C}
+  .tabs{display:none;gap:6px;padding:0 16px 10px;background:#1A1A1A}.tabs button{flex:1;border:0;border-radius:10px;padding:9px;font:inherit;font-weight:700;background:#333;color:#fff}.tabs button.on{background:#E8262C}
+  .panes{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px 10px;height:calc(100% - 58px)}
+  .pane{display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden;min-height:0}
+  .ph{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #eee}
+  .ph .dot{width:9px;height:9px;border-radius:50%;background:#E8262C}.ph.team .dot{background:#1A1A1A}.ph span.sub{font-weight:500;text-transform:none;letter-spacing:0;color:#7A6463}
+  .ph a{margin-left:auto;font-weight:700;text-transform:none;letter-spacing:0;color:#B3141A;text-decoration:none}
+  iframe{flex:1;width:100%;border:0;min-height:0}
+  @media (max-width:900px){.tabs{display:flex}.panes{grid-template-columns:1fr;height:calc(100% - 150px)}.pane.off{display:none}.tip{display:none}.ph span.sub{display:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="logo">We<b>Quote</b></div><span class="v">V8 demo</span>
+  <div class="tip"><b>Try it:</b> left is the builder on the website, right is the WeQuote team portal. Open <b>WQ-2026-0042</b> on the left, send a <b>Project chat</b> message or flag a trade <b>urgent</b>. It lands on the right in <b>Office fit-out › With client</b> and as an action. Reply there and it shows up on the left.</div>
+  <button class="btn" id="reset" title="Clear demo messages and start again">Reset demo</button>
+  <a class="btn red" href="../" target="_top">Open the website</a>
+</div>
+<div class="tabs"><button class="on" data-p="c">Builder (website)</button><button data-p="t">WeQuote team (portal)</button></div>
+<div class="panes">
+  <div class="pane" id="c"><div class="ph"><i class="dot"></i>Builder · website dashboard <span class="sub">signed in as the demo builder</span><a href="../?demo=client" target="_blank" rel="noopener">Full screen ↗</a></div><iframe id="fc" title="WeQuote website, client dashboard" src="../?demo=client"></iframe></div>
+  <div class="pane off-sm" id="t"><div class="ph team"><i class="dot"></i>WeQuote team · portal <span class="sub">Tam's view</span><a href="../portal/?demo=team" target="_blank" rel="noopener">Full screen ↗</a></div><iframe id="ft" title="WeQuote Portal, team view" src="../portal/?demo=team"></iframe></div>
+</div>
+<script src="../assets/wq-bridge.js"></script>
+<script>
+  var tabs = document.querySelectorAll('.tabs button');
+  function show(p) { tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.p === p); }); document.getElementById('c').classList.toggle('off', p !== 'c'); document.getElementById('t').classList.toggle('off', p !== 't'); }
+  tabs.forEach(function (b) { b.onclick = function () { show(b.dataset.p); }; });
+  if (window.matchMedia && matchMedia('(max-width:900px)').matches) show('c');
+  document.getElementById('reset').onclick = function () {
+    try { WQBridge.reset(); ['wqp.token', 'wqp.role', 'wqp.demoRole'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    document.getElementById('fc').src = '../?demo=client'; document.getElementById('ft').src = '../portal/?demo=team';
+  };
+</script>
+</body>
+</html>

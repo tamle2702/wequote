@@ -7,7 +7,7 @@ Backed up from the Claude project files on 15 Dec 2026. From here on, the websit
 
 | Folder | Contents |
 |---|---|
-| `website-demo/` | Website versions V3–V7.1. **Current: `website-demo/v7-1/V7-1.dc.html`** plus patch scripts in `v7-1/source/`. Older versions, logos and preview images kept for reference. |
+| `website-demo/` | Website versions V3–V8. **Current: `website-demo/v8/V8.dc.html`** (made from V7.1 by `v8/source/v8_patch.py`). Public site build: `site/` via `python3 -I site-build/build_v8.py` (website + `/portal/` + `/demo/`), see `site-build/README.md`. Older versions, logos and preview images kept for reference. |
 | `wequote-system/` | Operations workbook, leads lists, client portal app (PWA + Apps Script), internal dashboard, n8n RFQ workflows, RFQ quote forms. |
 | `legal/` | Website legal documents, DRAFT v0.1, not lawyer-reviewed. |
 | `briefing/` | Whole-business briefing page. |

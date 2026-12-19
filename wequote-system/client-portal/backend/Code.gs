@@ -115,7 +115,9 @@ function doPost(e) {
       case 'logout':      return json_(logout_(body));
       case 'checkReply':  return json_(checkReply_(body));
       case 'scopeChange': return json_(submitScopeChange_(body));
-      default:            return json_({ ok: false, error: 'Unknown action' });
+      default:
+        if (String(body.action || '').indexOf('p.') === 0) return json_(portalRoute_(body)); // Portal.gs
+        return json_({ ok: false, error: 'Unknown action' });
     }
   } catch (err) {
     if (err && err.clientMessage) return json_({ ok: false, error: err.clientMessage, code: err.code || '' });
