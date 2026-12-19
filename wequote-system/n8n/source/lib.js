@@ -110,8 +110,40 @@ const CONSENT_TEXT = {
   'Verbal consent (call)': "you told us on the phone you're happy to receive quote requests",
 };
 function footer(cfg, consent) {
+  // Spam Act 2003: consent basis, who is sending (name + ABN + contact) and a working unsubscribe.
   const why = CONSENT_TEXT[consent] || 'you agreed to receive quote requests from WeQuote';
-  return `\n\n--\nYou're getting this because ${why}. Reply "unsubscribe" and we won't email you again.`;
+  const who = `WeQuote${cfg.BUSINESS_ABN ? ' (ABN ' + cfg.BUSINESS_ABN + ')' : ''}, ${cfg.BUSINESS_LOCATION || 'Melbourne VIC'}, ${cfg.SENDER_EMAIL}`;
+  return `\n\n--\nYou're getting this because ${why}. Reply "unsubscribe" and we won't email you again.\nSent by ${who}.`;
+}
+// Benchmark consent line (M10). The quote form has the Yes/No box; this tells them it's there and optional.
+const BENCHMARK_LINE = "The form also asks whether we can use your rates, with your name removed, in WeQuote's pricing benchmarks. That's optional and doesn't affect your quote.";
+// Trade-specific asks for the first RFQ email, keyed by Trade code (C_Packages). Anything not listed gets DEFAULT.
+const TRADE_BRIEF = {
+  PAINT: ['number of coats and the paint system you\'ve allowed (and if it matches the nominated brand)',
+          'surface prep, patching and any sealing of new plasterboard',
+          'access equipment and any after-hours work'],
+  PLAST: ['each wall type (stud size, board type and height) and ceiling type as separately priced lines',
+          'fire and acoustic sealing, access panels and backing for fixtures',
+          'access equipment, and whether set and finish level is Level 4 or 5'],
+  FLOOR: ['the products you\'ve allowed against the finishes schedule (or an equal, named)',
+          'floor prep and moisture testing, or say if that\'s excluded',
+          'skirtings, trims and transition strips'],
+  TILE: ['tile supply (included, or labour only if tenant/builder supplies)',
+         'screed to falls and waterproofing, and whether you provide the waterproofing certificate',
+         'trims, movement joints and silicone'],
+  CLEAN: ['the areas and levels you\'ve allowed (floor area is on the form)',
+          'glazing inside and out, and any high-level cleaning',
+          'how many visits you\'ve allowed (rough clean, final detail clean)'],
+  CONREC: ['grinding and levelling rates per m2, plus crack repairs per lm',
+           'whether you need a site inspection before you can lock in the price',
+           'dust extraction and any after-hours work'],
+  DEFAULT: ['your price against each line on the form, or your own breakdown covering the same items',
+            'anything you\'ve excluded or assumed',
+            'your current lead time and how long the price is valid'],
+};
+function tradeBrief(code) {
+  const items = TRADE_BRIEF[str(code).toUpperCase()] || TRADE_BRIEF.DEFAULT;
+  return 'So we can compare quotes fairly, please make sure yours shows:\n' + items.map(i => '- ' + i).join('\n');
 }
 function isTestJob(cfg, jobNo) {
   return cfg.TEST_MODE === true || /^WQ-SAMPLE|^TEST/i.test(str(jobNo));
