@@ -18,7 +18,7 @@
  */
 
 const PORTAL = {
-  GOOGLE_CLIENT_ID: '',                // OAuth 2.0 Web client ID (Google Cloud console). Must match portal/app/config.js
+  GOOGLE_CLIENT_ID: '98506162500-jvqkppkpci42vfs4ueet2c7vk2nnu8oa.apps.googleusercontent.com', // OAuth 2.0 Web client ID (Google Cloud console). Must match portal/app/config.js
   TEAM_DOMAIN: 'wequote.com.au',
   STAFF: ['tam@wequote.com.au'],       // more staff: Script property STAFF_EMAILS = comma list
   TEAM_SESSION_DAYS: 7,

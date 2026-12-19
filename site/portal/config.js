@@ -3,7 +3,7 @@ window.WQ_PORTAL_CONFIG = {
   // Apps Script web app URL (ends in /exec), deployed 19 Dec 2026. Not secret. Add ?demo=team to the address for the demo with fictional data.
   API_URL: 'https://script.google.com/macros/s/AKfycbz4XfNtR5t_cPTN68a_UzCXUHezx6qHZb_BI_6YvB0h31xa9nNzCupJ3d7ih_CEyRkZvA/exec',
   // OAuth 2.0 Web client ID for "Sign in with Google" (team door). Must match PORTAL.GOOGLE_CLIENT_ID in Portal.gs.
-  GOOGLE_CLIENT_ID: '',
+  GOOGLE_CLIENT_ID: '98506162500-jvqkppkpci42vfs4ueet2c7vk2nnu8oa.apps.googleusercontent.com',
   TEAM_DOMAIN: 'wequote.com.au',
   // V8: the portal is served from the website (wequote.com.au/portal/), so these are relative.
   WEBSITE_URL: '../index.html',
