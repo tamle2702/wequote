@@ -21,7 +21,9 @@ let px = 0;
 const pos = (x, y) => [x * 240, y * 200];
 function config(x, y) {
   let code = src('config.js');
-  if (TEST) code = code.replace("'https://sheets.googleapis.com/v4'", `'${TEST}/sheets'`).replace("'https://gmail.googleapis.com/gmail/v1'", `'${TEST}/gmail'`);
+  if (TEST) code = code.replace("'https://sheets.googleapis.com/v4'", `'${TEST}/sheets'`).replace("'https://gmail.googleapis.com/gmail/v1'", `'${TEST}/gmail'`)
+    .replace("'https://www.googleapis.com/drive/v3'", `'${TEST}/drive'`).replace("'https://www.googleapis.com/upload/drive/v3'", `'${TEST}/upload/drive'`)
+    .replace("JOBS_PARENT_FOLDER_ID: ''", "JOBS_PARENT_FOLDER_ID: 'PARENT123'");
   return { id: uid('Config' + x), name: 'Config', type: 'n8n-nodes-base.code', typeVersion: 2, position: pos(x, y), parameters: { jsCode: code } };
 }
 function code(name, file, x, y, each = false) {
@@ -32,9 +34,10 @@ function code(name, file, x, y, each = false) {
 const CRED = {
   sheets: { authentication: 'predefinedCredentialType', nodeCredentialType: 'googleSheetsOAuth2Api', cred: { googleSheetsOAuth2Api: { id: 'REPLACE', name: 'Google Sheets (tam@wequote.com.au)' } } },
   gmail: { authentication: 'predefinedCredentialType', nodeCredentialType: 'gmailOAuth2', cred: { gmailOAuth2: { id: 'REPLACE', name: 'Gmail (tam@wequote.com.au)' } } },
+  drive: { authentication: 'predefinedCredentialType', nodeCredentialType: 'googleDriveOAuth2Api', cred: { googleDriveOAuth2Api: { id: 'REPLACE', name: 'Google Drive (tam@wequote.com.au)' } } },
   anthropic: { authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', cred: { httpHeaderAuth: { id: 'REPLACE', name: 'Anthropic API key' } } },
 };
-function http(name, { method = 'GET', url, query, body, headers, cred, retry, onError }, x, y) {
+function http(name, { method = 'GET', url, query, body, headers, cred, retry, onError, binary, fullResponse }, x, y) {
   const c = CRED[cred];
   const p = { method, url, options: {} };
   if (TEST) { p.authentication = 'none'; } else {
@@ -45,6 +48,8 @@ function http(name, { method = 'GET', url, query, body, headers, cred, retry, on
   if (query) { p.sendQuery = true; p.queryParameters = { parameters: Object.entries(query).map(([name, value]) => ({ name, value })) }; }
   if (headers) { p.sendHeaders = true; p.headerParameters = { parameters: Object.entries(headers).map(([name, value]) => ({ name, value })) }; }
   if (body) { p.sendBody = true; p.specifyBody = 'json'; p.jsonBody = body; }
+  if (binary) { p.sendBody = true; p.contentType = 'binaryData'; p.inputDataFieldName = 'data'; }
+  if (fullResponse) p.options.response = { response: { fullResponse: true } };
   const n = { id: uid(name + url), name, type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos(x, y), parameters: p };
   if (!TEST) n.credentials = c.cred;
   if (retry) { n.retryOnFail = true; n.maxTries = 3; n.waitBetweenTries = 5000; }
@@ -71,6 +76,57 @@ const readSheet = (x, y) => http('Read sheet', { url: SHEET_URL, cred: 'sheets',
 const write = (name, x, y) => http(name, { method: 'POST', url: WRITE_URL, body: '={{ JSON.stringify($json.body) }}', cred: 'sheets', retry: true }, x, y);
 const send = (name, rawExpr, x, y, thread) => http(name, { method: 'POST', url: SEND_URL, cred: 'gmail',
   body: thread ? `={{ JSON.stringify({ raw: ${rawExpr}, threadId: ${thread} }) }}` : `={{ JSON.stringify({ raw: ${rawExpr} }) }}` }, x, y);
+
+// ---------- W1 ----------
+const W1_SHEET_URL = `={{ ${C}.SHEETS_BASE }}/spreadsheets/{{ ${C}.SPREADSHEET_ID }}/values:batchGet?ranges=C_Jobs!A4:AZ1004&ranges=C_Packages!A4:AZ1004&ranges=C_Docs!A4:AZ1004&ranges=A_Builders!A4:AZ1004&ranges=Lists!A4:B80&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`;
+const gmailTrigger = (x, y) => ({ id: uid('w1gmailtrigger'), name: 'New email labelled wq-new-job', type: 'n8n-nodes-base.gmailTrigger', typeVersion: 1.2, position: pos(x, y),
+  parameters: { pollTimes: { item: [{ mode: 'everyX', value: 5, unit: 'minutes' }] }, simple: true, filters: { q: 'label:wq-new-job -label:wq-intake-done' }, options: {} },
+  credentials: { gmailOAuth2: { id: 'REPLACE', name: 'Gmail (tam@wequote.com.au)' } } });
+const DRV = `{{ ${C}.DRIVE_BASE }}`;
+const w1nodes = [
+  manual(0, 1), config(1, 0), http('Read sheet', { url: W1_SHEET_URL, cred: 'sheets', retry: true }, 2, 0),
+  http('Get labels', { url: `={{ ${C}.GMAIL_BASE }}/users/me/labels`, cred: 'gmail', retry: true }, 3, 0),
+  http('List intake mail', { url: `={{ ${C}.GMAIL_BASE }}/users/me/messages`, query: { q: `=label:{{ ${C}.INTAKE_LABEL }} -label:{{ ${C}.INTAKE_DONE_LABEL }} newer_than:30d`, maxResults: '20' }, cred: 'gmail', retry: true }, 4, 0),
+  code('Pick email', 'w1_pick.js', 5, 0),
+  http('Get message', { url: `={{ ${C}.GMAIL_BASE }}/users/me/messages/{{ $json.messageId }}`, query: { format: 'full' }, cred: 'gmail', retry: true }, 6, 0),
+  code('Parse email', 'w1_parse.js', 7, 0),
+  http('Extract with Claude', { method: 'POST', url: TEST ? `${TEST}/anthropic/v1/messages` : 'https://api.anthropic.com/v1/messages', body: '={{ JSON.stringify($json.claudeBody) }}', cred: 'anthropic', retry: true,
+    headers: { 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01' } }, 8, 0),
+  code('Plan job', 'w1_plan.js', 9, 0),
+  iff('Create job?', '={{ $json.action }}', 'equals', 'create', 10, 0),
+  http('Create job folder', { method: 'POST', url: `=${DRV}/files`, query: { supportsAllDrives: 'true', fields: 'id,webViewLink' }, cred: 'drive', retry: true,
+    body: `={{ JSON.stringify({ name: $json.folderName, mimeType: 'application/vnd.google-apps.folder', parents: [${C}.JOBS_PARENT_FOLDER_ID] }) }}` }, 11, -0.5),
+  http('Create RFQ docs folder', { method: 'POST', url: `=${DRV}/files`, query: { supportsAllDrives: 'true', fields: 'id,webViewLink' }, cred: 'drive', retry: true,
+    body: `={{ JSON.stringify({ name: 'RFQ docs (shared with subbies) - ' + $('Plan job').item.json.jobNo, mimeType: 'application/vnd.google-apps.folder', parents: [$json.id] }) }}` }, 12, -0.5),
+  http('Share RFQ docs folder (view link)', { method: 'POST', url: `=${DRV}/files/{{ $json.id }}/permissions`, query: { supportsAllDrives: 'true' }, cred: 'drive', retry: true,
+    body: `={{ JSON.stringify({ type: 'anyone', role: 'reader', allowFileDiscovery: false }) }}` }, 13, -0.5),
+  code('Sheet rows + emails', 'w1_writes.js', 14, -1), write('Write job rows', 15, -1),
+  http('Mark email done', { method: 'POST', url: `={{ ${C}.GMAIL_BASE }}/users/me/messages/{{ $('Plan job').item.json.messageId }}/modify`, body: "={{ JSON.stringify({ addLabelIds: [$('Plan job').item.json.doneLabelId] }) }}", cred: 'gmail', retry: true }, 16, -1),
+  send('Email Tam new job', "$('Sheet rows + emails').item.json.notifyRaw", 17, -1),
+  iff('Draft for builder?', "={{ $('Sheet rows + emails').item.json.draftRaw }}", 'notEmpty', null, 18, -1),
+  http('Create builder draft', { method: 'POST', url: `={{ ${C}.GMAIL_BASE }}/users/me/drafts`, body: "={{ JSON.stringify({ message: { raw: $('Sheet rows + emails').item.json.draftRaw, threadId: $('Sheet rows + emails').item.json.threadId } }) }}", cred: 'gmail' }, 19, -1),
+  code('Attachment list', 'w1_files.js', 14, 0.2),
+  http('Get attachment', { url: `={{ ${C}.GMAIL_BASE }}/users/me/messages/{{ $json.messageId }}/attachments/{{ $json.attachmentId }}`, cred: 'gmail', retry: true }, 15, 0.2),
+  http('Start upload', { method: 'POST', url: `={{ ${C}.DRIVE_UPLOAD_BASE }}/files`, query: { uploadType: 'resumable', supportsAllDrives: 'true' }, cred: 'drive', retry: true, fullResponse: true,
+    body: "={{ JSON.stringify($('Attachment list').item.json.meta) }}" }, 16, 0.2),
+  code('To file', 'w1_binary.js', 17, 0.2, true),
+  http('Upload file', { method: 'PUT', url: '={{ $json.uploadUrl }}', cred: 'drive', binary: true, retry: true }, 18, 0.2),
+  code('Doc link', 'w1_doclink.js', 19, 0.2, true), write('Write doc link', 20, 0.2),
+  http('Mark email done (no job)', { method: 'POST', url: `={{ ${C}.GMAIL_BASE }}/users/me/messages/{{ $json.messageId }}/modify`, body: '={{ JSON.stringify({ addLabelIds: [$json.doneLabelId] }) }}', cred: 'gmail', retry: true }, 11, 1),
+  send('Email Tam (no job)', "$('Plan job').item.json.notifyRaw", 12, 1),
+];
+const w1edges = [
+  ['Run now (manual)', 'Config'], ['Config', 'Read sheet'], ['Read sheet', 'Get labels'], ['Get labels', 'List intake mail'], ['List intake mail', 'Pick email'],
+  ['Pick email', 'Get message'], ['Get message', 'Parse email'], ['Parse email', 'Extract with Claude'], ['Extract with Claude', 'Plan job'], ['Plan job', 'Create job?'],
+  ['Create job?', 'Create job folder', 0], ['Create job?', 'Mark email done (no job)', 1], ['Mark email done (no job)', 'Email Tam (no job)'],
+  ['Create job folder', 'Create RFQ docs folder'], ['Create RFQ docs folder', 'Share RFQ docs folder (view link)'],
+  ['Share RFQ docs folder (view link)', 'Sheet rows + emails'], ['Sheet rows + emails', 'Write job rows'], ['Write job rows', 'Mark email done'], ['Mark email done', 'Email Tam new job'],
+  ['Email Tam new job', 'Draft for builder?'], ['Draft for builder?', 'Create builder draft', 0],
+  ['Share RFQ docs folder (view link)', 'Attachment list'], ['Attachment list', 'Get attachment'], ['Get attachment', 'Start upload'], ['Start upload', 'To file'],
+  ['To file', 'Upload file'], ['Upload file', 'Doc link'], ['Doc link', 'Write doc link'],
+];
+if (!TEST) { w1nodes.unshift(gmailTrigger(0, 0)); w1edges.unshift(['New email labelled wq-new-job', 'Config']); }
+const w1 = wf('WeQuote W1 - New job intake (email)', w1nodes, w1edges);
 
 // ---------- W2 ----------
 const w2 = wf('WeQuote W2 - Send approved RFQs', [
@@ -151,6 +207,6 @@ const werr = wf('WeQuote - Error alert', [
 ], [['When a WeQuote workflow fails', 'Config'], ['Config', 'Build alert'], ['Build alert', 'Email Tam alert']]);
 
 fs.mkdirSync(outDir, { recursive: true });
-for (const [f, w] of [['W2_send_RFQs.json', w2], ['W3_daily_chasing.json', w3], ['W4_sort_replies.json', w4], ['W0_error_alert.json', werr]])
+for (const [f, w] of [['W1_job_intake.json', w1], ['W2_send_RFQs.json', w2], ['W3_daily_chasing.json', w3], ['W4_sort_replies.json', w4], ['W0_error_alert.json', werr]])
   fs.writeFileSync(path.join(outDir, f), JSON.stringify(w, null, 2));
 console.log('built', outDir, TEST ? '(TEST build)' : '');

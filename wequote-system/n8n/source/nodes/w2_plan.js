@@ -29,6 +29,7 @@ for (const r of t.D_RFQ_Log.rows) {
   const minDue = addWorkingDays(today, cfg.MIN_WORKING_DAYS_TO_DUE, cfg.HOLIDAYS);
   if (!due) problems.push('no Quote due date (row or package RFQ due date)');
   else if (due < minDue) problems.push(`quote due ${due} is under ${cfg.MIN_WORKING_DAYS_TO_DUE} working days away`);
+  else if (cfg.SHUTDOWN_FROM && cfg.SHUTDOWN_TO && due >= cfg.SHUTDOWN_FROM && due <= cfg.SHUTDOWN_TO) problems.push(`quote due ${due} falls in the Christmas shutdown (${cfg.SHUTDOWN_FROM} to ${cfg.SHUTDOWN_TO})`);
   const link = ctx.job ? str(ctx.job['Docs folder link']) : '';
   if (!/^https:\/\//i.test(link)) problems.push('job Docs folder link is not a https:// Drive link');
   const R = h => cell(t, 'D_RFQ_Log', h, r._row, '').range;
@@ -54,6 +55,8 @@ for (const r of t.D_RFQ_Log.rows) {
     `Quotes due: ${niceDate(due)}`,
     `Drawings, specs and quote form: ${link}`, '',
     'The quote form lists the scope and quantities. Filling it in, or sending your own quote that covers the same items, lets us compare quotes like for like.', '',
+    tradeBrief(str(ctx.pkg['Trade code']) || str(r['Trade'])), '',
+    BENCHMARK_LINE, '',
     'Could you reply to let me know if you\'ll be pricing it? A quick "no thanks" is fine too.', '',
     signature(cfg));
   const body = lines.join('\n') + footer(cfg, str(ctx.sub['Consent status'])) + `\nRef: ${rfqId}`;
