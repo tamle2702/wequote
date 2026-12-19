@@ -7,5 +7,7 @@
   "assets": {
     "directory": "./site",
     "not_found_handling": "none"
-  }
+  },
+  // Pull requests build a preview with `npx wrangler preview`, which needs this block (it can stay empty).
+  "previews": {}
 }
