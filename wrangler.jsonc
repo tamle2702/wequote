@@ -1,0 +1,11 @@
+// Cloudflare Worker that serves the public website + portal. ONLY the site/ folder is published:
+// the rest of this repo (leads, workbook, briefing, legal drafts) must never be served.
+// Cloudflare build settings: build command `python3 site-build/build_v8.py --check`, deploy command `npx wrangler deploy`.
+{
+  "name": "wequote",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site",
+    "not_found_handling": "none"
+  }
+}
