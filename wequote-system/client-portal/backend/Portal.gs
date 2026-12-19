@@ -50,6 +50,11 @@ const PTAB_SPECS = {
     note: 'Rebuilt every 10 minutes by syncMail(). Matches Gmail threads whose subject contains the Package ID. Do not edit: changes are overwritten.',
     headers: ['Package ID', 'Job no.', 'Thread ID', 'Subject', 'Subcontractor', 'Sub email', 'RFQ sent', 'Subbie replied', 'Quote attached',
       'Attachment names', 'Question asked', 'Forwarded to client', 'Last message', 'Last from', 'Messages', 'Gmail link', 'Synced']
+  },
+  M_Social: {
+    title: 'M. Social inbox (comments, messages, reviews)',
+    note: 'One row per comment, DM or review on the WeQuote social accounts. Filled by the social tool export (Metricool) or n8n, or pasted by hand. The portal Social inbox tab sorts them (good, hit, bad, question, spam) and flags what Tam must answer. Replies are sent from the social tool, never from here.',
+    headers: ['Item ID', 'Received', 'Platform', 'Type', 'From', 'Post', 'Message', 'Likes', 'Stars', 'Link', 'Category', 'Status', 'Reply', 'Notes']
   }
 };
 
@@ -858,6 +863,11 @@ function portalSetup() {
   ac.getRange(CONFIG.HEADER_ROW + 1, ah['Owner'], 1000, 1).setDataValidation(list(ACTION_OWNERS));
   ac.getRange(CONFIG.HEADER_ROW + 1, ah['Approval'], 1000, 1).setDataValidation(list(['Pending', 'Approved', 'Declined']));
   ['Needs approval (Y/N)', 'Show to client (Y/N)'].forEach(function (h) { ac.getRange(CONFIG.HEADER_ROW + 1, ah[h], 1000, 1).setDataValidation(list(['Y', 'N'])); });
+  // Marketing tab: extra M_Traffic columns so the portal can compare platforms on likes and clicks, not only visits
+  const mt = ss.getSheetByName('M_Traffic');
+  if (mt) ['Impressions', 'Clicks', 'Likes', 'Paying clients'].forEach(function (h) {
+    if (!headerIndex_(mt).idx[h]) mt.getRange(CONFIG.HEADER_ROW, mt.getLastColumn() + 1).setValue(h).setFontWeight('bold');
+  });
   const cj = ss.getSheetByName('C_Jobs');
   if (cj && !headerIndex_(cj).idx['Contact ID']) {
     cj.getRange(CONFIG.HEADER_ROW, cj.getLastColumn() + 1).setValue('Contact ID').setFontWeight('bold');

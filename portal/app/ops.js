@@ -1,5 +1,5 @@
 /* WeQuote Portal, team side: business tabs (Summary, Documents, Sales, Quotes, Invoicing, Expenses, Support, Disputes,
-   Schedule, Actions, Insights, Marketing, Milestones). Projects stays in app.js.
+   Schedule, Actions, Insights, Marketing + Social inbox (social.js), Milestones). Projects stays in app.js.
    DEMO: fictional sample data, kept in this browser (localStorage). LIVE: each tab reads/writes its Operations Sheet tab
    through the Apps Script backend (see portal/README.md, "Team tabs"). Nothing here is real business data. */
 (function () {
@@ -121,7 +121,7 @@
      memory only (never in localStorage) and edited in the Sheet. Action item stage changes are written back (p.action).
      Your own planner, notes and settings (week plan, comments, finance settings, milestones) stay in this browser. */
   const KEY_LIVE = 'wqp.ops.live.v1';
-  const SHEET_KEYS = ['clients', 'jobs', 'quotes', 'invoices', 'toInvoice', 'expenses', 'leads', 'actions', 'contacts'];
+  const SHEET_KEYS = ['clients', 'jobs', 'quotes', 'invoices', 'toInvoice', 'expenses', 'leads', 'actions', 'contacts', 'traffic', 'campaigns', 'content', 'activity', 'social'];
   const LIVE = { on: false, started: false, loading: false, at: '', err: '', missing: [], prospects: 0, api: null };
   function liveLocal() { try { return JSON.parse(localStorage.getItem(KEY_LIVE) || 'null') || {}; } catch (e) { return {}; } }
   function liveSave() {
@@ -209,6 +209,7 @@
     { k: 'disputes', l: 'Disputes & collections', g: 'Clients', i: I('<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/>') },
     { k: 'insights', l: 'Insights & strategy', g: 'Growth', i: I('<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/>') },
     { k: 'marketing', l: 'Marketing', g: 'Growth', i: I('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>') },
+    { k: 'social', l: 'Social inbox', g: 'Growth', i: I('<path d="M4 4h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>') },
     { k: 'milestones', l: 'Milestones', g: 'Growth', i: I('<path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/>') }
   ];
 
@@ -241,6 +242,8 @@
     lateA.forEach(a => alerts.push(['red', `Overdue action: ${a.text}`, 'actions']));
     DB.quotes.filter(q => job(q.job) && job(q.job).stage !== 'Delivered' && q.quotes.length < 3 && days(job(q.job).quotesDue) <= 3).forEach(q => alerts.push(['amber', `${q.trade} on ${jobName(q.job)}: ${q.quotes.length} of ${q.invited} quotes in, due ${fds(job(q.job).quotesDue)}`, 'quotes']));
     openT.filter(t => t.pri === 'High').forEach(t => alerts.push(['amber', `Support: ${t.subj}`, 'support']));
+    const socF = window.WQSocial ? window.WQSocial.flagged(CH) : 0;
+    if (socF) alerts.unshift(['amber', `${socF} social comment${socF === 1 ? '' : 's'} flagged for you to answer`, 'social']);
     if (web.length) alerts.unshift(['blue', `${web.length} update${web.length === 1 ? '' : 's'} from builders on the website dashboard`, 'support']);
     const pipe = ['New', 'Contacted', 'Conversation', 'Trial', 'Paying'].map(s => ({ l: s, v: DB.leads.filter(l => l.stage === s).length }));
     return {
@@ -382,6 +385,7 @@
   /* ---------------------------------------------------------------- SUPPORT */
   let tFilter = 'open';
   function support() {
+    const socN = window.WQSocial ? (window.WQSocial.sync(CH), window.WQSocial.flagged(CH)) : 0;
     if (window.WQBridge) window.WQBridge.read().filter(e => e.from === 'client' && !DB.tickets.some(t => t.br === e.id)).forEach(e => {
       DB.tickets.unshift({ id: 'SUP-W' + e.id.slice(-4).toUpperCase(), br: e.id, client: 'CUS-9001', who: (e.name || 'Client') + ' (website)', ch: 'Website dashboard', subj: ({ chat: 'Message', urgent: 'Urgent follow-up', scope_ok: 'Scope approved', scope_change: 'Scope change', answer: 'Answered a subbie question', docs: 'New documents' }[e.kind] || 'Update') + (e.trade ? ' · ' + e.trade : '') + ': ' + String(e.text || '').slice(0, 70), opened: e.at.slice(0, 16), status: 'Open', owner: 'Tam', pri: e.kind === 'urgent' ? 'High' : 'Normal' });
       save();
@@ -395,7 +399,7 @@
         card('', table([['Ticket'], ['From'], ['Channel'], ['Age'], ['Priority'], ['Owner'], ['Status']], rows.map(t => `<tr><td><b>${esc(t.subj)}</b><small class="d">${t.id}${t.note ? ' · ' + esc(t.note) : ''}</small></td><td>${esc(t.who)}<small class="d">${esc(client(t.client).name === '—' ? '' : client(t.client).name)}</small></td><td>${esc(t.ch)}</td><td>${age(t)}</td>
           <td>${pill(t.pri, t.pri === 'High' ? 'red' : '')}</td><td><select class="sel" data-own="${t.id}">${['Tam', 'Claude', 'Helper'].map(o => `<option ${o === t.owner ? 'selected' : ''}>${o}</option>`).join('')}</select></td>
           <td><select class="sel" data-st="${t.id}">${['Open', 'Waiting on us', 'Waiting on client', 'Resolved'].map(o => `<option ${o === t.status ? 'selected' : ''}>${o}</option>`).join('')}</select></td></tr>`))) +
-        `<p class="tiny">Messages builders send from the website dashboard land here automatically. Reply to them from the project's "With client" chat.</p>`,
+        `<p class="tiny">Messages builders send from the website dashboard land here automatically. Reply to them from the project's "With client" chat.${socN ? ` Flagged social comments land here too: <a href="#/social">${socN} in the Social inbox</a>.` : ' Flagged questions from social media land here too (Social inbox).'}</p>`,
       bind(el, re) {
         el.querySelectorAll('[data-tf]').forEach(b => b.onclick = () => { tFilter = b.dataset.tf; re(); });
         el.querySelectorAll('[data-own]').forEach(s => s.onchange = () => { DB.tickets.find(t => t.id === s.dataset.own).owner = s.value; save(); re('Owner set'); });
@@ -436,8 +440,8 @@
   const monOf = iso => addD(-((new Date(iso + 'T00:00:00').getDay() + 6) % 7), iso);
   let wkStart = monOf(TODAY), selDay = TODAY, pick = '';
   const PJ = ['WQ-DEMO-0001', 'WQ-DEMO-0002', 'WQ-DEMO-0003'];
-  const SRC = { Contacts: 'contacts', Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', 'Call notes': 'actions', Invoicing: 'invoicing', Sales: 'sales' };
-  const NAME = { contacts: 'Contacts', quotes: 'Quotes', projects: 'Projects', disputes: 'Disputes', support: 'Support', marketing: 'Marketing', insights: 'Insights', expenses: 'Expenses', milestones: 'Milestones', invoicing: 'Invoicing', sales: 'Sales', actions: 'Action items' };
+  const SRC = { 'Social inbox': 'social', Contacts: 'contacts', Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', 'Call notes': 'actions', Invoicing: 'invoicing', Sales: 'sales' };
+  const NAME = { social: 'Social inbox', contacts: 'Contacts', quotes: 'Quotes', projects: 'Projects', disputes: 'Disputes', support: 'Support', marketing: 'Marketing', insights: 'Insights', expenses: 'Expenses', milestones: 'Milestones', invoicing: 'Invoicing', sales: 'Sales', actions: 'Action items' };
   const goOf = a => (a.job && PJ.includes(a.job) && ['Projects', 'Quotes'].includes(a.src)) ? { h: '#/p/' + a.job, l: 'Project' } : { h: '#/' + (SRC[a.src] || 'actions'), l: NAME[SRC[a.src] || 'actions'] };
   const est = a => a.mins || ({ P1: 45, P2: 30, P3: 20 }[a.pri] || 30);
   const fmtM = m => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm');
@@ -813,24 +817,9 @@
   }
 
   /* ---------------------------------------------------------------- MARKETING */
-  function marketing() {
-    const ch = [
-      { c: 'Website', m: [['Visitors', 412], ['Price quiz started', 58], ['Quiz finished', 31], ['Paid', 4]], note: 'Connect Google Analytics 4 for live numbers.' },
-      { c: 'Google search (SEO)', m: [['Impressions', 3260], ['Clicks', 88], ['Avg position', 18.4], ['Top query: "subcontractor quotes melbourne"', '']], note: 'Connect Google Search Console.' },
-      { c: 'LinkedIn', m: [['Followers', 146], ['Posts this month', 5], ['Engagement rate', '4.1%'], ['Profile visits', 230]], note: 'Company page analytics export.' },
-      { c: 'Google Business Profile', m: [['Searches', 190], ['Website clicks', 14], ['Calls', 3], ['Reviews', 2]], note: 'Business Profile insights.' },
-      { c: 'Email (opted-in only)', m: [['Subscribers', 37], ['Open rate', '52%'], ['Click rate', '9%'], ['Unsubscribes', 0]], note: 'Only people who asked to hear from us (Spam Act).' }
-    ];
-    const funnel = [{ l: 'Website visitors', v: 412 }, { l: 'Started price quiz', v: 58 }, { l: 'Finished quiz', v: 31 }, { l: 'Paid online', v: 4 }];
-    return {
-      html: head('Marketing', 'How each channel is performing and whether it turns into paying builders.', SAMPLE) +
-        `<div class="onote">These are sample numbers. Live numbers come in once Google Analytics, Search Console and LinkedIn are connected (all free).</div>` +
-        kpis([kpi('412', 'Website visitors (30 days)'), kpi('7.5%', 'Visitor → quiz finished'), kpi('4', 'Paid from the website'), kpi('$0', 'Ad spend', '', 'organic only so far')]) +
-        `<div class="ogrid2">` + card('From visit to paid', hbar(funnel, v => v.toLocaleString('en-AU'))) +
-        card('Next marketing moves', `<ul class="otips"><li>Post one anonymised case study a week on LinkedIn (time saved, quotes compared). No client names without written OK.</li><li>Add 3 trade pages targeting "painting quotes Melbourne" style searches.</li><li>Ask the 2 paying builders for a Google review once their job is delivered.</li></ul>`) + `</div>` +
-        `<div class="mgrid">${ch.map(x => card(x.c, `<dl class="mstat">${x.m.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v === '' ? '' : esc(typeof v === 'number' ? v.toLocaleString('en-AU') : v)}</dd></div>`).join('')}</dl><p class="tiny">${esc(x.note)}</p>`)).join('')}</div>`
-    };
-  }
+  // Marketing and Social inbox live in social.js
+  const marketing = ctx => window.WQSocial ? window.WQSocial.marketing(ctx, CH) : { html: '<p class="empty">Marketing is loading.</p>' };
+  const social = ctx => window.WQSocial ? window.WQSocial.inbox(ctx, CH) : { html: '<p class="empty">Social inbox is loading.</p>' };
 
   /* ---------------------------------------------------------------- MILESTONES */
   let msEdit = '';
@@ -1015,22 +1004,24 @@
 
   /* ---------------------------------------------------------------- CONTACTS (contacts.js) */
   function addAction(a) {
-    const it = { id: uid('A'), text: a.text, job: a.job || '', owner: a.owner || 'Tam', due: a.due || addD(1), pri: a.pri || 'P2', status: 'Not started', src: a.src || 'Contacts', log: [{ by: 'Claude', at: nowStamp(), sys: true, text: 'Added from Contacts' }] };
+    const it = { id: uid('A'), text: a.text, job: a.job || '', owner: a.owner || 'Tam', due: a.due || addD(1), pri: a.pri || 'P2', status: 'Not started', src: a.src || 'Contacts', log: [{ by: 'Claude', at: nowStamp(), sys: true, text: 'Added from ' + (a.src || 'Contacts') }] };
     DB.actions.push(it); const w = W(); (w[it.due] = w[it.due] || []).push(it.id); save(); return it;
   }
-  const CH = { DB: () => DB, save, addD, TODAY, fds, fd, rel, esc, head, kpi, kpis, card, pill, sample, money, nowStamp, callCfg, callHref, CALL_APPS, addAction };
+  const CH = { DB: () => DB, save, addD, TODAY, fds, fd, rel, esc, head, kpi, kpis, card, pill, sample, money, nowStamp, callCfg, callHref, CALL_APPS, addAction, hbar, table, live: () => LIVE.on };
   const contacts = ctx => window.WQContacts ? window.WQContacts.view(ctx, CH) : { html: '<p class="empty">Contacts is loading.</p>' };
 
   /* ---------------------------------------------------------------- DOCUMENTS (docs.js): links to the WeQuote shared drive */
   const documents = ctx => window.WQDocs ? window.WQDocs.view(ctx, CH) : { html: '<p class="empty">Documents is loading.</p>' };
 
-  const R = { documents, contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
+  const R = { documents, contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, social, milestones };
   function counts() {
+    if (window.WQSocial) window.WQSocial.sync(CH);
     return {
       actions: DB.actions.filter(a => a.status !== 'Done' && a.due && days(a.due) <= 0).length,
       support: DB.tickets.filter(t => t.status === 'Open').length + (window.WQBridge ? window.WQBridge.read().filter(e => e.from === 'client' && !DB.tickets.some(t => t.br === e.id)).length : 0),
       invoicing: DB.toInvoice.length,
-      disputes: DB.cases.filter(c => !c.closed && c.nextDue && days(c.nextDue) <= 0).length
+      disputes: DB.cases.filter(c => !c.closed && c.nextDue && days(c.nextDue) <= 0).length,
+      social: window.WQSocial ? window.WQSocial.flagged(CH) : 0
     };
   }
   window.WQOps = {

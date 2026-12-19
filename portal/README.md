@@ -73,8 +73,8 @@ and add the AI line to the privacy policy (client messages processed by Anthropi
 ## Team tabs (V8)
 
 The team side opens on **Summary** with a sidebar: Summary, Documents · Projects, Quotes, Schedule, Action items · Finance, Sales, Invoicing,
-Expenses · Contacts, Customer support, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
-(Projects stays in `app.js`, Contacts is `portal/app/contacts.js`).
+Expenses · Contacts, Customer support, Disputes & collections · Insights & strategy, Marketing, Social inbox, Milestones. Code: `portal/app/ops.js`
+(Projects stays in `app.js`, Contacts is `portal/app/contacts.js`, Marketing + Social inbox are `portal/app/social.js`).
 
 - DEMO: fictional sample data, saved in the browser only (`localStorage` key `wqp.ops.v1`).
 - LIVE (built, M8): with `API_URL` set and a team sign-in, the tabs load the real business from the Operations Sheet
@@ -88,15 +88,32 @@ Expenses · Contacts, Customer support, Disputes & collections · Insights & str
   | Sales | M_Leads + A_Builders past "Prospect" (plain prospects are only counted) |
   | Action items, Schedule | P_Actions; stage changes are written back with `p.action` op `update` |
   | Contacts | A_Builders, B_Subcontractors (Do not contact hidden), Contacts (unsubscribed hidden) |
+  | Marketing | M_Traffic (weekly spend/results per platform; `portalSetup()` adds Impressions, Clicks, Likes, Paying clients), M_Campaigns, M_Content, M_Activity, plus M_Leads by source |
+  | Social inbox | M_Social (new tab made by `portalSetup()`): one row per comment, DM or review |
   Sheet data is kept in memory only, never in `localStorage`. Your planner, comments, call notes, finance settings and
   milestones stay in this browser (`wqp.ops.live.v1`). Jobs, quotes, invoices, expenses, leads and contacts are still
-  edited in the Sheet. Support and Disputes have no Sheet tab yet, so they start empty in live mode; Marketing stays sample.
+  edited in the Sheet. Support and Disputes have no Sheet tab yet, so they start empty in live mode (flagged social questions and complaints are added to Support).
   Tests: `node test/portal-test.js` (backend) and `node test/ops-live-ui.js [shots dir]` (browser, needs Playwright).
 - Planned write-back, later: each tab reads/writes its Operations Sheet tab through the Apps Script backend:
   Sales → A_Builders (pipeline stage), Quotes → D_RFQ_Log + E_Levelling, Invoicing → F_Invoices + Stripe,
   Expenses → F_Expenses + shared drive folder `F - Finance/Expenses/FYyyyy-yy/Qn/<category>` (Claude reads each bill),
   Support → P_Chat + website messages, Disputes → new P_Cases tab, Schedule/Actions → P_Actions, Milestones → new P_Milestones tab,
   Finance → F_Invoices (paid) + Stripe payouts + F_Expenses, forecast from the plan; Insights → C_Packages + F_TimeLog, Marketing → GA4, Search Console, LinkedIn exports.
+
+### Marketing and Social inbox tabs
+
+- **Marketing**: spend, impressions, clicks, CTR, cost per click, likes, opt-ins, quote requests, paying builders and cost per quote
+  request for each platform (Google Ads, Facebook, Instagram, LinkedIn, Google Business Profile, TikTok, YouTube), with date ranges,
+  a plain-English verdict (likes are reach; a platform earns budget only by bringing quote requests), the ad budget cap ($300 to end
+  Feb), campaigns vs targets, and most-liked posts. Sheet "Source" text is mapped to a platform (Meta/fb → Facebook, ig → Instagram...).
+- **Social inbox**: every comment, DM and review sorted into Good, Hit (25+ likes, adjustable), Bad, Question or Spam. Flagged
+  ("You answer"): complaints, low reviews, questions without a standard answer, and possible jobs. Flagged questions and complaints
+  go to Customer support automatically (rule can be switched off). Each item has a drafted reply to edit and approve, Add to Sales
+  (possible job), Hide spam, Done. Auto-reply rules per category default to "draft, I approve"; auto-send needs a confirm, only
+  covers thank-yous and standard answers (hours, area, how it works, joining), never price questions, possible jobs or complaints.
+  Never hide genuine negative comments or reviews (ACCC online reviews guidance).
+- Live feed (not built): Metricool (or Meta Business Suite for Facebook/Instagram) → M_Social via its export or API/n8n; approved
+  replies go back through the same tool. Metricool Advanced (API) is needed for fully automatic sync; until then rows can be pasted.
 
 ### Contacts tab
 
