@@ -10,7 +10,8 @@ const crypto = require('crypto');
 const assert = require('assert');
 
 const code = fs.readFileSync(path.join(__dirname, '../backend/Code.gs'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '../backend/Portal.gs'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '../backend/Portal.gs'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '../backend/Ops.gs'), 'utf8');
 
 /* ---------- mock Sheet ---------- */
 function makeSheet(name, headers, rows) {

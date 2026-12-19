@@ -71,6 +71,7 @@ function portalRoute_(body) {
     case 'p.apply':     return applyProposal_(body);
     case 'p.logout':    return logout_(body);
     case 'p.docs':      return docs_(body);
+    case 'p.ops':       return opsData_(body);      // Ops.gs: team tabs from the live Sheet
     default:            return { ok: false, error: 'Unknown action' };
   }
 }
