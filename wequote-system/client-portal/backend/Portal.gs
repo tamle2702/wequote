@@ -72,6 +72,9 @@ function portalRoute_(body) {
     case 'p.logout':    return logout_(body);
     case 'p.docs':      return docs_(body);
     case 'p.ops':       return opsData_(body);      // Ops.gs: team tabs from the live Sheet
+    case 'p.invoice':   return invoiceOp_(body);    // Billing.gs
+    case 'p.discount':  return discountOp_(body);
+    case 'p.ticket':    return ticketOp_(body);
     default:            return { ok: false, error: 'Unknown action' };
   }
 }
