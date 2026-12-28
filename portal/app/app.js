@@ -9,6 +9,7 @@
   const KP = DEMO ? 'wqp.demo.' : 'wqp.'; // a demo session never touches the live one
   const K = { token: KP + 'token', role: KP + 'role', demoRole: 'wqp.demoRole' };
   const app = document.getElementById('app');
+  document.documentElement.classList.toggle('isdemo', DEMO);
   const PH = ['Received', 'Out to subbies', 'Chasing', 'Comparing', 'Done'];
 
   const S = {
@@ -57,7 +58,7 @@
   const team = () => S.me && S.me.role === 'team';
 
   const ICON = {
-    mark: '<svg viewBox="0 0 130 128" aria-hidden="true"><rect width="130" height="128" rx="30" fill="#E8262C"/><g transform="translate(14,16) scale(.78)"><rect x="0" y="0" width="74" height="26" rx="13" fill="#F07276"/><path d="M10 25 h10 l-10 9z" fill="#F07276"/><rect x="10" y="34" width="92" height="26" rx="13" fill="#F7B6B8"/><path d="M20 59 h10 l-10 9z" fill="#F7B6B8"/><rect x="20" y="68" width="108" height="40" rx="18" fill="#fff"/><path d="M34 107 h16 l-16 16z" fill="#fff"/><path d="M52 89 l10 9 l19-19" fill="none" stroke="#E8262C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g></svg>',
+    mark: '<svg viewBox="0 0 300 118" role="img" aria-label="WeQuote"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="#E8262C"/><text x="150" y="66" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="56" letter-spacing="-2" fill="#fff"><tspan font-weight="500">We</tspan>Quote</text></svg>',
     chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
     team: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.2 4.2 1.9 5 4.9"/></svg>',
     build: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/></svg>',
@@ -232,8 +233,8 @@
     app.innerHTML = `
     <div class="signin"><div class="box">
       <a class="btn ghost sm backweb" href="${esc(CFG.WEBSITE_URL || '../index.html')}" style="margin-bottom:14px">← Back to the website</a>
-      <div class="head">${ICON.mark}<h1>WeQuote <b>Portal</b></h1>
-        <div class="muted">Projects, trades, quotes and messages in one place.</div>
+      <div class="head">${ICON.mark}<h1>Good to see you.</h1>
+        <div class="muted">Every project, trade, quote and message in one place.</div>
         ${DEMO ? '<div style="margin-top:10px"><span class="demo">Demo with fictional sample data</span></div>' : ''}</div>
       <div class="doors">
         <section class="door team">
@@ -329,21 +330,19 @@
       const cur = route().tab || 'summary', cnt = window.WQOps.counts();
       let g = '';
       const nav = window.WQOps.TABS.map(t => { const h = t.g !== g ? `<div class="og">${t.g}</div>` : ''; g = t.g; const c = cnt[t.k]; return h + `<a class="onav ${cur === t.k ? 'on' : ''}" href="#/${t.k === 'summary' ? '' : t.k}">${t.i}<span>${t.l}</span>${c ? `<em>${c}</em>` : ''}</a>`; }).join('');
-      const title = (window.WQOps.TABS.find(t => t.k === cur) || {}).l || '';
       return `<div class="ows"><aside class="oside" id="oside">
-        <a class="obrand" href="#/">${ICON.mark}<span>We<b>Quote</b></span><small>Team</small></a>
+        <a class="obrand" href="#/">${ICON.mark}</a>
         <nav class="onavs">${nav}</nav>
-        <div class="oside-f"><a class="btn sm backweb wide2" href="${esc(CFG.WEBSITE_URL || '../index.html')}">← Back to website</a></div></aside>
+        <div class="oside-f"><a href="${esc(CFG.WEBSITE_URL || '../index.html')}">← Back to website</a>
+          <div class="om"><b>${esc(me.name || me.email || '')}<small>${DEMO ? 'Sample data' : esc(me.email || '')}</small></b><button data-out="1">Sign out</button></div></div></aside>
         <div class="oscrim" id="oscrim"></div>
         <div class="omain"><header class="otop"><button class="omenu" id="omenu" aria-label="Open menu">☰</button>
-          <a class="btn sm backweb otop-back" href="${esc(CFG.WEBSITE_URL || '../index.html')}" title="Back to the WeQuote website">← Website</a>
-          <b class="otitle">${esc(title)}</b><span class="sp"></span>${DEMO ? '<span class="demo">Demo data</span>' : ''}
-          <div class="who"><b>${esc(me.name || me.email || '')}</b>${esc(me.email || '')}</div><button class="btn ghost sm" id="out">Sign out</button></header>
+          <a class="otop-l" href="#/" aria-label="Summary">${ICON.mark}</a><span class="sp"></span>${DEMO ? '<span class="demo">Sample data</span>' : ''}</header>
           <main class="owrap">${inner}</main></div></div>`;
     }
     return `<header class="top"><div class="wrap">
       <a class="btn sm backweb" href="${esc(CFG.WEBSITE_URL || '../index.html')}" title="Back to the WeQuote website">← Website</a>
-      <a class="brand" href="#/">${ICON.mark}<span>We<b>Quote</b></span><span class="tag">${team() ? 'Team' : 'Client'}</span></a>
+      <a class="brand" href="#/">${ICON.mark}<span class="tag">${team() ? 'Team' : 'Client'}</span></a>
       ${DEMO ? '<span class="demo">Demo data</span>' : ''}
       <span class="sp"></span>
       <div class="who"><b>${esc(me.name || me.email || '')}</b>${esc(team() ? me.email : (me.company || me.email || ''))}</div>
@@ -351,7 +350,7 @@
     </div></header><main class="wrap">${inner}</main>`;
   }
   function bindShell() {
-    const b = app.querySelector('#out'); if (b) b.onclick = () => signOut();
+    app.querySelectorAll('#out,[data-out]').forEach(b => { b.onclick = () => signOut(); });
     const m = app.querySelector('#omenu'), side = app.querySelector('#oside'), sc = app.querySelector('#oscrim');
     if (m) { m.onclick = () => { side.classList.add('open'); sc.classList.add('open'); }; sc.onclick = () => { side.classList.remove('open'); sc.classList.remove('open'); }; }
     app.querySelectorAll('.onav').forEach(a => a.addEventListener('click', () => { if (side) side.classList.remove('open'); if (sc) sc.classList.remove('open'); }));

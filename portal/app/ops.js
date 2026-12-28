@@ -235,28 +235,43 @@
     const lateA = openA.filter(a => a.due && days(a.due) < 0);
     const openT = DB.tickets.filter(t => t.status !== 'Resolved');
     const web = (window.WQBridge ? window.WQBridge.read().filter(e => e.from === 'client') : []);
-    const plan = (W()[TODAY] || []).map(id => DB.actions.find(a => a.id === id)).filter(a => a && a.status !== 'Done').slice(0, 6);
     const alerts = [];
     overdue.forEach(i => alerts.push(['red', `${i.id} is ${Math.abs(days(i.due))} days overdue (${money(i.amt)}, ${client(i.client).name})`, 'disputes']));
     lateA.forEach(a => alerts.push(['red', `Overdue action: ${a.text}`, 'actions']));
     DB.quotes.filter(q => job(q.job) && job(q.job).stage !== 'Delivered' && q.quotes.length < 3 && days(job(q.job).quotesDue) <= 3).forEach(q => alerts.push(['amber', `${q.trade} on ${jobName(q.job)}: ${q.quotes.length} of ${q.invited} quotes in, due ${fds(job(q.job).quotesDue)}`, 'quotes']));
     openT.filter(t => t.pri === 'High').forEach(t => alerts.push(['amber', `Support: ${t.subj}`, 'support']));
     if (web.length) alerts.unshift(['blue', `${web.length} update${web.length === 1 ? '' : 's'} from builders on the website dashboard`, 'support']);
-    const pipe = ['New', 'Contacted', 'Conversation', 'Trial', 'Paying'].map(s => ({ l: s, v: DB.leads.filter(l => l.stage === s).length }));
+    const hr = new Date().getHours(), part = hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening', name = esc((ctx.me && ctx.me.name || 'Tam').split(' ')[0]);
+    const all = (W()[TODAY] || []).map(id => DB.actions.find(a => a.id === id)).filter(Boolean), left = all.filter(a => a.status !== 'Done');
+    const mins = sum(left, est), long = m => m < 60 ? m + ' minutes' : m % 60 < 10 ? Math.floor(m / 60) + (m < 120 ? ' hour' : ' hours') : m % 60 > 50 ? Math.ceil(m / 60) + ' hours' : Math.floor(m / 60) + '½ hours';
+    const line = !all.length ? 'Nothing is planned for today. Open the schedule when you’re ready.' : !left.length ? 'Everything on today’s list is done. Nice work.' : `${left.length === 1 ? 'One thing' : left.length + ' things'} on today’s list, about ${long(mins)} of work.`;
+    const full = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+    const STG = ['Received', 'Out to subbies', 'Chasing', 'Comparing', 'Delivered'];
+    const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.500 4.500L19 7.500"/></svg>';
+    const jrow = j => {
+      const q = DB.quotes.filter(x => x.job === j.id), got = sum(q, x => x.quotes.length), inv = sum(q, x => x.invited), n = STG.indexOf(j.stage), late = days(j.quotesDue) < 0;
+      return `<li><a href="#/${PJ.includes(j.id) ? 'p/' + esc(j.id) : 'projects'}"><span>${esc(j.name)}<small>${esc(client(j.client).name)}${j.suburb ? ', ' + esc(j.suburb) : ''}</small></span>
+        <span class="tk">${STG.map((s, i) => `<i class="${i <= n ? 'f' : ''}"></i>`).join('')}<em>${esc(j.stage)}</em></span><span class="n">${inv ? got + ' of ' + inv + ' quotes' : ''}</span><span class="n ${late ? 'late' : ''}">${j.quotesDue ? (late ? 'Late, ' : 'Due ') + fds(j.quotesDue) : ''}</span></a></li>`;
+    };
     return {
-      html: head('Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening') + ', ' + esc((ctx.me && ctx.me.name || 'Tam').split(' ')[0]), fd(TODAY) + ' · everything that needs you today, in one place.', sample) +
-        kpis([kpi(money(sum(paidM, i => i.amt)), 'Paid this month', '', paidM.length + ' invoices · no GST (not registered)'), kpi(money(sum(unpaid, i => i.amt)), 'Unpaid invoices', overdue.length ? 'hot' : '', overdue.length + ' overdue'),
-          kpi(live.length, 'Live jobs', '', dueWk.length + ' with quotes due this week'), kpi(openA.length, 'Open actions', lateA.length ? 'warn' : '', lateA.length + ' overdue'), kpi(openT.length, 'Support tickets open', '', 'reply within 2 business hours')]) +
-        `<div class="ogrid2">` +
-        card('Plan for today', (plan.length ? `<ol class="oplan">${plan.map(a => `<li><b>${esc(a.text)}</b><span>${esc(a.owner)}${a.job ? ' · ' + esc(jobName(a.job)) : ''}</span>${pill(a.pri, a.pri === 'P1' ? 'red' : '')}</li>`).join('')}</ol>` : '<p class="empty">Nothing planned yet. Open Schedule to plan the day.</p>'), '<a class="olink" href="#/schedule">Plan the week →</a>') +
-        card('Needs attention', `<ul class="oalerts">${alerts.slice(0, 8).map(a => `<li class="${a[0]}"><a href="#/${a[2]}">${esc(a[1])}</a></li>`).join('') || '<li class="empty">All clear.</li>'}</ul>`) +
-        `</div><div class="ogrid3">` +
-        card('Jobs by stage', hbar(['Received', 'Out to subbies', 'Chasing', 'Comparing', 'Delivered'].map(s => ({ l: s, v: DB.jobs.filter(j => j.stage === s).length }))), '<a class="olink" href="#/projects">Projects →</a>') +
-        card('Sales pipeline', hbar(pipe), '<a class="olink" href="#/sales">Sales →</a>') +
-        card('Quotes due next 7 days', `<ul class="olist">${dueWk.map(j => `<li><span>${esc(j.name)}<small>${esc(client(j.client).name)}</small></span>${dueTag(j.quotesDue)}</li>`).join('') || '<li class="empty">None.</li>'}</ul>`, '<a class="olink" href="#/quotes">Quotes →</a>') +
-        `</div>`
+      html: `<section class="hi9"><div class="hiSky"></div><div class="hiIn"><p>${full}</p><h1>Good ${part}, ${name}.</h1><p>${line}</p></div></section>` +
+        kpis([kpi(money(sum(paidM, i => i.amt)), 'Paid this month'), kpi(money(sum(unpaid, i => i.amt)), 'Still to be paid', '', overdue.length ? overdue.length + ' overdue' : 'nothing overdue'),
+          kpi(live.length, 'Live jobs', '', dueWk.length + ' with quotes due this week'), kpi(openT.length, 'Support tickets open')]) +
+        `<div class="day9"><section><div class="sh9"><h2>Today</h2><a class="olink" href="#/schedule">Plan the week</a></div>
+          ${all.length ? `<ol class="td9">${all.slice(0, 8).map(a => { const g = goOf(a), d = a.status === 'Done'; return `<li class="${d ? 'done' : ''}"><button data-tick="${esc(a.id)}" aria-pressed="${d}" aria-label="${d ? 'Mark not done: ' : 'Mark done: '}${esc(a.text)}"><i>${tick}</i></button><a href="${g.h}">${esc(a.text)}<small>${esc(a.owner)}${a.job ? ', ' + esc(jobName(a.job)) : ''}</small></a><span>${est(a)} min</span></li>`; }).join('')}</ol>` : '<p class="muted">Pick what matters in the schedule and it shows up here.</p>'}</section>
+        <section><div class="sh9"><h2>Needs you</h2></div>${alerts.length ? `<ul class="at9">${alerts.slice(0, 6).map(a => `<li class="${a[0]}"><a href="#/${a[2]}">${esc(a[1])}</a></li>`).join('')}</ul>` : '<p class="muted">All clear.</p>'}</section></div>
+        <section class="ps9"><div class="sh9"><h2>Live jobs</h2><a class="olink" href="#/projects">All projects</a></div>${live.length ? `<ul class="jb9">${live.sort((a, b) => a.quotesDue < b.quotesDue ? -1 : 1).map(jrow).join('')}</ul>` : '<p class="muted">No live jobs yet.</p>'}</section>
+        <section class="ps9"><div class="sh9"><h2>Builders we’re talking to</h2><a class="olink" href="#/sales">Open sales</a></div><div class="pp9">${['New', 'Contacted', 'Conversation', 'Trial', 'Paying'].map(s => `<a href="#/sales"><b>${DB.leads.filter(l => l.stage === s).length}</b>${s}</a>`).join('')}</div></section>`,
+      bind(el, re) {
+        el.querySelectorAll('[data-tick]').forEach(b => b.onclick = () => {
+          const a = DB.actions.find(x => x.id === b.dataset.tick); if (!a) return;
+          const undo = a.status === 'Done'; if (!undo) wasStage[a.id] = a.status;
+          setStage(a, undo ? wasStage[a.id] || 'Not started' : 'Done'); save(); re(undo ? 'Back on the list' : 'Done. Tap again to undo.');
+        });
+      }
     };
   }
+  const wasStage = {}; // so a ticked-off task can go back to the stage it had
 
   /* ---------------------------------------------------------------- SALES */
   const STAGES = ['New', 'Contacted', 'Conversation', 'Trial', 'Paying', 'Lost'];
@@ -575,7 +590,7 @@
   const score = a => { const j = job(a.job); const u = j ? URG[j.urgency] || 1 : 1; const p = { P1: 3, P2: 2, P3: 1 }[a.pri] || 1; const d = a.due ? days(a.due) : 30; return p * 10 + u * 5 + (d < 0 ? 20 : d === 0 ? 12 : d <= 2 ? 6 : 0); };
   const ASTG = ['Not started', 'Started', 'In progress', 'Done'];
   const SPCT = { 'Not started': 0, Started: 25, 'In progress': 60, Done: 100 };
-  const SCOL = { 'Not started': '#C9C0BC', Started: '#E89B21', 'In progress': '#2E8BDB', Done: '#2F9E62' };
+  const SCOL = { 'Not started': '#BDBDB8', Started: '#C9913A', 'In progress': '#5B84B1', Done: '#3F8F66' };
   const stOf = a => (ASTG.includes(a.status) ? a.status : 'Not started');
   const nowStamp = () => { const d = new Date(); return isoOf(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
   const fstamp = s => { if (!s) return ''; const [d, t] = s.split(' '); return (d === TODAY ? 'Today' : d === addD(-1) ? 'Yesterday' : fds(d)) + (t ? ' ' + t : ''); };
@@ -587,7 +602,7 @@
   function migrateActions() {
     if (DB.actV2) return; DB.actV2 = 1;
     const s = (id, st, extra) => { const a = DB.actions.find(x => x.id === id); if (a && stOf(a) === 'Not started' && a.status !== 'Done') Object.assign(a, { status: st, startedAt: addD(-1) }, extra || {}); };
-    s('A-02', 'In progress', { note: '2 of 3 plasterboard quotes in. Bravo Plastering still to come.', log: [{ by: 'Claude', at: addD(-1) + ' 16:10', sys: true, text: 'Not started → Started' }, { by: 'Claude', at: TODAY + ' 09:05', sys: true, text: 'Started → In progress' }, { by: 'Claude', at: TODAY + ' 09:06', text: 'Levelled Alpha and Charlie. Charlie excludes patching to existing walls, adjusted +$1,850.' }] });
+    s('A-02', 'In progress', { note: '2 of 3 plasterboard quotes in. Bravo Plastering still to come.', log: [{ by: 'Claude', at: addD(-1) + ' 16:10', sys: true, text: 'Not started → Started' }, { by: 'Claude', at: TODAY + ' 09:05', sys: true, text: 'Started → In progress' }, { by: 'Claude', at: TODAY + ' 09:06', text: 'Compared Alpha and Charlie. Charlie excludes patching to existing walls, adjusted +$1,850.' }] });
     s('A-04', 'Started', { log: [{ by: 'Tam', at: TODAY + ' 08:40', sys: true, text: 'Not started → Started' }, { by: 'Tam', at: TODAY + ' 08:41', text: 'Checking tile spec with the builder before I approve.' }] });
     s('A-05', 'Started', { log: [{ by: 'Claude', at: TODAY + ' 10:20', sys: true, text: 'Not started → Started' }] });
     s('A-07', 'In progress', { note: 'Offer: re-run ceilings to 2 more subbies at no charge, or 50% refund of that trade.', log: [{ by: 'Tam', at: addD(-1) + ' 15:30', sys: true, text: 'Not started → In progress' }] });
@@ -856,7 +871,7 @@
     { id: 'M10', t: 'Data for AI estimates', ph: 'Ongoing', due: 'From first job', st: 'In progress', items: [T_('Claude', 'Benchmark consent on every quote form', 1, '5 Dec'), T_('Claude', 'Benchmark tab live', 1, '12 Dec'), T_('Claude', 'Consent line in every RFQ email'), T_('Claude', 'Log every consented quote from the first real job'), T_('Claude', 'First indicative model at 50+ quotes in one trade')] }],
     log: [['5 Dec', 'Applied for the WEQUOTE business name, bought wequote.com.au, built the Sheet A–C'], ['7 Dec', 'Google Workspace live; Sheet became the system of record; ops dashboard and briefing page'], ['9 Dec', 'Business name WEQUOTE active'], ['10 Dec', 'First builder feedback call'], ['11 Dec', 'Email fully authenticated (SPF, DKIM, DMARC); Pocket connected'], ['14 Dec', 'Website V7.1 with 55 trades'], ['15 Dec', 'Everything moved into the private GitHub repo; portal phase 0'], ['16 Dec', 'Website V8: site + client dashboard + team portal in one'], ['17 Dec', 'Portal: action stages, click-to-call, AI call notes']] }; }
   function J() { if (!DB.journey || DB.journey.v !== JV) { DB.journey = jSeed(); save(); } return DB.journey; }
-  const JST = { 'Not started': '#C9C0BC', Started: '#E89B21', 'In progress': '#2E8BDB', Done: '#2F9E62' };
+  const JST = { 'Not started': '#BDBDB8', Started: '#C9913A', 'In progress': '#5B84B1', Done: '#3F8F66' };
   let jOpen = '';
   function journeyHtml() {
     const j = J(), all = j.ms.flatMap(m => m.items), done = all.filter(i => i.d).length, pct = Math.round(done / all.length * 100);
