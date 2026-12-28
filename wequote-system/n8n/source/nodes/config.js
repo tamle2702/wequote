@@ -1,13 +1,17 @@
-// WeQuote settings. Change values here, then save the workflow. Same block in W2, W3 and W4.
+// WeQuote settings. Change values here, then save the workflow. Same block in W1, W2, W3, W4 and W0: change them all the same way.
 return [{ json: {
   SPREADSHEET_ID: '1bNQRCPdrK0As0_4tf0T2BOPik7BsVnr34iiuNWOjy6E',
   SHEETS_BASE: 'https://sheets.googleapis.com/v4',
   GMAIL_BASE: 'https://gmail.googleapis.com/gmail/v1',
+  DRIVE_BASE: 'https://www.googleapis.com/drive/v3',
+  DRIVE_UPLOAD_BASE: 'https://www.googleapis.com/upload/drive/v3',
   GMAIL_WEB: 'https://mail.google.com/mail/?authuser=tam@wequote.com.au#all/',
   SENDER_NAME: 'Tam Le',
   SENDER_EMAIL: 'tam@wequote.com.au',
   SENDER_PHONE: '',            // e.g. '04xx xxx xxx' - shown in the email signature when filled
   OWN_DOMAIN: 'wequote.com.au',
+  BUSINESS_ABN: '11 751 126 196', // shown in the email footer (Spam Act: identify the sender). Change to the Pty Ltd ABN once it exists.
+  BUSINESS_LOCATION: 'Melbourne VIC',
   NOTIFY_EMAIL: 'tam@wequote.com.au',
   TEST_MODE: true,             // true = every email goes to TEST_RECIPIENT with [TEST] in the subject. Set false only after the dry run.
   TEST_RECIPIENT: 'tam@wequote.com.au',
@@ -19,4 +23,9 @@ return [{ json: {
   SHUTDOWN_TO: '',             // ...to this date inclusive (Christmas shutdown)
   CLAUDE_MODEL: 'claude-opus-5-5',
   PROCESSED_LABEL: 'wq-processed',
+  // W1 intake
+  INTAKE_LABEL: 'wq-new-job',       // put this Gmail label on a builder's job request (or let a filter do it); W1 picks it up
+  INTAKE_DONE_LABEL: 'wq-intake-done',
+  JOBS_PARENT_FOLDER_ID: '',        // Drive folder ID of "C - Jobs and Tenders" on the WeQuote shared drive (the part after /folders/ in its link)
+  INTAKE_PRICE_TYPE: 'Standard',    // price type W1 puts on new packages; change to 'Trial' during paid trials
 } }];
