@@ -1,11 +1,13 @@
 /* WeQuote Portal: team + client project portal. Vanilla JS, no build step.
    Talks to the Apps Script backend (wequote-system/client-portal/backend: Code.gs + Portal.gs).
-   With no API_URL in config.js it runs a demo on fictional sample data (demo-data.js). */
+   With no API_URL in config.js, on an address not in LIVE_HOSTS, or with ?demo=team, it runs a demo on fictional sample data (demo-data.js). */
 (function () {
   'use strict';
   const CFG = window.WQ_PORTAL_CONFIG || {};
-  const DEMO = !CFG.API_URL || /[?&]demo=1/.test(location.search);
-  const K = { token: 'wqp.token', role: 'wqp.role', demoRole: 'wqp.demoRole' };
+  const PREVIEW = !!CFG.API_URL && !!CFG.LIVE_HOSTS && CFG.LIVE_HOSTS.indexOf(location.hostname) < 0;
+  const DEMO = !CFG.API_URL || PREVIEW || /[?&]demo=(1|team)\b/.test(location.search);
+  const KP = DEMO ? 'wqp.demo.' : 'wqp.'; // a demo session never touches the live one
+  const K = { token: KP + 'token', role: KP + 'role', demoRole: 'wqp.demoRole' };
   const app = document.getElementById('app');
   const PH = ['Received', 'Out to subbies', 'Chasing', 'Comparing', 'Done'];
 
@@ -71,7 +73,7 @@
     if (DEMO) return demoApi(action, body);
     const res = await fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' });
     const out = await res.json();
-    if (!out.ok && out.code === 'AUTH') { signOut(true); throw new Error(out.error || 'Please sign in again.'); }
+    if (!out.ok && out.code === 'AUTH') { signMsg = 'Your sign-in has expired. Please sign in again.'; signOut(true); throw new Error(signMsg); }
     if (!out.ok) throw new Error(out.error || 'Something went wrong.');
     return out;
   }
@@ -216,7 +218,7 @@
 
   /* ---------------------------------------------------------------- auth */
   function signOut(silent) {
-    api('p.logout').catch(() => {});
+    if (store.get(K.token)) api('p.logout').catch(() => {});
     store.del(K.token); store.del(K.role); store.del(K.demoRole);
     S.me = null; S.projects = null; S.project = null;
     if (!silent) toast('Signed out');
@@ -224,7 +226,9 @@
     render();
   }
 
+  let signMsg = ''; // why the last session ended; stays up until the next sign-in
   function renderSignIn(msg) {
+    msg = signMsg = msg || signMsg;
     app.innerHTML = `
     <div class="signin"><div class="box">
       <a class="btn ghost sm backweb" href="${esc(CFG.WEBSITE_URL || '../index.html')}" style="margin-bottom:14px">← Back to the website</a>
@@ -238,6 +242,7 @@
           <p>For WeQuote staff. Sign in with your @${esc(CFG.TEAM_DOMAIN || 'wequote.com.au')} Google account.</p>
           <div class="gbtn" id="gbtn"></div>
           ${DEMO ? '<button class="btn dark wide" id="demoTeam">Continue as team (demo)</button>' : ''}
+          ${PREVIEW && CFG.LIVE_URL ? `<div class="muted small" style="margin-top:10px">This is a preview. For real jobs, <a href="${esc(CFG.LIVE_URL)}" target="_blank" rel="noopener">open the live portal</a>.</div>` : ''}
           <div class="err" id="teamErr" hidden></div>
         </section>
         ${CFG.CLIENT_LOGIN_URL ? `<section class="door client">
@@ -267,8 +272,8 @@
       </div>
       <div class="fine">Not a client yet? <a href="${esc(CFG.WEBSITE_URL || '#')}">Get quotes from WeQuote</a> · Help: ${esc(CFG.SUPPORT_EMAIL || '')}</div>
     </div></div>`;
-    if (msg) { const e = app.querySelector('#clientErr'); e.textContent = msg; e.hidden = false; }
     const teamErr = t => { const e = app.querySelector('#teamErr'); e.textContent = t; e.hidden = !t; };
+    if (msg) { const e = app.querySelector('#clientErr') || app.querySelector('#teamErr'); e.textContent = msg; e.hidden = false; }
     if (DEMO) app.querySelector('#demoTeam').onclick = () => finishLogin(api('p.teamLogin', { credential: 'demo' }), teamErr);
     else if (CFG.GOOGLE_CLIENT_ID) loadGoogle(teamErr);
     else teamErr('Team sign-in is not set up yet (Google client ID missing in config.js).');
@@ -731,7 +736,7 @@
     if (!store.get(K.token)) return renderSignIn();
     try {
       const r = await api('p.me');
-      S.me = r.me;
+      S.me = r.me; signMsg = '';
       S.projects = null;
       await render();
     } catch (e) { store.del(K.token); renderSignIn(e.message); }

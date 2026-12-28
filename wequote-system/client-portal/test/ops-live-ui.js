@@ -38,7 +38,7 @@ const srv = http.createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
   if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   let body = fs.readFileSync(f);
-  if (f.endsWith('config.js')) body = Buffer.from(String(body).replace("API_URL: ''", "API_URL: '" + API + "'"));
+  if (f.endsWith('config.js')) body = Buffer.from(String(body).replace(/API_URL: '[^']*'/, "API_URL: '" + API + "'").replace("LIVE_HOSTS: [", "LIVE_HOSTS: ['localhost', '127.0.0.1', "));
   res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html' });
   res.end(body);
 }).listen(8798);
