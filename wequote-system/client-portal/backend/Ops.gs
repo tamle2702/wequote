@@ -13,6 +13,8 @@
  *   Sales                          <- A_Builders (Stage) + M_Leads (website forms)
  *   Action items                   <- P_Actions (status changes are written back with p.action op 'update')
  *   Contacts                       <- A_Builders, B_Subcontractors, Contacts
+ *   Marketing                      <- M_Traffic (weekly spend and results by platform), M_Campaigns, M_Content, M_Activity
+ *   Social inbox                   <- M_Social (comments, DMs, reviews; filled by the social tool or n8n)
  *
  * Nothing here writes to the Sheet. Edits to jobs, quotes, invoices, expenses and leads stay in the Sheet.
  * Clients never reach this: teamOnly_ refuses them.
@@ -53,6 +55,11 @@ function opsData_(body) {
   const invRaw = readTab_('F_Invoices').filter(function (i) { return str_(i['Invoice no.']); });
   const expRaw = readTab_('F_Expenses').filter(function (e) { return num_(e['Amount ex-GST']) || num_(e['Total']); });
   const leadRaw = readTab_('M_Leads').filter(function (l) { return str_(l['Lead ID']); });
+  const trafficRaw = readTab_('M_Traffic').filter(function (t) { return str_(t['Source']) && (fmtDate_(t['Week of']) || str_(t['Week of'])); });
+  const campRaw = readTab_('M_Campaigns').filter(function (c) { return str_(c['Campaign ID']); });
+  const contentRaw = readTab_('M_Content').filter(function (c) { return str_(c['Content ID']); });
+  const actLogRaw = readTab_('M_Activity').filter(function (a) { return str_(a['Activity ID']) || fmtDate_(a['Date']); });
+  const socialRaw = readTab_('M_Social').filter(function (m) { return str_(m['Message']); });
   const actRaw = readTab_(PTABS.ACTIONS).filter(function (a) { return str_(a['Action ID']) && str_(a['Status']) !== 'Cancelled'; });
 
   const by = function (list, key) { const o = {}; list.forEach(function (r) { const k = str_(r[key]); (o[k] = o[k] || []).push(r); }); return o; };
@@ -165,8 +172,33 @@ function opsData_(body) {
       last: fmtDate_(p['Last touch']) || fmtDate_(p['Last call']), about: [], log: [], sheet: 'Contacts' });
   });
 
+  // Marketing (read-only; Tam fills M_Traffic each Monday from Ads Manager / Google Ads, or the social tool does)
+  const traffic = trafficRaw.map(function (t) {
+    return { wk: fmtDate_(t['Week of']) || str_(t['Week of']).slice(0, 10), src: str_(t['Source']), camp: str_(t['Campaign ID']), spend: num_(t['Spend $']),
+      impr: num_(t['Impressions']), clicks: num_(t['Clicks']), likes: num_(t['Likes']), visits: num_(t['Visits']), optins: num_(t['Opt-ins']),
+      quotes: num_(t['Quote requests']), paying: num_(t['Paying clients']), note: str_(t['Notes']) };
+  });
+  const campaigns = campRaw.map(function (c) {
+    return { id: str_(c['Campaign ID']), name: str_(c['Name']), status: str_(c['Status']), start: fmtDate_(c['Start']) || str_(c['Start']), end: fmtDate_(c['End']) || str_(c['End']),
+      ch: str_(c['Channel']), budget: num_(c['Budget $']), tVisits: num_(c['Target visits']), tOptins: num_(c['Target opt-ins']), tQuotes: num_(c['Target quote requests']), note: str_(c['Notes']) };
+  });
+  const content = contentRaw.map(function (c) {
+    return { id: str_(c['Content ID']), date: fmtDate_(c['Posted date']) || fmtDate_(c['Planned date']), ch: str_(c['Channel']), camp: str_(c['Campaign ID']),
+      topic: str_(c['Topic']), status: str_(c['Status']), link: /^https:\/\//.test(str_(c['Link'])) ? str_(c['Link']) : '',
+      likes: num_(c['Reactions']), comments: num_(c['Comments']), impr: num_(c['Impressions']), visits: num_(c['Visits']), optins: num_(c['Opt-ins']) };
+  });
+  const activity = actLogRaw.map(function (a) { return { date: fmtDate_(a['Date']), ch: str_(a['Channel']), outcome: str_(a['Outcome']), mins: num_(a['Minutes']) }; });
+  const social = socialRaw.map(function (m) {
+    const rec = m['Received'];
+    const at = isDate_(rec) ? Utilities.formatDate(toDate_(rec), 'Australia/Melbourne', 'yyyy-MM-dd HH:mm') : str_(rec).slice(0, 16);
+    return { id: str_(m['Item ID']) || ('SOC-R' + m._row), at: at, plat: str_(m['Platform']), kind: str_(m['Type']) || 'Comment', who: str_(m['From']),
+      post: str_(m['Post']), text: str_(m['Message']).slice(0, 2000), likes: num_(m['Likes']), stars: num_(m['Stars']),
+      link: /^https:\/\//.test(str_(m['Link'])) ? str_(m['Link']) : '', cat: str_(m['Category']).toLowerCase(), status: str_(m['Status']), reply: str_(m['Reply']) };
+  });
+
   return {
     ok: true, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
-    data: { clients: clients, jobs: jobs, quotes: quotes, invoices: invoices, toInvoice: toInvoice, expenses: expenses, leads: leads, actions: actions, contacts: contacts }
+    data: { clients: clients, jobs: jobs, quotes: quotes, invoices: invoices, toInvoice: toInvoice, expenses: expenses, leads: leads, actions: actions, contacts: contacts,
+      traffic: traffic, campaigns: campaigns, content: content, activity: activity, social: social }
   };
 }

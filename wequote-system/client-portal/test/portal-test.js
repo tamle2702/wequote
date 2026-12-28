@@ -263,6 +263,20 @@ test('ops (M8): team gets live Sheet data for the business tabs; clients never d
   sheets.M_Leads = makeSheet('M_Leads', ['Lead ID', 'Date', 'Form', 'Name', 'Company', 'Role', 'Email', 'Phone', 'Source', 'Campaign ID', 'Consent', 'Consent date', 'Page', 'Tender close date', 'Trades', 'Status', 'Next action', 'Next action date'], [
     { 'Lead ID': 'LEAD-0001', 'Form': 'Quote request', 'Name': 'Robin', 'Company': 'Lead Co (test)', 'Status': 'Call booked', 'Next action date': d('22/12/2026') }
   ]);
+  sheets.M_Traffic = makeSheet('M_Traffic', ['Week of', 'Source', 'Campaign ID', 'Visits', 'Opt-ins', 'Quote requests', 'Spend $', 'Notes', 'Impressions', 'Clicks', 'Likes', 'Paying clients'], [
+    { 'Week of': d('07/12/2026'), 'Source': 'Meta', 'Campaign ID': 'CMP-0005', 'Visits': 12, 'Opt-ins': 1, 'Quote requests': 0, 'Spend $': '$37.50', 'Likes': 40 },
+    { 'Week of': d('07/12/2026'), 'Source': 'Google Ads', 'Visits': 6, 'Quote requests': 1, 'Spend $': 15 }
+  ]);
+  sheets.M_Campaigns = makeSheet('M_Campaigns', ['Campaign ID', 'Name', 'Status', 'Start', 'End', 'Channel', 'Budget $', 'Target visits', 'Target opt-ins', 'Target quote requests'], [
+    { 'Campaign ID': 'CMP-0005', 'Name': 'Channel test: Meta Reels', 'Status': 'Planned', 'Start': '2027-01-11', 'End': '2027-02-06', 'Channel': 'Meta', 'Budget $': 150, 'Target visits': 40 }
+  ]);
+  sheets.M_Content = makeSheet('M_Content', ['Content ID', 'Planned date', 'Channel', 'Campaign ID', 'Video', 'Topic', 'Status', 'Link', 'Posted date', 'Reactions', 'Comments', 'Impressions', 'Visits', 'Opt-ins'], [
+    { 'Content ID': 'CNT-0001', 'Channel': 'LinkedIn', 'Topic': 'Why I started (test)', 'Status': 'Posted', 'Link': 'javascript:alert(1)', 'Reactions': 22 }
+  ]);
+  sheets.M_Social = makeSheet('M_Social', ['Item ID', 'Received', 'Platform', 'Type', 'From', 'Post', 'Message', 'Likes', 'Stars', 'Link', 'Category', 'Status', 'Reply', 'Notes'], [
+    { 'Item ID': 'SOC-0001', 'Platform': 'Facebook', 'Type': 'Comment', 'From': 'Test Person', 'Message': 'Do you cover Geelong?', 'Likes': 3, 'Link': 'https://facebook.com/x' },
+    { 'Item ID': 'SOC-0002', 'Platform': 'Instagram', 'Message': '' }
+  ]);
   const ab = sheets.A_Builders.grid, stCol = ab[3].length;
   ab[3].push('Stage'); ab[4][stCol] = 'Trial paid'; ab[5][stCol] = 'Prospect';
   const r = call(ctx, { action: 'p.ops', token: team });
@@ -301,6 +315,11 @@ test('ops (M8): team gets live Sheet data for the business tabs; clients never d
   assert.ok(D.contacts.some(c => c.id === 'CUS-9001' && c.kind === 'Company' && c.type === 'Client'));
   assert.ok(!D.contacts.some(c => c.name === 'Delta Decorators'), 'do not contact subbie hidden');
   assert.strictEqual(D.contacts.find(c => c.id === 'CON-9001').co, 'CUS-9001');
+  // marketing + social inbox
+  assert.strictEqual(D.traffic.length, 2); assert.strictEqual(D.traffic[0].spend, 37.5); assert.strictEqual(D.traffic[0].likes, 40); assert.strictEqual(D.traffic[0].wk, '2026-12-07');
+  assert.strictEqual(D.campaigns[0].budget, 150);
+  assert.strictEqual(D.content[0].likes, 22); assert.strictEqual(D.content[0].link, '', 'unsafe content link dropped');
+  assert.strictEqual(D.social.length, 1, 'empty messages skipped'); assert.strictEqual(D.social[0].plat, 'Facebook'); assert.strictEqual(D.social[0].link, 'https://facebook.com/x');
   // read-only: nothing written
   assert.strictEqual(ctx.__api.readTab_('F_Invoices').length, 2);
 });

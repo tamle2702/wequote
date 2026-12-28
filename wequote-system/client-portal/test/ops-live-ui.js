@@ -22,6 +22,12 @@ sheets.F_Expenses = makeSheet('F_Expenses', ['Date', 'Category', 'Supplier', 'De
 sheets.M_Leads = makeSheet('M_Leads', ['Lead ID', 'Date', 'Form', 'Name', 'Company', 'Role', 'Status', 'Next action', 'Next action date', 'Source'], [
   { 'Lead ID': 'LEAD-0001', 'Form': 'Quote request', 'Name': 'Robin', 'Company': 'Lead Co (test)', 'Status': 'New', 'Next action': 'Reply today', 'Source': 'Website' }
 ]);
+sheets.M_Traffic = makeSheet('M_Traffic', ['Week of', 'Source', 'Campaign ID', 'Visits', 'Opt-ins', 'Quote requests', 'Spend $', 'Likes'], [
+  { 'Week of': d('14/12/2026'), 'Source': 'TikTok (test)', 'Visits': 5, 'Quote requests': 1, 'Spend $': 21, 'Likes': 9 }
+]);
+sheets.M_Social = makeSheet('M_Social', ['Item ID', 'Received', 'Platform', 'Type', 'From', 'Post', 'Message', 'Likes', 'Stars', 'Link', 'Category', 'Status', 'Reply', 'Notes'], [
+  { 'Item ID': 'SOC-0001', 'Platform': 'Facebook', 'Type': 'Comment', 'From': 'Test Person', 'Message': 'Total scam, nobody called back (test)', 'Likes': 2 }
+]);
 sheets.E_Levelling = makeSheet('E_Levelling', ['Line ID', 'Package ID', 'Subcontractor', 'Quoted ex-GST', 'Recommend (Y)'], []);
 const ctx = makeContext(sheets);
 addPortalTabs(sheets, ctx);
@@ -67,7 +73,8 @@ const srv = http.createServer((req, res) => {
   };
   await check('summary', ['Live', 'Office fit-out']);
   const side = await page.innerText('.onav[href="#/support"]').catch(() => '');
-  results.push([/\d/.test(side) ? 'FAIL' : 'PASS', 'sidebar counts redrawn from live data (no sample support badge)']);
+  // the only support item is the live M_Social complaint, sent to Customer support by the flag rule
+  results.push([(side.match(/\d+/g) || []).join() === '1' ? 'PASS' : 'FAIL', 'sidebar counts redrawn from live data (only the live social complaint: ' + side.replace(/\s+/g, ' ') + ')']);
   await check('quotes', ['Painting', '$18,450', 'Floor coverings']);
   await check('invoicing', ['INV-0001']);
   await check('expenses', ['Domain registrar (test)']);
@@ -79,6 +86,8 @@ const srv = http.createServer((req, res) => {
   const st = ctx.__api.readTab_('P_Actions').find(a => a['Action'] === 'Chase two painters (test)')['Status'];
   results.push([st === 'In progress' ? 'PASS' : 'FAIL', 'action stage saved back to the Sheet (' + st + ')']);
   await check('contacts', ['Demo Builder Pty Ltd']);
+  await check('marketing', ['TikTok', '$21']);
+  await check('social', ['Total scam, nobody called back (test)', 'You answer']);
   // demo rows must be gone in live mode
   await page.goto('http://127.0.0.1:8798/index.html#/invoicing');
   await page.reload();
