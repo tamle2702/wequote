@@ -11,6 +11,7 @@ const todayDMY = today.split('-').reverse().join('/');
 const links = choice ? choice.files : [];
 const mainLink = choice && choice.pick ? choice.pick.link : '';
 const issues = [];
+const aud = n => '$' + (Number(n) || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 let e = { ref: '', price: '', valid: '', prog: '', excl: '', consent: 'N', notes: '' }, rates = [], how = '';
 const num = v => (typeof v === 'number' && isFinite(v)) ? v : (typeof v === 'string' && /^\s*\$?[\d,]+(\.\d+)?\s*$/.test(v) ? Number(v.replace(/[$,\s]/g, '')) : null);
 if (form && form.valueRanges) {
@@ -31,7 +32,7 @@ if (form && form.valueRanges) {
   lines.filter(l => num(l[12]) !== null && num(l[13]) === null).forEach(l => issues.push(`Line ${l[7]} (${str(l[9])}) has a quantity but no rate. Check for an exclusion.`));
   rates = lines.filter(l => num(l[14]) !== null).map(l => [f.packageId, f.subId, str(l[1]), str(l[2]), str(l[3]), str(l[4]), qdISO.split('-').reverse().join('/'),
     l[7], str(l[8]), str(l[9]), str(l[10]), str(l[11]), num(l[12]) === null ? '' : num(l[12]), num(l[13]) === null ? '' : num(l[13]), num(l[14]), consent === 'Y' ? 'Yes' : 'No', todayDMY]);
-  how = `quote form, $${(subtotal || 0).toLocaleString('en-AU', { minimumFractionDigits: 2 })} ex-GST, ${rates.length} priced lines`;
+  how = `quote form, ${aud(subtotal)} ex-GST, ${rates.length} priced lines`;
 } else if (choice && choice.kind === 'form') {
   issues.push('The spreadsheet could not be read as a WeQuote quote form. Enter the price by hand.');
   e.notes = `W5 ${todayDMY}: spreadsheet saved but not read. Enter the price by hand.`; how = 'spreadsheet saved, not read';
@@ -46,7 +47,7 @@ if (form && form.valueRanges) {
     if (c.gst_basis === 'no_gst') issues.push('The quote says the business is not registered for GST. Compare on the same basis as the others.');
     e = { ...e, ref: [c.quote_ref, c.quote_date].filter(Boolean).join(' / ').slice(0, 100) || 'PDF quote', valid: c.validity_days || '', prog: str(c.programme).slice(0, 300), excl: str(c.exclusions).slice(0, 1000),
       notes: `W5 ${todayDMY}: price AI-read from PDF${exOk ? '' : ' (not filled)'} - CHECK against the PDF before levelling. ${str(c.summary)}`.slice(0, 480) };
-    how = exOk ? `PDF, AI-read $${e.price.toLocaleString('en-AU', { minimumFractionDigits: 2 })} ex-GST (check it)` : 'PDF saved, price not clear';
+    how = exOk ? `PDF, AI-read ${aud(e.price)} ex-GST (check it)` : 'PDF saved, price not clear';
   }
 } else {
   const why = files && files.none ? files.reason : 'no PDF or quote form attached';
