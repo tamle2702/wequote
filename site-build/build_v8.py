@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the whole V8 public site into site/ (website + WeQuote Portal + demo page), then safety-check it.
+"""Build the whole public site (website V9; the file keeps its old name because Cloudflare's build command calls it) into site/ (website + WeQuote Portal + demo page), then safety-check it.
 
     python3 -I site-build/build_v8.py          # rebuild site/ from sources, then check
     python3 -I site-build/build_v8.py --check  # check only (use as the Cloudflare Pages build command)
 
-Sources: website-demo/v8/V8.dc.html (made by website-demo/v8/source/v8_patch.py from V7-1.dc.html),
+Sources: website-demo/v9/V9.dc.html (made by website-demo/v9/source/v9_patch.py from V8.dc.html),
 portal/app/ (WeQuote Portal front end), site-build/demo/ (side-by-side demo page).
 Cloudflare Pages: build command `python3 site-build/build_v8.py --check`, output directory `site`. Never the repo root.
 """
@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / 'site'
 
 def build():
-    subprocess.run([sys.executable, '-I', str(ROOT / 'site-build/export_site.py'), str(ROOT / 'website-demo/v8/V8.dc.html'), str(SITE)], check=True)
+    subprocess.run([sys.executable, '-I', str(ROOT / 'site-build/export_site.py'), str(ROOT / 'website-demo/v9/V9.dc.html'), str(SITE)], check=True)
     portal = SITE / 'portal'
     if portal.exists():
         shutil.rmtree(portal)
@@ -29,7 +29,7 @@ def build():
             shutil.rmtree(SITE / 'assets' / old)
     media = SITE / 'assets' / 'media'
     media.mkdir(parents=True)
-    for f in sorted((ROOT / 'site-build/media').iterdir()):  # films + stills from free Pexels footage, see site-build/media/CREDITS.md
+    for f in sorted((ROOT / 'site-build/media-v9').iterdir()):  # films + stills from free Pexels footage, see site-build/media-v9/CREDITS.md
         if f.suffix in ('.mp4', '.jpg'):
             shutil.copy2(f, media / f.name)
     demo = SITE / 'demo'

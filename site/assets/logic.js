@@ -1,5 +1,5 @@
-/* generated from V8.dc.html: the page logic, unchanged */
-const RED = '#E8262C', INK = '#1A1A1A', BLUSH = '#FFE9E8';
+/* generated from V9.dc.html: the page logic, unchanged */
+const RED = '#E8262C', INK = '#121212', BLUSH = '#FFE9E8';
 // Victorian public holidays (weekdays only) Dec 2026 to Apr 2027. Extend before go-live.
 const HOL = ['2026-12-25', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26', '2027-03-29'];
 const TRADES = [
@@ -70,21 +70,22 @@ const TYPES = [
 const SIZES = [['Under 500', 'm²'], ['500–2k', 'm²'], ['2k–5k', 'm²'], ['5k+', 'm²'], ["Don't know", 'We’ll work it out']];
 const TIERS = {
   std: { name: 'Standard', days: '10+ working days', sur: 0, price: '+$0', bg: '#1C7C3C', fg: '#FFFFFF' },
-  exp: { name: 'Express', days: '6–9 working days', sur: 100, price: '+$100 / trade', bg: '#F59E0B', fg: '#1A1A1A' },
+  exp: { name: 'Express', days: '6–9 working days', sur: 100, price: '+$100 / trade', bg: '#F59E0B', fg: '#121212' },
   rush: { name: 'Rush', days: '3–5 working days', sur: 200, price: '+$200 / trade', bg: RED, fg: '#FFFFFF' },
   call: { name: 'Call us', days: 'Under 3 days', sur: null, price: 'We’ll call', bg: INK, fg: '#FFFFFF' }
 };
 const FRESH = { step: 0, trades: {}, notSure: false, ptype: null, size: null, due: '', split: false, dueBy: {}, docs: null, files: [], link: '', fu: {}, name: '', email: '', phone: '', optin: false, tried: false };
 
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = Object.assign({}, FRESH, { trades: {}, dueBy: {}, fu: {}, files: [], screen: 'home', showIntro: true, view: 'raw', days: 8 }); }
+  constructor(props) { super(props); this.state = Object.assign({}, FRESH, { trades: {}, dueBy: {}, fu: {}, files: [], screen: 'home', showIntro: true, view: 'raw', days: 10 }); }
   componentDidMount() {
     try { if (window.WQBridge) { this.wqSeen = {}; window.WQBridge.read().forEach((e) => { this.wqSeen[e.id] = 1; }); window.WQBridge.watch((evs) => this.wqApply(evs), this.wqSeen); } } catch (e) {}
     try {
       if (/[?&]demo=client/.test(location.search)) setTimeout(() => { try { this.setState({ showIntro: false }); this.acctVals().acTryDemo(); } catch (e) {} }, 60);
       else if (location.hash === '#login') setTimeout(() => this.toScreen('acct', { showIntro: false, acView: 'signin', acErr: '' }), 60);
     } catch (e) {}
-    this.introTimer = setTimeout(() => this.setState({ showIntro: false }), 6000);
+    this.introTimer = setTimeout(() => this.setState({ showIntro: false }), 3650);
+    try { if (sessionStorage.getItem('wq9')) { clearTimeout(this.introTimer); this.setState({ showIntro: false }); } sessionStorage.setItem('wq9', '1'); } catch (e) {}
     let raf = 0;
     this.onScroll = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; try { document.documentElement.style.setProperty('--sy', String(Math.min(window.scrollY || 0, 6000))); } catch (e) {} }); };
     try { window.addEventListener('scroll', this.onScroll, { passive: true }); } catch (e) {}
@@ -92,7 +93,7 @@ class Component extends DCLogic {
   componentWillUnmount() { clearTimeout(this.payT); clearTimeout(this.acT); clearTimeout(this.acT2); clearTimeout(this.acChatT); clearInterval(this.acRecI); clearTimeout(this.introTimer); clearTimeout(this.chatIdle); try { window.removeEventListener('scroll', this.onScroll); } catch (e) {} }
   toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo(0, 0); } catch (e) {} }
   homeVals() {
-    const s = this.state, logo = this.props.logo ?? 'Three-quote stack', slogan = this.props.slogan ?? 'WeQuote. You build.';
+    const s = this.state, logo = this.props.logo ?? 'Wordmark bubble', slogan = this.props.slogan ?? 'WeQuote. You build.';
     const comp = [
       { name: 'Subbie A', quoted: 46800, adj: 9500, note: 'Excludes ceilings and access' },
       { name: 'Subbie B', quoted: 53900, adj: 1200, note: 'Doors qualified' },
@@ -105,7 +106,7 @@ class Component extends DCLogic {
       detail: lev ? 'Quoted ' + this.money(c.quoted) + ' + ' + this.money(c.adj) + ' to cover gaps' : c.note,
       badge: vals[i] === min ? (lev ? 'Real lowest' : 'Looks cheapest') : '', badgeOp: vals[i] === min ? 1 : 0, barBg: vals[i] === min ? (lev ? '#1C7C3C' : '#E8262C') : '#F3C9C8'
     }));
-    const d = Number(s.days) || 8, k = this.tier(d), t = TIERS[k];
+    const d = Number(s.days) || 10, k = this.tier(d), t = TIERS[k];
     const pick = (codes) => () => { const tr = {}; codes.forEach((c) => { tr[c] = true; }); this.toScreen('quote', { step: 0, trades: tr, notSure: false }); };
     const QUOTES = {
       '1 · Tender closes 2 pm': ['Tender closes at 2 pm. Every quote lands at 1:58.', 'Every estimator, every Friday'],
@@ -119,10 +120,26 @@ class Component extends DCLogic {
       '9 · One call': ['We make the 20 phone calls. You take the one that\u00a0matters.', 'Every tender, every trade']
     };
     const qk = this.props.weekQuote ?? '9 · One call', q = QUOTES[qk] || QUOTES['1 · Tender closes 2 pm'];
-    const qWords = q[0].split(' ').map((t, i) => ({ t: t, d: (0.75 + i * 0.07).toFixed(2) + 's' }));
+    const qWords = q[0].split(' ').map((t, i) => ({ t: t, d: (0.15 + i * 0.075).toFixed(2) + 's' }));
     const now = new Date(), th = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())); th.setUTCDate(th.getUTCDate() + 4 - (th.getUTCDay() || 7));
     const wk = Math.ceil(((th - Date.UTC(th.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
-    return Object.assign(this.fontVals(), this.chatVals(), this.pageVals(), this.payVals(), this.acctVals(), {
+    const bs = this.sel(), bp = bs.filter((t) => !t.req), bMany = bp.length >= 3, bCall = k === 'call', bReq = bs.length - bp.length;
+    const bFlip = (code) => () => this.setState((st) => { const tr = Object.assign({}, st.trades); if (tr[code]) delete tr[code]; else tr[code] = true; return { trades: tr, notSure: false }; });
+    const bSum = bp.reduce((n, t) => n + TDISC(t, bMany) + (bCall ? 0 : TIERS[k].sur), 0), bSave = bp.reduce((n, t) => n + t.base - TDISC(t, bMany), 0);
+    const b9 = {
+      b9Groups: TCATS.map((c) => ({ name: c.name, items: TRADES.filter((t) => t.cat === c.id).map((t) => ({ name: t.name, on: !!s.trades[t.code], cls: s.trades[t.code] ? 'bT on' : 'bT', toggle: bFlip(t.code) })) })),
+      b9Packs: TPACKS.map((p) => ({ name: p.name, pick: () => { const tr = {}; p.codes.forEach((c) => { tr[c] = true; }); this.setState({ trades: tr, notSure: false }); } })),
+      b9Lines: bs.map((t) => ({ name: t.name, price: t.req ? 'On request' : this.money(TDISC(t, bMany) + (bCall ? 0 : TIERS[k].sur)), rm: bFlip(t.code), rmLabel: 'Remove ' + t.name })),
+      b9None: !bs.length, b9Any: !!bs.length, b9Count: bs.length ? bs.length + (bs.length === 1 ? ' trade' : ' trades') : 'Prices per trade',
+      b9Tier: k === 'std' ? 'Standard. No surcharge.' : k === 'exp' ? 'Express. +$100 per trade.' : k === 'rush' ? 'Rush. +$200 per trade, best efforts.' : 'Too tight to price online. Call us first.',
+      b9TotL: bs.length ? 'Total + GST' : 'From, + GST', b9Total: !bs.length ? this.money(195) : !bp.length ? 'On request' : bCall ? 'Call us' : this.money(bSum),
+      b9Note: bReq ? (bReq === 1 ? 'One trade is' : bReq + ' trades are') + ' priced on request, within 2 business hours.' : bSave ? 'You’re saving ' + this.money(bSave) + ' with three or more trades.' : bs.length ? 'Add three or more trades and each one gets cheaper.' : 'Three or more trades on one tender: $295 drops to $250, $395 to $350.',
+      b9Bar: bs.length + (bs.length === 1 ? ' trade' : ' trades') + (bp.length && !bCall ? ', ' + this.money(bSum) : ''),
+      b9See: () => { const e = document.getElementById('slip9'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+      b9GoL: bs.length ? 'Continue with ' + (bs.length === 1 ? 'this trade' : 'these trades') : 'Get a price',
+      b9Go: () => this.toScreen('quote', bs.length ? { step: 1, notSure: false, due: bCall ? '' : this.addWd(d) } : { step: 0 })
+    };
+    return Object.assign(b9, this.fontVals(), this.chatVals(), this.pageVals(), this.payVals(), this.acctVals(), {
       slogan: slogan, showIntro: s.showIntro,
       qText: q[0], qBy: q[1], qWords: qWords, qByDelay: (0.75 + qWords.length * 0.07 + 0.25).toFixed(2) + 's', qWeek: 'WK ' + wk,
       skipIntro: () => { clearTimeout(this.introTimer); this.setState({ showIntro: false }); },
@@ -131,7 +148,7 @@ class Component extends DCLogic {
       goHome: () => this.toScreen('home'), goQuote: () => this.toScreen('quote', { step: 0 }),
       pickFit: pick(['PAINT']), pickClean: pick(['CLEAN']), pickCon: pick(['CONREC']),
       compare: compare, isLev: lev, showRaw: () => this.setState({ view: 'raw' }), showLev: () => this.setState({ view: 'lev' }),
-      rawBg: lev ? 'transparent' : '#1A1A1A', rawFg: lev ? '#1A1A1A' : '#FFFFFF', levBg: lev ? '#1C7C3C' : 'transparent', levFg: lev ? '#FFFFFF' : '#1A1A1A',
+      rawBg: lev ? 'transparent' : '#121212', rawFg: lev ? '#121212' : '#FFFFFF', levBg: lev ? '#1C7C3C' : 'transparent', levFg: lev ? '#FFFFFF' : '#121212',
       levNote: lev ? 'Once every gap is priced in, Subbie C is $2,200 cheaper than the quote that looked lowest.' : 'Subbie A looks $4,700 cheaper. But it leaves out ceilings and access.',
       days: d, setDays: (e) => this.setState({ days: Number(e.target.value) }),
       dayTier: t.name, dayBg: t.bg, dayFg: t.fg, dayLabel: d + (d === 1 ? ' working day' : ' working days'),
@@ -193,7 +210,7 @@ class Component extends DCLogic {
 
   goSec(id) { this.setState({ screen: 'home', menuOpen: false }); setTimeout(() => { try { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {} }, 120); }
   pageVals() {
-    const s = this.state, on = (k) => (s.screen === k ? '#E8262C' : '#1A1A1A'), go = (k) => () => this.toScreen(k, { menuOpen: false });
+    const s = this.state, on = (k) => (s.screen === k ? '#E8262C' : '#121212'), go = (k) => () => this.toScreen(k, { menuOpen: false });
     const set = (k) => (e) => this.setState({ [k]: e.target.value, cErr: '' });
     const name = (s.cName || '').trim(), email = (s.cEmail || '').trim();
     return {
@@ -201,12 +218,12 @@ class Component extends DCLogic {
       cHome: on('home'), goHomeTop: () => this.toScreen('home', { menuOpen: false }), cAbout: on('about'), cValues: on('values'), cContact: on('contact'),
       goAbout: go('about'), goValues: go('values'), goContact: go('contact'),
       isLegal: s.screen === 'legal',
-      goLTerms: () => this.toScreen('legal', { legalTab: 'terms', menuOpen: false }), lgIs_terms: (s.legalTab || 'terms') === 'terms', lgBg_terms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'terms') ? '#E8262C' : '#FFFFFF', lgFg_terms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'terms') ? '#FFFFFF' : '#1A1A1A',
-      goLPrivacy: () => this.toScreen('legal', { legalTab: 'privacy', menuOpen: false }), lgIs_privacy: (s.legalTab || 'terms') === 'privacy', lgBg_privacy: (s.screen === 'legal' && (s.legalTab || 'terms') === 'privacy') ? '#E8262C' : '#FFFFFF', lgFg_privacy: (s.screen === 'legal' && (s.legalTab || 'terms') === 'privacy') ? '#FFFFFF' : '#1A1A1A',
-      goLDisclaimer: () => this.toScreen('legal', { legalTab: 'disclaimer', menuOpen: false }), lgIs_disclaimer: (s.legalTab || 'terms') === 'disclaimer', lgBg_disclaimer: (s.screen === 'legal' && (s.legalTab || 'terms') === 'disclaimer') ? '#E8262C' : '#FFFFFF', lgFg_disclaimer: (s.screen === 'legal' && (s.legalTab || 'terms') === 'disclaimer') ? '#FFFFFF' : '#1A1A1A',
-      goLSubbies: () => this.toScreen('legal', { legalTab: 'subbies', menuOpen: false }), lgIs_subbies: (s.legalTab || 'terms') === 'subbies', lgBg_subbies: (s.screen === 'legal' && (s.legalTab || 'terms') === 'subbies') ? '#E8262C' : '#FFFFFF', lgFg_subbies: (s.screen === 'legal' && (s.legalTab || 'terms') === 'subbies') ? '#FFFFFF' : '#1A1A1A',
-      goLComms: () => this.toScreen('legal', { legalTab: 'comms', menuOpen: false }), lgIs_comms: (s.legalTab || 'terms') === 'comms', lgBg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#E8262C' : '#FFFFFF', lgFg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#FFFFFF' : '#1A1A1A',
-      goLWebsite: () => this.toScreen('legal', { legalTab: 'website', menuOpen: false }), lgIs_website: (s.legalTab || 'terms') === 'website', lgBg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#E8262C' : '#FFFFFF', lgFg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#FFFFFF' : '#1A1A1A',
+      goLTerms: () => this.toScreen('legal', { legalTab: 'terms', menuOpen: false }), lgIs_terms: (s.legalTab || 'terms') === 'terms', lgBg_terms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'terms') ? '#E8262C' : '#FFFFFF', lgFg_terms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'terms') ? '#FFFFFF' : '#121212',
+      goLPrivacy: () => this.toScreen('legal', { legalTab: 'privacy', menuOpen: false }), lgIs_privacy: (s.legalTab || 'terms') === 'privacy', lgBg_privacy: (s.screen === 'legal' && (s.legalTab || 'terms') === 'privacy') ? '#E8262C' : '#FFFFFF', lgFg_privacy: (s.screen === 'legal' && (s.legalTab || 'terms') === 'privacy') ? '#FFFFFF' : '#121212',
+      goLDisclaimer: () => this.toScreen('legal', { legalTab: 'disclaimer', menuOpen: false }), lgIs_disclaimer: (s.legalTab || 'terms') === 'disclaimer', lgBg_disclaimer: (s.screen === 'legal' && (s.legalTab || 'terms') === 'disclaimer') ? '#E8262C' : '#FFFFFF', lgFg_disclaimer: (s.screen === 'legal' && (s.legalTab || 'terms') === 'disclaimer') ? '#FFFFFF' : '#121212',
+      goLSubbies: () => this.toScreen('legal', { legalTab: 'subbies', menuOpen: false }), lgIs_subbies: (s.legalTab || 'terms') === 'subbies', lgBg_subbies: (s.screen === 'legal' && (s.legalTab || 'terms') === 'subbies') ? '#E8262C' : '#FFFFFF', lgFg_subbies: (s.screen === 'legal' && (s.legalTab || 'terms') === 'subbies') ? '#FFFFFF' : '#121212',
+      goLComms: () => this.toScreen('legal', { legalTab: 'comms', menuOpen: false }), lgIs_comms: (s.legalTab || 'terms') === 'comms', lgBg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#E8262C' : '#FFFFFF', lgFg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#FFFFFF' : '#121212',
+      goLWebsite: () => this.toScreen('legal', { legalTab: 'website', menuOpen: false }), lgIs_website: (s.legalTab || 'terms') === 'website', lgBg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#E8262C' : '#FFFFFF', lgFg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#FFFFFF' : '#121212',
       goHow: () => this.goSec('how'), goPricing: () => this.goSec('pricing'), goFaq: () => this.goSec('faq'),
       menuOpen: !!s.menuOpen, menuIcon: s.menuOpen ? '✕' : '☰', toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
       cTopic: s.cTopic || "A tender I'm pricing", cName: s.cName || '', cCo: s.cCo || '', cEmail: s.cEmail || '', cPhone: s.cPhone || '', cMsg: s.cMsg || '', cOpt: !!s.cOpt,
@@ -269,7 +286,7 @@ class Component extends DCLogic {
       goPay: () => this.toScreen('pay', { menuOpen: false, payStep: 'find', payFromQuiz: false, payCustom: null, acPending: null, payErr: '', payBusy: false }),
       canPayPreview: !s.notSure && this.price().some((l) => !l.call),
       goPayFromQuiz: () => this.toScreen('pay', { payCustom: null, acPending: null, payStep: 'review', payFromQuiz: true, payRef: 'WQ-2026-' + String(Math.floor(43 + Math.random() * 900)).padStart(4, '0'), payEmail: s.email || '', payErr: '', payAgree: false, payBusy: false }),
-      paySteps: stepNames.map((n, i) => ({ label: n, bg: i === at ? '#E8262C' : (i < at ? '#FFE9E8' : '#FFFFFF'), fg: i === at ? '#FFFFFF' : (i < at ? '#B3141A' : '#8A5A58'), bd: i <= at ? '#E8262C' : '#F1DAD9' })),
+      paySteps: stepNames.map((n, i) => ({ label: n, bg: i === at ? '#E8262C' : (i < at ? '#FFE9E8' : '#FFFFFF'), fg: i === at ? '#FFFFFF' : (i < at ? '#B3141A' : '#666662'), bd: i <= at ? '#E8262C' : '#DCDCD8' })),
       payIsFind: step === 'find', payIsReview: step === 'review', payIsCard: step === 'card', payIsPayto: step === 'payto', payIsEft: step === 'eft', payIsPending: step === 'pending', payIsPaid: step === 'paid',
       payRef: s.payRef || '', payEmail: s.payEmail || '', payRefShow: (s.payRef || 'WQ-2026-0042').toUpperCase(),
       setPayRef: (e) => this.setState({ payRef: e.target.value, payErr: '' }), setPayEmail: (e) => this.setState({ payEmail: e.target.value, payErr: '' }),
@@ -288,7 +305,7 @@ class Component extends DCLogic {
       payJobName: job.name, payLines: job.lines.map((l) => ({ name: l.name, sub: l.sub, amt: m2(l.amt) })),
       paySub: m2(sub), payGst: m2(gst), payTotal: m2(tot),
       payGstNote: reg ? '10% GST included in the total' : 'Not charged. WeQuote isn’t registered for GST yet.',
-      payMethods: METHODS.map((m) => { const on = meth === m[0]; return { name: m[1], hint: m[2], tag: m[3], on: on, bg: on ? '#FFF6F5' : '#FFFFFF', bd: on ? '#E8262C' : '#F1DAD9', ring: on ? '7px solid #E8262C' : '2px solid #D9C3C2', pick: () => this.setState({ payMethod: m[0], payErr: '' }) }; }),
+      payMethods: METHODS.map((m) => { const on = meth === m[0]; return { name: m[1], hint: m[2], tag: m[3], on: on, bg: on ? '#F5F5F2' : '#FFFFFF', bd: on ? '#E8262C' : '#DCDCD8', ring: on ? '7px solid #E8262C' : '2px solid #C6C6C1', pick: () => this.setState({ payMethod: m[0], payErr: '' }) }; }),
       payAgree: !!s.payAgree, togglePayAgree: () => this.setState({ payAgree: !s.payAgree, payErr: '' }),
       payGoLabel: goLabel, payGoOpacity: s.payAgree ? 1 : 0.55,
       payContinue: () => { if (!s.payAgree) return err('Please tick the box to agree to the terms.'); to(meth); },
@@ -447,7 +464,7 @@ class Component extends DCLogic {
     const err = (t) => this.setState({ acErr: t });
     const okEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((v || '').trim());
     const money = (n) => '$' + n.toLocaleString('en-AU');
-    const pillOf = (t) => { const q = t.msgs.some((m) => m.q && m.open); if (!t.scopeOk) return ['Needs your OK', '#E8262C', '#FFFFFF']; if (q) return ['Question for you', '#E8262C', '#FFFFFF']; if (t.phase === 5) return ['Done', '#E3F4E8', '#1C7C3C']; if (t.urgent) return ['Urgent · flagged', '#1A1A1A', '#FFFFFF']; return [PH[t.phase], '#FBF1F0', '#8A2A27']; };
+    const pillOf = (t) => { const q = t.msgs.some((m) => m.q && m.open); if (!t.scopeOk) return ['Needs your OK', '#E8262C', '#FFFFFF']; if (q) return ['Question for you', '#E8262C', '#FFFFFF']; if (t.phase === 5) return ['Done', '#E3F4E8', '#1C7C3C']; if (t.urgent) return ['Urgent · flagged', '#121212', '#FFFFFF']; return [PH[t.phase], '#F5F5F2', '#8A2A27']; };
     const subOf = (t) => (t.urgent && t.phase < 5 ? '⚑ Urgent follow-up requested · ' : '') + (t.phase <= 1 ? (t.scopeOk ? 'Drafting the scope' : 'Scope ready for you to check') : t.phase === 5 ? t.quotes + ' quotes compared · report sent' : t.quotes + ' of ' + t.invited + ' quotes in · due ' + t.closes);
     const openTrade = (pi, ti) => () => this.setState({ acTab: 'projects', acProj: pi, acTrade: ti, acErr: '', acAns: '', acAtts: [], acTip: '', acRec: false, acUrgOpen: false, acFbRate: 0, acFbTagsOn: [], acFbTxt: '', acFbOk: false, acScopeEdit: false, acScopeTxt: '', acMailOpen: null, acDocLinkOpen: false, acDocLink: '', acChatLinkOpen: false }, () => { try { window.scrollTo(0, 0); } catch (e) {} });
     const upd = (pi, ti, fn) => { const ps = projects.map((p, i) => i !== pi ? p : Object.assign({}, p, { trades: p.trades.map((t, j) => j !== ti ? t : fn(Object.assign({}, t, { msgs: t.msgs.slice() }))) })); this.setState({ acProjects: ps }); return ps; };
@@ -472,7 +489,7 @@ class Component extends DCLogic {
       if (showP) rows.push({ isHead: true, isTrade: false, chat: openChat(pi), chatLabel: 'Project chat with WeQuote about ' + p.id, chatN: (p.chat || []).filter((m) => m.who === 'wq' && m.unread).length, chatNew: (p.chat || []).some((m) => m.who === 'wq' && m.unread), id: p.id, name: p.name, site: p.site, hasF: !!pf && fsel === 'all', fName: pf ? pf.name : '', fv: pf ? pf.id : '', moveLabel: 'Move ' + p.id + ' to a folder', move: (e) => moveTo(pi, e.target.value),
         opts: [{ v: '', l: 'No folder' }].concat(folders.map((f) => ({ v: f.id, l: f.name }))).concat([{ v: '__new', l: '+ New folder…' }]) });
       p.trades.forEach((t, ti) => {
-        const pl = pillOf(t), bar = (i) => i < t.phase || t.phase === 5 ? '#E8262C' : i === t.phase ? '#F7A3A1' : '#F3E3E2';
+        const pl = pillOf(t), bar = (i) => i < t.phase || t.phase === 5 ? '#E8262C' : i === t.phase ? '#F7A3A1' : '#E6E6E2';
         if (showP) rows.push({ isHead: false, isTrade: true, code: t.code, name: t.name, sub: subOf(t), b0: bar(0), b1: bar(1), b2: bar(2), b3: bar(3), b4: bar(4), b5: bar(5), pill: pl[0], pbg: pl[1], pfg: pl[2], open: openTrade(pi, ti) });
         if (t.phase === 5) done++; else inProg++;
         if (!t.scopeOk) waiting.push({ kind: 'SCOPE TO APPROVE', title: t.name + ' · ' + p.name, sub: 'Check the scope so RFQs can go out.', open: openTrade(pi, ti) });
@@ -494,7 +511,7 @@ class Component extends DCLogic {
           yes: () => { const id = 'F' + Date.now(); const ps = projects.map((p, k) => (k === i || k === j ? Object.assign({}, p, { folder: id }) : p)); this.setState({ acProjects: ps, acFolders: folders.concat([{ id: id, name: nm }]) }); this.acFlash('Folder created: ' + nm); } };
       }
     }
-    const fChip = (id, name, n, isF) => { const o = fsel === id; return { name: name, n: n, isF: isF, on: o, bg: o ? '#1A1A1A' : '#FFFFFF', fg: o ? '#FFFFFF' : '#1A1A1A', bd: o ? '#1A1A1A' : '#EBD3D2', pick: () => this.setState({ acFolder: id, acFoldNaming: false }) }; };
+    const fChip = (id, name, n, isF) => { const o = fsel === id; return { name: name, n: n, isF: isF, on: o, bg: o ? '#121212' : '#FFFFFF', fg: o ? '#FFFFFF' : '#121212', bd: o ? '#121212' : '#D2D2CD', pick: () => this.setState({ acFolder: id, acFoldNaming: false }) }; };
     const nNone = projects.filter((p) => !p.folder).length, curF = folders.find((f) => f.id === fsel);
     const foldVals = {
       acHasSug: !!sug, acSugTitle: sug ? sug.title : '', acSugWhy: sug ? sug.why : '', acSugYesLabel: sug ? sug.yesLabel : '', acSugYes: sug ? sug.yes : () => {}, acSugNo: () => this.setState({ acSugHide: hide.concat(sug ? [sug.key] : []) }),
@@ -515,13 +532,13 @@ class Component extends DCLogic {
       const pl = pillOf(T);
       acT = { ref: P.id + '-' + T.code, name: T.name, proj: P.name + ' · ' + P.site, pill: pl[0], pbg: pl[1], pfg: pl[2], invited: T.invited, quotes: T.quotes, closes: T.closes };
       const subs = ['Docs in', T.scopeOk ? 'Scope approved' : 'Check the scope', T.invited ? T.invited + ' invited' : 'After your OK', 'Reminders + calls', T.quotes + ' quotes', 'Report sent'];
-      stops = PH.map((l, i) => { const past = i < T.phase || T.phase === 5, now = i === T.phase && T.phase !== 5; return { label: l, sub: subs[i], cls: 's' + i, ln: i < T.phase ? '#E8262C' : '#F1DAD9', bg: past ? '#E8262C' : '#FFFFFF', bd: past ? '0' : (now ? '6px solid #E8262C' : '3px solid #E6D3D2'), now: now ? 'now' : '', fg: past || now ? '#1A1A1A' : '#9A8584' }; });
+      stops = PH.map((l, i) => { const past = i < T.phase || T.phase === 5, now = i === T.phase && T.phase !== 5; return { label: l, sub: subs[i], cls: 's' + i, ln: i < T.phase ? '#E8262C' : '#DCDCD8', bg: past ? '#E8262C' : '#FFFFFF', bd: past ? '0' : (now ? '6px solid #E8262C' : '3px solid #D2D2CD'), now: now ? 'now' : '', fg: past || now ? '#121212' : '#767672' }; });
       const g = [['Scope confirmed', T.scopeOk], ['3+ quotes in', T.quotes >= 3], ['Report sent', T.phase === 5]];
-      gates = g.map((x) => ({ label: x[0], icon: x[1] ? '✓' : '○', bg: x[1] ? '#E3F4E8' : '#F6EEEE', fg: x[1] ? '#1C7C3C' : '#8A7473' }));
+      gates = g.map((x) => ({ label: x[0], icon: x[1] ? '✓' : '○', bg: x[1] ? '#E3F4E8' : '#F6EEEE', fg: x[1] ? '#1C7C3C' : '#6A6A66' }));
       channels = [['✉️', 'RFQ emailed', T.ch[0]], ['🌐', 'Online quote form links', T.ch[1]], ['🔁', 'Reminders sent', T.ch[2]], ['📞', 'Follow-up calls', T.ch[3]]].map((c) => ({ icon: c[0], label: c[1], n: c[2] }));
       scope = T.scope.map((x) => ({ k: x[0], v: x[1] }));
       qMsg = T.msgs.find((m) => m.q && m.open) || null;
-      const ST = { sub: ['flex-start', '#FFFFFF', '#1A1A1A', '1.5px solid #F1DAD9', '#E8262C'], you: ['flex-end', '#1A1A1A', '#FFFFFF', '0', '#FFB4B1'], wq: ['flex-start', '#FFE9E8', '#1A1A1A', '0', '#B3141A'], sys: ['center', '#F2F7F3', '#1C7C3C', '0', '#1C7C3C'] };
+      const ST = { sub: ['flex-start', '#FFFFFF', '#121212', '1.5px solid #DCDCD8', '#E8262C'], you: ['flex-end', '#121212', '#FFFFFF', '0', '#FFB4B1'], wq: ['flex-start', '#FFE9E8', '#121212', '0', '#B3141A'], sys: ['center', '#F2F7F3', '#1C7C3C', '0', '#1C7C3C'] };
       msgs = T.msgs.map((m, mi) => { const st = ST[m.who] || ST.wq, key = pi + '-' + ti + '-' + mi, open = s.acMailOpen === key;
         return { align: st[0], bg: st[1], fg: st[2], bd: st[3], lc: st[4], label: m.label || { you: 'YOU', wq: 'WEQUOTE', sys: 'UPDATE', sub: 'SUBBIE' }[m.who], text: m.text, meta: m.meta + (m.q && m.open ? ' · waiting on your answer' : ''), hasAtt: !!m.att, att: m.att || '',
           hasMail: !!m.mail, mailOpen: open, mail: m.mail || '', mailBtn: open ? 'Hide the email' : 'See the email subbies get', toggle: () => this.setState({ acMailOpen: open ? null : key }) }; });
@@ -544,7 +561,7 @@ class Component extends DCLogic {
     const docs = T ? (T.docs || []).map((d, di) => ({ name: d.name, tag: d.link ? 'LINK' : ((d.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase()), isLink: !!d.link, isFile: !d.link, href: d.link || '', meta: d.meta || '', canRemove: !T.scopeOk, removeLabel: 'Remove ' + d.name,
       remove: () => { upd(pi, ti, (t) => { t.docs = (t.docs || []).filter((x, k) => k !== di); return t; }); this.acFlash('Removed'); } })) : [];
     const chatList = P ? (P.chat || []) : [];
-    const CS = { you: ['flex-end', '#1A1A1A', '#FFFFFF', '#FFB4B1', 'YOU'], wq: ['flex-start', '#FFE9E8', '#1A1A1A', '#B3141A', 'TAM · WEQUOTE'] };
+    const CS = { you: ['flex-end', '#121212', '#FFFFFF', '#FFB4B1', 'YOU'], wq: ['flex-start', '#FFE9E8', '#121212', '#B3141A', 'TAM · WEQUOTE'] };
     const chat = chatList.map((m) => { const st = CS[m.who] || CS.wq, fs = m.files || [];
       return { align: st[0], bg: st[1], fg: st[2], lc: st[3], label: m.label || st[4], text: m.text || '', hasText: !!m.text, hasAtt: fs.length > 0, att: fs.map((f) => (f.link ? '🔗 ' : '📎 ') + f.name).join('  ·  '), meta: m.meta || '' }; });
     const chatAtts = (s.acChatAtts || []).map((a, k) => ({ label: (a.link ? '🔗 ' : '📎 ') + a.name, remove: () => this.setState({ acChatAtts: (this.state.acChatAtts || []).filter((x, j) => j !== k) }) }));
@@ -584,7 +601,7 @@ class Component extends DCLogic {
     return Object.assign(foldVals, {
       isAcct: s.screen === 'acct',
       goTeam: () => { try { window.location.href = 'portal/index.html'; } catch (e) {} }, goAcct: () => this.toScreen('acct', { menuOpen: false, acView: user ? 'dash' : 'signin', acNew: user ? s.acNew : false, acErr: '', acProj: null, acTrade: null }),
-      cAcct: s.screen === 'acct' ? '#E8262C' : '#1A1A1A', acNavLabel: user ? 'Sign out' : 'Sign in', acNavShort: user ? 'Sign out' : 'Sign in', acSignedIn: !!user, acLogBg: !user && s.screen === 'acct' ? '#1A1A1A' : '#FFFFFF', acLogFg: !user && s.screen === 'acct' ? '#FFFFFF' : '#1A1A1A', acNavBtn: () => (user ? this.acctVals().acSignOut() : this.toScreen('acct', { menuOpen: false, acView: 'signin', acNew: false, acErr: '', acProj: null, acTrade: null })),
+      cAcct: s.screen === 'acct' ? '#E8262C' : '#121212', acNavLabel: user ? 'Sign out' : 'Sign in', acNavShort: user ? 'Sign out' : 'Sign in', acSignedIn: !!user, acLogBg: !user && s.screen === 'acct' ? '#121212' : '#FFFFFF', acLogFg: !user && s.screen === 'acct' ? '#FFFFFF' : '#121212', acNavBtn: () => (user ? this.acctVals().acSignOut() : this.toScreen('acct', { menuOpen: false, acView: 'signin', acNew: false, acErr: '', acProj: null, acTrade: null })),
       acIsAuth: view !== 'dash', acIsSignin: view === 'signin', acIsCode: view === 'code', acIsDetails: view === 'details', acIsDash: view === 'dash' && !!user,
       acAuthKick: isNew ? 'PAID · ONE MORE STEP' : 'CLIENT LOGIN',
       acAuthTitle: isNew ? 'Track this job live.' : 'Your quotes, live.',
@@ -603,8 +620,8 @@ class Component extends DCLogic {
       acName: s.acName || '', acPhone: s.acPhone || '', acCo: s.acCo || '', acAbn: s.acAbn || '',
       setAcName: (e) => this.setState({ acName: e.target.value, acErr: '' }), setAcPhone: (e) => this.setState({ acPhone: e.target.value, acErr: '' }),
       setAcCo: (e) => this.setState({ acCo: e.target.value, acErr: '' }), setAcAbn: (e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 11); this.setState({ acAbn: d.replace(/^(\d{2})(\d{0,3})(\d{0,3})(\d{0,3}).*/, (m, a, b, c, d2) => [a, b, c, d2].filter(Boolean).join(' ')), acErr: '' }); },
-      acRoles: ['Estimator', 'Project manager', 'Director', 'Other'].map((r) => { const on = (s.acRole || '') === r; return { label: r, bg: on ? '#1A1A1A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A1A1A', bd: on ? '#1A1A1A' : '#E6D3D2', pick: () => this.setState({ acRole: r, acErr: '' }) }; }),
-      acNotifyOpts: NOTIFY.map((n) => { const on = s.acNotify === n[0]; return { icon: n[1], label: n[2], hint: n[3], bd: on ? '#E8262C' : '#E6D3D2', bg: on ? '#FFF6F5' : '#FFFFFF', pick: nPick(n[0]) }; }),
+      acRoles: ['Estimator', 'Project manager', 'Director', 'Other'].map((r) => { const on = (s.acRole || '') === r; return { label: r, bg: on ? '#121212' : '#FFFFFF', fg: on ? '#FFFFFF' : '#121212', bd: on ? '#121212' : '#D2D2CD', pick: () => this.setState({ acRole: r, acErr: '' }) }; }),
+      acNotifyOpts: NOTIFY.map((n) => { const on = s.acNotify === n[0]; return { icon: n[1], label: n[2], hint: n[3], bd: on ? '#E8262C' : '#D2D2CD', bg: on ? '#F5F5F2' : '#FFFFFF', pick: nPick(n[0]) }; }),
       acAgree: !!s.acAgree, toggleAcAgree: () => this.setState({ acAgree: !s.acAgree, acErr: '' }),
       acCreate: () => {
         const abn = (s.acAbn || '').replace(/\D/g, ''), w = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
@@ -622,11 +639,11 @@ class Component extends DCLogic {
       acFirst: user ? user.first : '', acCompanyLine: user ? (user.company + ' · ' + user.role).toUpperCase() : '',
       acSummary: inProg + (inProg === 1 ? ' trade' : ' trades') + ' on the go' + (waiting.length ? ', ' + waiting.length + (waiting.length === 1 ? ' thing needs' : ' things need') + ' you.' : '. Nothing needs you right now.'),
       acAskNotify: !!user && !s.acNotify,
-      acTabs: [['projects', 'Projects'], ['buy', 'Buy more'], ['account', 'Account']].map((t) => ({ label: t[1] + (t[0] === 'projects' && waiting.length ? ' (' + waiting.length + ')' : ''), fg: tab === t[0] ? '#E8262C' : '#5A4A49', bd: tab === t[0] ? '#E8262C' : 'transparent', go: () => this.setState({ acTab: t[0], acProj: null, acTrade: null, acErr: '' }) })),
+      acTabs: [['projects', 'Projects'], ['buy', 'Buy more'], ['account', 'Account']].map((t) => ({ label: t[1] + (t[0] === 'projects' && waiting.length ? ' (' + waiting.length + ')' : ''), fg: tab === t[0] ? '#E8262C' : '#4C4C49', bd: tab === t[0] ? '#E8262C' : 'transparent', go: () => this.setState({ acTab: t[0], acProj: null, acTrade: null, acErr: '' }) })),
       acTabIsProjects: tab === 'projects', acTabIsBuy: tab === 'buy', acTabIsAccount: tab === 'account',
       acTabBuy: () => this.setState({ acTab: 'buy', acProj: null, acTrade: null, acErr: '' }), acTabAccount: () => this.setState({ acTab: 'account', acProj: null, acTrade: null }),
       acNoTrade: !T, acHasTrade: !!T,
-      acStats: [[inProg, 'Trades in progress', '#1A1A1A'], [waiting.length, 'Waiting on you', '#E8262C'], [done, 'Done', '#1C7C3C'], [s.acCredits || 0, 'Trade credits', '#1A1A1A']].map((x, i) => ({ n: x[0], label: x[1], fg: x[2], bg: i === 1 && x[0] ? '#FFF6F5' : '#FFFFFF', bd: i === 1 && x[0] ? '#F7C9C7' : '#F1DAD9' })),
+      acStats: [[inProg, 'Trades in progress', '#121212'], [waiting.length, 'Waiting on you', '#E8262C'], [done, 'Done', '#1C7C3C'], [s.acCredits || 0, 'Trade credits', '#121212']].map((x, i) => ({ n: x[0], label: x[1], fg: x[2], bg: i === 1 && x[0] ? '#F5F5F2' : '#FFFFFF', bd: i === 1 && x[0] ? '#F7C9C7' : '#DCDCD8' })),
       acRows: rows, acWaiting: waiting, acNoWaiting: !waiting.length, acWaitNote: waiting.length ? 'Answer these and we keep things moving.' : 'Nothing for you right now.',
       acNotifyNow: notifyNow,
       acCloseTrade: () => this.setState({ acProj: null, acTrade: null, acErr: '' }),
@@ -654,14 +671,14 @@ class Component extends DCLogic {
       acScopeChange: () => { if (!s.acScopeEdit) return this.setState({ acScopeEdit: true }); const v = (s.acScopeTxt || '').trim(); if (v.length < 8) return err('Tell us what should change, so we can fix it.'); this.wqEmit('scope_change', P, T, v); upd(pi, ti, (t) => { t.msgs.push({ who: 'you', text: 'Scope change: ' + v, meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Got it. We’ll update the scope and send it back to you to approve, usually within 2 business hours.', meta: 'Just now' }); return t; }); this.setState({ acScopeEdit: false, acScopeTxt: '' }); this.acFlash('Change sent to WeQuote'); },
       acCanUrgent: !!T && T.phase >= 2 && T.phase < 5 && !T.urgent, acIsUrgent: !!T && !!T.urgent && T.phase < 5, acUrgWhen: T && T.urgent ? T.urgent.when + ' · ' + T.urgent.why : '',
       acUrgClosed: !s.acUrgOpen, acUrgForm: !!s.acUrgOpen, acUrgOpen: () => this.setState({ acUrgOpen: true, acUrgWhy: '', acUrgTxt: '', acErr: '' }), acUrgCancel: () => this.setState({ acUrgOpen: false, acErr: '' }),
-      acUrgReasons: ['Tender closes sooner', 'Client is pushing', 'Need numbers today', 'Other'].map((u) => { const on = s.acUrgWhy === u; return { label: u, bg: on ? '#1A1A1A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A1A1A', bd: on ? '#1A1A1A' : '#E6D3D2', pick: () => this.setState({ acUrgWhy: u, acErr: '' }) }; }),
+      acUrgReasons: ['Tender closes sooner', 'Client is pushing', 'Need numbers today', 'Other'].map((u) => { const on = s.acUrgWhy === u; return { label: u, bg: on ? '#121212' : '#FFFFFF', fg: on ? '#FFFFFF' : '#121212', bd: on ? '#121212' : '#D2D2CD', pick: () => this.setState({ acUrgWhy: u, acErr: '' }) }; }),
       acUrgTxt: s.acUrgTxt || '', setAcUrgTxt: (e) => this.setState({ acUrgTxt: e.target.value }),
       acUrgSend: () => { if (!s.acUrgWhy) return err('Pick a reason so we know how fast to move.'); const why = s.acUrgWhy, note = (s.acUrgTxt || '').trim(), d = new Date(), when = 'Today ' + d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
         this.wqEmit('urgent', P, T, why + (note ? '. ' + note : '')); upd(pi, ti, (t) => { t.urgent = { when: when, why: why }; t.msgs.push({ who: 'you', text: '⚑ Urgent follow-up: ' + why + (note ? '. ' + note : ''), meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Flagged as urgent on our team dashboard. We’re calling the ' + Math.max(0, t.invited - t.quotes) + ' subbies who haven’t quoted yet and will update you here.', meta: 'Just now · urgent' }); return t; });
         this.setState({ acUrgOpen: false, acUrgWhy: '', acUrgTxt: '' }); this.acFlash('Flagged as urgent. We’re on it.'); },
       acHasCmp: !!T && !!T.cmp, acCmpTitle: T && T.cmp ? T.cmp.cols.length + ' quotes, ' + T.name.toLowerCase() : '',
       acCmpCols: T && T.cmp ? T.cmp.cols.map((n, i) => ({ name: n, rec: i === T.cmp.rec, bg: i === T.cmp.rec ? '#E6F5EA' : 'transparent', bt: i === T.cmp.rec ? '3px solid #1C7C3C' : '3px solid transparent' })) : [],
-      acCmpRows: T && T.cmp ? T.cmp.rows.map((w) => { const o = { label: w[0], fw: w[2] ? '800' : '500', lc: w[2] === 't' ? '#1A1A1A' : '#6A5655' }; [0, 1, 2].forEach((i) => { const v = w[1][i] || ''; o['c' + i] = v; o['b' + i] = i === T.cmp.rec ? '#E6F5EA' : (w[2] === 't' ? '#FBF7F4' : 'transparent'); o['f' + i] = v.indexOf('✗') === 0 ? '#B3141A' : (v.indexOf('✓') === 0 ? '#1C7C3C' : '#1A1A1A'); }); return o; }) : [],
+      acCmpRows: T && T.cmp ? T.cmp.rows.map((w) => { const o = { label: w[0], fw: w[2] ? '800' : '500', lc: w[2] === 't' ? '#121212' : '#555552' }; [0, 1, 2].forEach((i) => { const v = w[1][i] || ''; o['c' + i] = v; o['b' + i] = i === T.cmp.rec ? '#E6F5EA' : (w[2] === 't' ? '#FFFFFF' : 'transparent'); o['f' + i] = v.indexOf('✗') === 0 ? '#B3141A' : (v.indexOf('✓') === 0 ? '#1C7C3C' : '#121212'); }); return o; }) : [],
       acCmpRecName: T && T.cmp ? T.cmp.cols[T.cmp.rec] : '', acCmpWhy: T && T.cmp ? T.cmp.why : '',
       acCmpFiles: T && T.cmp ? [P.id + '-' + T.code + ' comparison report'].concat(T.cmp.cols.map((n) => 'Original quote · ' + n)).map((n) => ({ name: n, open: () => this.acFlash('Demo: the PDF opens here in the live portal') })) : [],
       ...(() => {
@@ -672,8 +689,8 @@ class Component extends DCLogic {
           acFbTradeOpen: !!T && T.phase === 5 && !sent[ref], acFbTradeSent: !!T && !!sent[ref],
           acFbGenIdle: !T && !s.acFbGen && !sent.general, acFbGenOpen: !T && !!s.acFbGen && !sent.general, acFbGenSent: !T && !!sent.general,
           acFbGenStart: () => this.setState({ acFbGen: true, acFbRate: 0, acFbTagsOn: [], acFbTxt: '', acFbOk: false, acErr: '' }),
-          acFbStars: [1, 2, 3, 4, 5].map((n) => ({ label: n + ' of 5, ' + RL[n - 1], fg: n <= rate ? '#F2A90F' : '#E6D3D2', pick: () => this.setState({ acFbRate: n, acErr: '' }) })),
-          acFbTags: ['Saved me time', 'Quote quality', 'Kept me updated', 'Clear comparison', 'Value for money', 'Something went wrong'].map((t) => { const on = tags.indexOf(t) >= 0; return { label: t, bg: on ? '#1A1A1A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A1A1A', bd: on ? '#1A1A1A' : '#E6D3D2', pick: () => this.setState({ acFbTagsOn: on ? tags.filter((x) => x !== t) : tags.concat([t]) }) }; }),
+          acFbStars: [1, 2, 3, 4, 5].map((n) => ({ label: n + ' of 5, ' + RL[n - 1], fg: n <= rate ? '#F2A90F' : '#D2D2CD', pick: () => this.setState({ acFbRate: n, acErr: '' }) })),
+          acFbTags: ['Saved me time', 'Quote quality', 'Kept me updated', 'Clear comparison', 'Value for money', 'Something went wrong'].map((t) => { const on = tags.indexOf(t) >= 0; return { label: t, bg: on ? '#121212' : '#FFFFFF', fg: on ? '#FFFFFF' : '#121212', bd: on ? '#121212' : '#D2D2CD', pick: () => this.setState({ acFbTagsOn: on ? tags.filter((x) => x !== t) : tags.concat([t]) }) }; }),
           acFbTxt: s.acFbTxt || '', setAcFbTxt: (e) => this.setState({ acFbTxt: e.target.value, acErr: '' }),
           acFbOk: !!s.acFbOk, toggleAcFbOk: () => this.setState({ acFbOk: !s.acFbOk }),
           acFbSend: () => {
@@ -688,7 +705,7 @@ class Component extends DCLogic {
       acCanAnswer: !!qMsg, acAns: s.acAns || '', setAcAns: (e) => this.setState({ acAns: e.target.value, acErr: '', acTip: '' }),
       acAtts: (s.acAtts || []).map((a, i) => ({ name: a.name, remove: () => this.setState({ acAtts: (s.acAtts || []).filter((x, j) => j !== i) }) })),
       acAddFiles: (e) => { const f = Array.from((e.target && e.target.files) || []).slice(0, 3).map((x) => ({ name: x.name })); this.setState({ acAtts: (s.acAtts || []).concat(f).slice(0, 3), acErr: '' }); },
-      acRecording: !!s.acRec, acRecBd: s.acRec ? '#E8262C' : '#E6D3D2', acRecLabel: s.acRec ? 'Stop · 0:' + String(s.acRecSec || 0).padStart(2, '0') : '🎙️ Voice note',
+      acRecording: !!s.acRec, acRecBd: s.acRec ? '#E8262C' : '#D2D2CD', acRecLabel: s.acRec ? 'Stop · 0:' + String(s.acRecSec || 0).padStart(2, '0') : '🎙️ Voice note',
       acVoice: () => {
         if (!s.acRec) { this.setState({ acRec: true, acRecSec: 0 }); clearInterval(this.acRecI); this.acRecI = setInterval(() => this.setState({ acRecSec: Math.min(59, (this.state.acRecSec || 0) + 1) }), 1000); return; }
         clearInterval(this.acRecI); const sec = Math.max(3, s.acRecSec || 0);
@@ -705,11 +722,11 @@ class Component extends DCLogic {
         sendAnswer();
       },
       acTipMore: () => this.setState({ acTip: '' }), acTipSend: () => sendAnswer(),
-      acBuyProjs: projects.filter((p) => p.trades.some((t) => t.phase < 5)).map((p) => { const i = projects.indexOf(p), on = i === bp; return { label: p.name, bg: on ? '#1A1A1A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A1A1A', bd: on ? '#1A1A1A' : '#E6D3D2', pick: () => this.setState({ acBuyProj: i, acBuyTrade: null, acErr: '' }) }; }),
-      acBuyGroups: buyGroups, acBuyCount: addable.length, acBuyTradeVal: pick ? pick.code : '', acBuyTradeSel: (e) => this.setState({ acBuyTrade: e.target.value || null, acErr: '' }), acBuyTrades: addable.map((t) => { const on = t.code === bt; return { label: t.name, bg: on ? '#E8262C' : '#FFFFFF', fg: on ? '#FFFFFF' : '#1A1A1A', bd: on ? '#E8262C' : '#E6D3D2', pick: () => this.setState({ acBuyTrade: t.code, acErr: '' }) }; }),
+      acBuyProjs: projects.filter((p) => p.trades.some((t) => t.phase < 5)).map((p) => { const i = projects.indexOf(p), on = i === bp; return { label: p.name, bg: on ? '#121212' : '#FFFFFF', fg: on ? '#FFFFFF' : '#121212', bd: on ? '#121212' : '#D2D2CD', pick: () => this.setState({ acBuyProj: i, acBuyTrade: null, acErr: '' }) }; }),
+      acBuyGroups: buyGroups, acBuyCount: addable.length, acBuyTradeVal: pick ? pick.code : '', acBuyTradeSel: (e) => this.setState({ acBuyTrade: e.target.value || null, acErr: '' }), acBuyTrades: addable.map((t) => { const on = t.code === bt; return { label: t.name, bg: on ? '#E8262C' : '#FFFFFF', fg: on ? '#FFFFFF' : '#121212', bd: on ? '#E8262C' : '#D2D2CD', pick: () => this.setState({ acBuyTrade: t.code, acErr: '' }) }; }),
       acAddPrice: addPrice ? money(addPrice) : '$—', acAddNote: !pick ? 'Pick a trade to see the price.' : (addPrice === 250 ? 'Bundle rate: this makes 3+ trades on this tender.' : pick.base === 295 ? 'Add one more $295 trade to this tender and both drop to $250.' : 'Standard price for this trade.'),
       acBuyTrade: () => { if (!pick || !BP) return err('Pick a project and a trade first.'); this.toScreen('pay', { payCustom: { name: BP.name + ' · add a trade', lines: [{ name: pick.name, sub: 'Added to ' + BP.id + (addPrice === 250 ? ' · bundle rate' : ''), amt: addPrice }] }, acPending: { kind: 'trade', proj: bp, code: pick.code }, payStep: 'review', payFromQuiz: false, payRef: BP.id, payEmail: user ? user.email : '', payAgree: false, payErr: '', acErr: '' }); },
-      acPacks: packs.map((k) => { const on = pk === k[0]; return { label: k[0] + ' trade credits', price: money(k[1]), bd: on ? '#E8262C' : '#E6D3D2', bg: on ? '#FFF6F5' : '#FFFFFF', pick: () => this.setState({ acPack: k[0] }) }; }),
+      acPacks: packs.map((k) => { const on = pk === k[0]; return { label: k[0] + ' trade credits', price: money(k[1]), bd: on ? '#E8262C' : '#D2D2CD', bg: on ? '#F5F5F2' : '#FFFFFF', pick: () => this.setState({ acPack: k[0] }) }; }),
       acCredits: s.acCredits || 0,
       acBuyPack: () => { const k = packs.find((x) => x[0] === pk); this.toScreen('pay', { payCustom: { name: 'Trade credits', lines: [{ name: k[0] + ' trade credits', sub: '$250 each · use on any tender', amt: k[1] }] }, acPending: { kind: 'credits', n: k[0] }, payStep: 'review', payFromQuiz: false, payRef: 'WQ-2026-CR' + String(k[0]).padStart(2, '0'), payEmail: user ? user.email : '', payAgree: false, payErr: '' }); },
       acDetails: user ? [['Name', user.name], ['Company', user.company], ['ABN', user.abn], ['Role', user.role], ['Email', user.email], ['Mobile', user.phone], ['Signs in with', user.via]].map((d) => ({ k: d[0], v: d[1] })) : [],
@@ -728,6 +745,7 @@ class Component extends DCLogic {
 
 
   fontVals() {
+    return { fontD: "'Host Grotesk', system-ui, sans-serif", fontB: "'Host Grotesk', system-ui, sans-serif", fontDW: '500', fontDL: '-0.035em', fontDV: 'normal' };
     const f = String(this.props.fonts ?? 'Crafted').split(' ')[0];
     const F = {
       Crafted: ["'Fraunces', Georgia, serif", "'Schibsted Grotesk', system-ui, sans-serif", '700', '-0.02em', '"SOFT" 100, "WONK" 1, "opsz" 96'],
@@ -794,15 +812,15 @@ class Component extends DCLogic {
     const match = (t) => !words.length || words.every((w) => (t.name + ' ' + (t.kw || '') + ' ' + t.code).toLowerCase().indexOf(w) >= 0);
     const NOTE = { prep: 'Get the site ready and safe.', struct: 'Slabs, steel, masonry and repairs.', env: 'Keep the weather out.', walls: 'Fitout walls, ceilings and fire stopping.', join: 'Built-ins, doors and washrooms.', fin: 'Everything you see and walk on.', serv: 'Licensed trades, priced from your services drawings.', ext: 'Outside the building line.', close: 'Ready to hand over.' };
     const groups = TCATS.map((c, i) => ({ c: c, i: i })).filter((x) => cat === 'all' || x.c.id === cat).map((x) => {
-      const items = TRADES.filter((t) => t.cat === x.c.id && match(t)).map((t) => { const o = on(t.code); return { name: t.name, on: o, mark: o ? '✓' : '+', bg: o ? '#FFF1F0' : 'transparent', addBg: o ? RED : '#FFFFFF', addFg: o ? '#FFFFFF' : '#1A1A1A', addBd: o ? RED : '#E6D3D2',
-        price: t.req ? 'On request' : t.code === 'CONREC' ? 'from $195' : '$' + t.base, prFg: t.req ? '#8A5A58' : '#1A1A1A', toggle: toggle(t.code) }; });
+      const items = TRADES.filter((t) => t.cat === x.c.id && match(t)).map((t) => { const o = on(t.code); return { name: t.name, on: o, mark: o ? '✓' : '+', bg: o ? '#F5F5F2' : 'transparent', addBg: o ? RED : '#FFFFFF', addFg: o ? '#FFFFFF' : '#121212', addBd: o ? RED : '#D2D2CD',
+        price: t.req ? 'On request' : t.code === 'CONREC' ? 'from $195' : '$' + t.base, prFg: t.req ? '#666662' : '#121212', toggle: toggle(t.code) }; });
       return { no: String(x.i + 1).padStart(2, '0'), name: x.c.name, note: NOTE[x.c.id] || '', items: items };
     }).filter((g) => g.items.length);
-    const chip = (id, name, n) => { const o = cat === id; return { name: name, n: n, on: o, bg: o ? '#1A1A1A' : '#FFFFFF', fg: o ? '#FFFFFF' : '#1A1A1A', bd: o ? '#1A1A1A' : '#EBD3D2', pick: () => this.setState({ tpCat: id }) }; };
+    const chip = (id, name, n) => { const o = cat === id; return { name: name, n: n, on: o, bg: o ? '#121212' : '#FFFFFF', fg: o ? '#FFFFFF' : '#121212', bd: o ? '#121212' : '#D2D2CD', pick: () => this.setState({ tpCat: id }) }; };
     const sel = this.sel();
     const EG = { prep: 'Demolition, scaffolding, core drilling, skips', struct: 'Concreting, structural steel, blockwork, rectification', env: 'Roofing, waterproofing, glazing, render', walls: 'Plasterboard, grid ceilings, partitions, fire stopping', join: 'Joinery, carpentry, doors, washrooms', fin: 'Painting, flooring, tiling, signage, blinds', serv: 'Electrical, mechanical, fire, plumbing, data', ext: 'Landscaping, paving, line marking, fencing', close: 'Builders clean, furniture install' };
     return {
-      isTradesPg: s.screen === 'trades', goTrades: () => this.toScreen('trades', { menuOpen: false }), cTrades: s.screen === 'trades' ? '#E8262C' : '#1A1A1A',
+      isTradesPg: s.screen === 'trades', goTrades: () => this.toScreen('trades', { menuOpen: false }), cTrades: s.screen === 'trades' ? '#E8262C' : '#121212',
       tpQ: s.tpQ || '', tpQShow: (s.tpQ || '').trim(), setTpQ: (e) => this.setState({ tpQ: e.target.value }),
       tpCats: [chip('all', 'All', TRADES.length)].concat(TCATS.map((c) => chip(c.id, c.name, TRADES.filter((t) => t.cat === c.id).length))),
       tpGroups: groups, tpNone: !!q && !groups.length,
@@ -821,16 +839,16 @@ class Component extends DCLogic {
     const match = (t) => !words.length || words.every((w) => (t.name + ' ' + (t.kw || '') + ' ' + t.code + ' ' + ((TCATS.find((c) => c.id === t.cat) || {}).name || '')).toLowerCase().indexOf(w) >= 0);
     const priced = this.sel().filter((t) => !t.req), many = priced.length >= 3;
     const pr = (t) => (t.req ? 'Price on request' : t.code === 'CONREC' ? t.price : '$' + TDISC(t, many && on(t.code)) + ' + GST');
-    const item = (t) => { const o = on(t.code); return { code: t.code, name: t.name, pop: !!t.pop, on: o, tick: o ? '✓' : '', price: pr(t), prFg: t.req ? '#8A5A58' : '#1A1A1A', bg: o ? '#FFF1F0' : '#FFFFFF', boxBg: o ? RED : '#FFFFFF', boxBd: o ? RED : '#D9C3C2', toggle: toggle(t.code) }; };
+    const item = (t) => { const o = on(t.code); return { code: t.code, name: t.name, pop: !!t.pop, on: o, tick: o ? '✓' : '', price: pr(t), prFg: t.req ? '#666662' : '#121212', bg: o ? '#F5F5F2' : '#FFFFFF', boxBg: o ? RED : '#FFFFFF', boxBd: o ? RED : '#C6C6C1', toggle: toggle(t.code) }; };
     const groups = TCATS.filter((c) => cat === 'all' || c.id === cat).map((c) => { const items = TRADES.filter((t) => t.cat === c.id && match(t)).map(item); return { name: c.name, n: items.length, items: items }; }).filter((g) => g.items.length);
     const cg = custom.filter(match).map(item); if (cg.length) groups.push({ name: 'Your own trades', n: cg.length, items: cg });
     const exact = ALL.some((t) => t.name.toLowerCase() === q);
-    const chip = (id, name, n) => { const o = cat === id; return { name: name, n: n, on: o, bg: o ? '#1A1A1A' : '#FFFFFF', fg: o ? '#FFFFFF' : '#1A1A1A', bd: o ? '#1A1A1A' : '#EBD3D2', pick: () => this.setState({ tCat: id }) }; };
+    const chip = (id, name, n) => { const o = cat === id; return { name: name, n: n, on: o, bg: o ? '#121212' : '#FFFFFF', fg: o ? '#FFFFFF' : '#121212', bd: o ? '#121212' : '#D2D2CD', pick: () => this.setState({ tCat: id }) }; };
     const sel = this.sel();
     const tSel = sel.map((t) => ({ name: t.name, price: t.req ? 'on request' : (t.code === 'CONREC' ? 'from $195' : '$' + TDISC(t, many)), bg: t.req ? '#F4EEEE' : '#FFE9E8', rmLabel: 'Remove ' + t.name, remove: toggle(t.code) }));
-    const packs = TPACKS.map((p) => { const all = p.codes.every((c) => on(c)); return { name: p.name, n: p.codes.length, list: p.codes.map((c) => (TRADES.find((t) => t.code === c) || {}).name).join(', '), bd: all ? RED : '#F1DAD9',
+    const packs = TPACKS.map((p) => { const all = p.codes.every((c) => on(c)); return { name: p.name, n: p.codes.length, list: p.codes.map((c) => (TRADES.find((t) => t.code === c) || {}).name).join(', '), bd: all ? RED : '#DCDCD8',
       pick: () => { const tr = Object.assign({}, this.state.trades); p.codes.forEach((c) => { tr[c] = true; }); this.setState({ trades: tr, notSure: false }); this.acFlash ? this.acFlash(p.name + ' package added. Remove anything you don’t need.') : null; } }; });
-    const pop = TRADES.filter((t) => t.pop).map((t) => { const o = on(t.code); return { name: t.name, on: o, mark: o ? '✓' : '+', bg: o ? RED : '#FFFFFF', fg: o ? '#FFFFFF' : '#1A1A1A', bd: o ? RED : '#EBD3D2', toggle: toggle(t.code) }; });
+    const pop = TRADES.filter((t) => t.pop).map((t) => { const o = on(t.code); return { name: t.name, on: o, mark: o ? '✓' : '+', bg: o ? RED : '#FFFFFF', fg: o ? '#FFFFFF' : '#121212', bd: o ? RED : '#D2D2CD', toggle: toggle(t.code) }; });
     const nReq = sel.filter((t) => t.req).length;
     return {
       tCount: TRADES.length, tq: s.tq || '', tqShow: (s.tq || '').trim(), tOpen: !!s.tOpen, tClosed: !s.tOpen,
@@ -843,11 +861,11 @@ class Component extends DCLogic {
       tSelLine: sel.length ? sel.length + (sel.length === 1 ? ' trade' : ' trades') + ' picked' + (nReq ? ' · ' + nReq + ' on request' : '') : 'Tick as many as you like',
       tPopular: pop, tHasSel: sel.length > 0, tSelN: sel.length + (nReq ? ' (' + nReq + ' price on request)' : ''), tSel: tSel,
       clearT: () => this.setState({ trades: {} }), tPacks: packs,
-      toggleNotSure: () => this.setState({ notSure: !this.state.notSure, trades: {}, tOpen: false }), nsBd: s.notSure ? RED : '#F1DAD9', nsBg: s.notSure ? RED : '#FFFFFF', nsFg: s.notSure ? '#FFFFFF' : '#1A1A1A', nsMark: s.notSure ? '✓ Selected' : 'We suggest trades'
+      toggleNotSure: () => this.setState({ notSure: !this.state.notSure, trades: {}, tOpen: false }), nsBd: s.notSure ? RED : '#DCDCD8', nsBg: s.notSure ? RED : '#FFFFFF', nsFg: s.notSure ? '#FFFFFF' : '#121212', nsMark: s.notSure ? '✓ Selected' : 'We suggest trades'
     };
   }
-  tile(on) { return { on: on, bg: on ? RED : '#FFFFFF', fg: on ? '#FFFFFF' : INK, border: on ? RED : '#F1DAD9' }; }
-  pillStyle(on) { return { on: on, bg: on ? RED : '#FFFFFF', fg: on ? '#FFFFFF' : INK, border: on ? RED : '#EBD3D2' }; }
+  tile(on) { return { on: on, bg: on ? RED : '#FFFFFF', fg: on ? '#FFFFFF' : INK, border: on ? RED : '#DCDCD8' }; }
+  pillStyle(on) { return { on: on, bg: on ? RED : '#FFFFFF', fg: on ? '#FFFFFF' : INK, border: on ? RED : '#D2D2CD' }; }
 
   renderVals() {
     const s = this.state, steps = this.steps(), idx = Math.min(s.step, steps.length - 1), name = steps[idx];
@@ -871,7 +889,7 @@ class Component extends DCLogic {
     });
     const tierLegend = ['std', 'exp', 'rush', 'call'].map((k) => {
       const on = k === jobK, t = TIERS[k];
-      return { name: t.name, days: t.days, price: t.price, bg: on ? t.bg : '#FFFFFF', fg: on ? t.fg : '#5A4A49', border: on ? t.bg : '#F1DAD9' };
+      return { name: t.name, days: t.days, price: t.price, bg: on ? t.bg : '#FFFFFF', fg: on ? t.fg : '#4C4C49', border: on ? t.bg : '#DCDCD8' };
     });
     const splitRows = sel.map((t) => {
       const due = s.dueBy[t.code] || s.due, k = this.tier(this.wd(due)), tt = k ? TIERS[k] : null;
@@ -910,7 +928,7 @@ class Component extends DCLogic {
     const resLines = lines.map((l) => ({
       name: l.t.name, sub: l.sub + (s.split ? ' · due ' + this.nice(l.due) : ''),
       base: l.req ? 'On request' : this.money(l.base), sur: l.req ? 'Not charged now' : l.call ? 'Under 3 days' : (l.tr.name + (l.tr.sur ? ' +$' + l.tr.sur : ' +$0')),
-      surColour: l.req ? '#7A6463' : l.call ? INK : (l.tr.sur ? RED : '#1C7C3C'), total: l.req ? 'We confirm' : l.call ? 'Call us' : this.money(l.total), totColour: l.call || l.req ? '#7A6463' : INK
+      surColour: l.req ? '#666662' : l.call ? INK : (l.tr.sur ? RED : '#1C7C3C'), total: l.req ? 'We confirm' : l.call ? 'Call us' : this.money(l.total), totColour: l.call || l.req ? '#666662' : INK
     }));
 
     const formOk = s.name.trim().length > 1 && /.+@.+\..+/.test(s.email) && s.phone.replace(/\D/g, '').length >= 8;
@@ -921,7 +939,7 @@ class Component extends DCLogic {
     return Object.assign(home, {
       progress: Math.round(Math.min(idx, qCount) / qCount * 100) + '%',
       stepLabel: idx < qCount ? 'Question ' + (idx + 1) + ' of ' + qCount : '',
-      showRunning: idx < qCount && sel.length > 0, runningTotal: this.money(running),
+      showRunning: idx < qCount && sel.length > 0, runningTotal: this.money(running + (s.due && TIERS[this.tier(this.wd(s.due))] ? (Number(TIERS[this.tier(this.wd(s.due))].sur) || 0) * sel.filter((t) => !t.req).length : 0)),
       isTrades: name === 'trades', isType: name === 'type', isSize: name === 'size', isDue: name === 'due', isDocs: name === 'docs', isFollow: name === 'follow', isResult: name === 'result', isDone: name === 'done',
       tradeTiles: tradeTiles, typeTiles: typeTiles, sizeTiles: sizeTiles,
       quickDates: quickDates, minDate: this.addWd(1), due: s.due,
@@ -932,7 +950,7 @@ class Component extends DCLogic {
       tierText: jt ? (jobK === 'std' ? 'No surcharge. The best way to get 3+ solid quotes.' : jobK === 'exp' ? 'A tighter run. We prioritise your RFQs.' : jobK === 'rush' ? 'Best efforts. Subbies get chased daily.' : 'Too tight to price online. We’ll call you.') : 'Standard 10+ days, Express 6–9, Rush 3–5.',
       tierPrice: jt ? jt.price : '',
       tierLegend: tierLegend,
-      canSplit: !s.notSure && sel.length > 1, split: s.split, switchBg: s.split ? RED : '#D9C3C2', knobLeft: s.split ? '23px' : '3px',
+      canSplit: !s.notSure && sel.length > 1, split: s.split, switchBg: s.split ? RED : '#C6C6C1', knobLeft: s.split ? '23px' : '3px',
       toggleSplit: () => this.set({ split: !this.state.split }), splitRows: splitRows,
       docsTitle: s.notSure ? 'Send us the drawings' : 'Got the drawings?', docTiles: docTiles,
       docUpload: s.docs === 'upload', docLink: s.docs === 'link', docLater: s.docs === 'later',

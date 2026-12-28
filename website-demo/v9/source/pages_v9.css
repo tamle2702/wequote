@@ -1,0 +1,43 @@
+/* ---------- V9: header, chat button and every other page in the same style ---------- */
+body{background:#fff}
+.wq .bp{display:none}
+.wq [style*="JetBrains"],.pgKick,.trKick,.pgFact b,.pgCK,.trNo{font-family:var(--fb),sans-serif !important}
+header.wqHdr{position:sticky !important;background:#fff !important;border-bottom:1px solid #E2E2DE !important;backdrop-filter:none !important;font-family:'Host Grotesk',system-ui,sans-serif}
+header.wqHdr .mHead{max-width:1600px !important;padding:12px clamp(20px,4vw,64px) !important;min-height:72px}
+header.wqHdr .mHead > button svg{width:112px;height:auto;display:block}
+header.wqHdr .nl{font:400 16px 'Host Grotesk',sans-serif;letter-spacing:-.01em;padding:12px;background:none;border:0;cursor:pointer}
+header.wqHdr .nl:hover{color:#E8262C !important}
+header.wqHdr .hx{display:none}
+header.wqHdr .btn{font:500 16px 'Host Grotesk',sans-serif !important;min-height:46px !important;padding:0 20px !important;border-radius:4px !important;box-shadow:none !important}
+header.wqHdr .acLogBtn{border:0 !important;background:transparent !important;color:#121212 !important;padding:0 12px !important}header.wqHdr .acLogBtn svg{display:none}header.wqHdr .acLogBtn:hover{color:#E8262C !important}
+header.wqFloat{position:fixed !important;left:0;right:0;top:0;transition:transform .45s cubic-bezier(.2,.75,.2,1),background-color .3s,border-color .3s}
+html.h9-dark header.wqFloat:not(.wqOpen){background:transparent !important;border-color:transparent !important}
+html.h9-dark header.wqFloat:not(.wqOpen) .nl,html.h9-dark header.wqFloat:not(.wqOpen) .acLogBtn,html.h9-dark header.wqFloat:not(.wqOpen) .mMenuBtn{color:#fff !important}
+html.h9-up header.wqFloat:not(.wqOpen):not(:focus-within){transform:translateY(-101%)}
+header.wqHdr .mMenuBtn{background:transparent;border:0;font-size:22px;min-width:44px;min-height:44px;color:#121212}
+.wqc-fab{transition:opacity .3s,visibility .3s,background-color .2s;border:0 !important;width:56px;height:56px;padding:0 !important;border-radius:50% !important;font-size:0 !important;justify-content:center;background:#121212 !important;box-shadow:0 6px 20px rgba(0,0,0,.25) !important;gap:0 !important;min-height:0 !important}.wqc-fab:hover{background:#E8262C !important}
+.wqc-fab::after{display:none}
+html.h9-nochat .wqc-fab{opacity:0;visibility:hidden}
+.pgBan,.trHero{background:#fff !important;color:#121212 !important}.pgBanGrid,.pgKick,.trKick,.pgKick2{display:none !important}
+.pgBan .pgIn,.trHero .pgIn{padding-top:clamp(56px,8vw,120px) !important;padding-bottom:clamp(32px,4vw,56px) !important}
+.pgIn{max-width:1600px;padding-left:clamp(20px,4vw,64px) !important;padding-right:clamp(20px,4vw,64px) !important}
+.pgH1,.trH1{font-size:clamp(46px,6.8vw,104px) !important;line-height:.95 !important;letter-spacing:-.05em !important;max-width:11.5em !important;text-wrap:balance}
+.pgSub,.trSub{color:#5E5E5A !important;font-size:clamp(18px,1.5vw,22px) !important;line-height:1.45 !important}
+.pgH2{font-size:clamp(34px,4vw,56px);letter-spacing:-.04em}
+.wq .h{letter-spacing:-.035em}
+.card,.pgFact,.tile,.trStats div,.pgCta,.pgSub2,.trCart,.pgVal,.pgC,.trHow div{border-radius:4px !important;border-width:1px !important;box-shadow:none !important}
+.trStats div{border-color:#DCDCD8 !important}.trStats span{color:#5E5E5A !important}
+.wq .btn,.wq .pill,.fld,.pgIn2,.pgMono,.tSearch,.trAdd,.trRow,.trNo,.tCat{border-radius:4px !important}
+.trNo,.acKick,.acAuthL:before{display:none !important}
+.trStats b{color:#121212 !important;font-weight:500 !important;letter-spacing:-.04em}
+.pgSub,.trSub{margin-top:26px !important}
+.lgDraft{color:#8F1218;background:#FFF;border-color:#E8262C;font-weight:500;font-size:15px}
+.acAuth{box-shadow:none;border-width:1px}.acAuthL{background:#E8262C}.acMini{backdrop-filter:none}
+.acH1,.h.acH1{letter-spacing:-.05em}
+.ftIn9{background:#121212;color:#fff}.ftIn9 .pgFootLinks,.ftIn9 .lgFine{max-width:1600px;margin-left:auto;margin-right:auto;box-sizing:border-box;padding-left:clamp(20px,4vw,64px);padding-right:clamp(20px,4vw,64px)}
+.ftIn9 .pgFootLinks{justify-content:flex-start;gap:4px 26px}.ftIn9 .pgFootLinks button{font:400 16px 'Host Grotesk',sans-serif;min-height:40px;padding:6px 0}.ftIn9 .lgFootLinks button{color:#B9B9B4}.ftIn9 .pgFootLinks button:hover{color:#FF7C80}
+.ftIn9 .lgFine{text-align:left;color:#B9B9B4;font-size:14.5px;opacity:1}
+.trH1{max-width:13.5em !important}
+.pgNum{display:none}.pgVP{border-top-style:solid}
+.pgVT{font-size:28px;letter-spacing:-.03em}
+footer.ft8{background:#121212 !important}
