@@ -23,7 +23,7 @@ function config(x, y) {
   let code = src('config.js');
   if (TEST) code = code.replace("'https://sheets.googleapis.com/v4'", `'${TEST}/sheets'`).replace("'https://gmail.googleapis.com/gmail/v1'", `'${TEST}/gmail'`)
     .replace("'https://www.googleapis.com/drive/v3'", `'${TEST}/drive'`).replace("'https://www.googleapis.com/upload/drive/v3'", `'${TEST}/upload/drive'`)
-    .replace("JOBS_PARENT_FOLDER_ID: ''", "JOBS_PARENT_FOLDER_ID: 'PARENT123'");
+    .replace(/JOBS_PARENT_FOLDER_ID: '[^']*'/, "JOBS_PARENT_FOLDER_ID: 'PARENT123'");
   return { id: uid('Config' + x), name: 'Config', type: 'n8n-nodes-base.code', typeVersion: 2, position: pos(x, y), parameters: { jsCode: code } };
 }
 function code(name, file, x, y, each = false) {
@@ -198,6 +198,44 @@ const w4 = wf('WeQuote W4 - Sort RFQ replies (every 15 min)', [
   ['Mark processed', 'Tell Tam?'], ['Tell Tam?', 'Email Tam', 0], ['Mark processed', 'Draft reply?'], ['Draft reply?', 'Create Gmail draft', 0],
 ]);
 
+// ---------- W5 ----------
+const W5_SHEET_URL = `={{ ${C}.SHEETS_BASE }}/spreadsheets/{{ ${C}.SPREADSHEET_ID }}/values:batchGet?ranges=D_RFQ_Log!A4:AZ1004&ranges=B_Subcontractors!A4:AZ1004&ranges=C_Packages!A4:AZ1004&ranges=C_Jobs!A4:AZ1004&ranges=E_Levelling!A4:AZ1004&ranges=E_Rates!A4:AZ5004&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`;
+const w5 = wf('WeQuote W5 - Save quotes and import prices (every 30 min)', [
+  cron('Every 30 min 8:00-17:30 weekdays', '0,30 8-17 * * 1-5', 0, 0), manual(0, 1), config(1, 0),
+  http('Read sheet', { url: W5_SHEET_URL, cred: 'sheets', retry: true }, 2, 0),
+  code('Find quote', 'w5_find.js', 3, 0),
+  http('Get thread', { url: `={{ ${C}.GMAIL_BASE }}/users/me/threads/{{ $json.threadId }}`, query: { format: 'full' }, cred: 'gmail', retry: true }, 4, 0),
+  code('Quote files', 'w5_files.js', 5, 0),
+  iff('Any files?', '={{ $json.none }}', 'false', null, 6, 0),
+  http('Get attachment', { url: `={{ ${C}.GMAIL_BASE }}/users/me/messages/{{ $json.messageId }}/attachments/{{ $json.attachmentId }}`, cred: 'gmail', retry: true }, 7, -0.5),
+  http('Start upload', { method: 'POST', url: `={{ ${C}.DRIVE_UPLOAD_BASE }}/files`, query: { uploadType: 'resumable', supportsAllDrives: 'true' }, cred: 'drive', retry: true, fullResponse: true,
+    body: "={{ JSON.stringify($('Quote files').item.json.meta) }}" }, 8, -0.5),
+  code('To file', 'w5_binary.js', 9, -0.5, true),
+  http('Upload file', { method: 'PUT', url: '={{ $json.uploadUrl }}', cred: 'drive', binary: true, retry: true }, 10, -0.5),
+  code('Choose file', 'w5_choose.js', 11, -0.5),
+  iff('Quote form?', '={{ $json.kind }}', 'equals', 'form', 12, -0.5),
+  http('Convert to Sheet', { method: 'POST', url: `=${DRV}/files/{{ $json.pick.fileId }}/copy`, query: { supportsAllDrives: 'true', fields: 'id' }, cred: 'drive', retry: true, onError: 'continueRegularOutput',
+    body: "={{ JSON.stringify({ name: 'W5 temp - ' + $json.pick.meta.name, mimeType: 'application/vnd.google-apps.spreadsheet', parents: [$('Find quote').first().json.folderId] }) }}" }, 13, -1),
+  http('Read form', { url: `={{ ${C}.SHEETS_BASE }}/spreadsheets/{{ $json.id }}/values:batchGet?ranges=Quote!A1:J120&ranges=Data!A1:P400&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`, cred: 'sheets', onError: 'continueRegularOutput' }, 14, -1),
+  http('Delete temp copy', { method: 'DELETE', url: `=${DRV}/files/{{ $('Convert to Sheet').first().json.id }}`, query: { supportsAllDrives: 'true' }, cred: 'drive', onError: 'continueRegularOutput' }, 15, -1),
+  iff('PDF?', '={{ $json.kind }}', 'equals', 'pdf', 13, 0),
+  code('Build PDF request', 'w5_pdf.js', 14, -0.1),
+  http('Read PDF with Claude', { method: 'POST', url: ANTHROPIC_URL, body: '={{ JSON.stringify($json.claudeBody) }}', cred: 'anthropic', retry: true, onError: 'continueRegularOutput',
+    headers: { 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01' } }, 15, -0.1),
+  code('Plan writes', 'w5_plan.js', 16, 0),
+  write('Write sheet', 17, 0),
+  send('Email Tam', "$('Plan writes').first().json.notifyRaw", 18, 0),
+], [
+  ['Every 30 min 8:00-17:30 weekdays', 'Config'], ['Run now (manual)', 'Config'], ['Config', 'Read sheet'], ['Read sheet', 'Find quote'],
+  ['Find quote', 'Get thread'], ['Get thread', 'Quote files'], ['Quote files', 'Any files?'],
+  ['Any files?', 'Get attachment', 0], ['Any files?', 'Plan writes', 1],
+  ['Get attachment', 'Start upload'], ['Start upload', 'To file'], ['To file', 'Upload file'], ['Upload file', 'Choose file'],
+  ['Choose file', 'Quote form?'], ['Quote form?', 'Convert to Sheet', 0], ['Quote form?', 'PDF?', 1],
+  ['Convert to Sheet', 'Read form'], ['Read form', 'Delete temp copy'], ['Delete temp copy', 'Plan writes'],
+  ['PDF?', 'Build PDF request', 0], ['PDF?', 'Plan writes', 1], ['Build PDF request', 'Read PDF with Claude'], ['Read PDF with Claude', 'Plan writes'],
+  ['Plan writes', 'Write sheet'], ['Write sheet', 'Email Tam'],
+]);
+
 // ---------- Error alert ----------
 const werr = wf('WeQuote - Error alert', [
   { id: uid('errtrig'), name: 'When a WeQuote workflow fails', type: 'n8n-nodes-base.errorTrigger', typeVersion: 1, position: pos(0, 0), parameters: {} },
@@ -207,6 +245,6 @@ const werr = wf('WeQuote - Error alert', [
 ], [['When a WeQuote workflow fails', 'Config'], ['Config', 'Build alert'], ['Build alert', 'Email Tam alert']]);
 
 fs.mkdirSync(outDir, { recursive: true });
-for (const [f, w] of [['W1_job_intake.json', w1], ['W2_send_RFQs.json', w2], ['W3_daily_chasing.json', w3], ['W4_sort_replies.json', w4], ['W0_error_alert.json', werr]])
+for (const [f, w] of [['W1_job_intake.json', w1], ['W2_send_RFQs.json', w2], ['W3_daily_chasing.json', w3], ['W4_sort_replies.json', w4], ['W5_save_quotes.json', w5], ['W0_error_alert.json', werr]])
   fs.writeFileSync(path.join(outDir, f), JSON.stringify(w, null, 2));
 console.log('built', outDir, TEST ? '(TEST build)' : '');

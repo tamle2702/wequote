@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""Build the whole public site (website V9; the file keeps its old name because Cloudflare's build command calls it) into site/ (website + WeQuote Portal + demo page), then safety-check it.
+"""Build the whole public site (website V9; the file keeps its old name because Cloudflare's build command calls it) into site/ (website + WeQuote Portal), then safety-check it.
 
     python3 -I site-build/build_v8.py          # rebuild site/ from sources, then check
     python3 -I site-build/build_v8.py --check  # check only (use as the Cloudflare Pages build command)
 
 Sources: website-demo/v9/V9.dc.html (made by website-demo/v9/source/v9_patch.py from V8.dc.html),
-portal/app/ (WeQuote Portal front end), site-build/demo/ (side-by-side demo page).
+website-demo/v9/source/live_patch.py (working forms, no demo screens), portal/app/ (WeQuote Portal front end).
 Cloudflare Pages: build command `python3 site-build/build_v8.py --check`, output directory `site`. Never the repo root.
 """
-import os, pathlib, re, shutil, subprocess, sys
+import os, pathlib, re, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / 'site'
 
 def build():
-    subprocess.run([sys.executable, '-I', str(ROOT / 'site-build/export_site.py'), str(ROOT / 'website-demo/v9/V9.dc.html'), str(SITE)], check=True)
+    with tempfile.TemporaryDirectory() as tmp:  # the public site = V9 + working forms - demo sign-in, payments and chat
+        live = pathlib.Path(tmp) / 'V9-live.dc.html'
+        subprocess.run([sys.executable, '-I', str(ROOT / 'website-demo/v9/source/live_patch.py'), str(ROOT / 'website-demo/v9/V9.dc.html'), str(live)], check=True)
+        subprocess.run([sys.executable, '-I', str(ROOT / 'site-build/export_site.py'), str(live), str(SITE)], check=True)
     portal = SITE / 'portal'
     if portal.exists():
         shutil.rmtree(portal)
@@ -32,10 +35,8 @@ def build():
     for f in sorted((ROOT / 'site-build/media-v9').iterdir()):  # films + stills from free Pexels footage, see site-build/media-v9/CREDITS.md
         if f.suffix in ('.mp4', '.jpg'):
             shutil.copy2(f, media / f.name)
-    demo = SITE / 'demo'
-    if demo.exists():
-        shutil.rmtree(demo)
-    shutil.copytree(ROOT / 'site-build/demo', demo)
+    if (SITE / 'demo').exists():  # the side-by-side demo page (site-build/demo) is for previews only
+        shutil.rmtree(SITE / 'demo')
 
 ALLOWED_EXT = {'.html', '.css', '.js', '.png', '.jpg', '.mp4', '.svg', '.ico', '.webmanifest', '.txt', ''}
 DEMO_DOMAINS = {'demobuilder.example', 'otherbuilder.example', 'painters.example', 'wequote.com.au', 'yourcompany.com.au', 'example.com.au', 'example.com', 'company.com.au', 'demobuilders.com.au'}  # demo placeholders shown in the site
@@ -61,7 +62,10 @@ def check():
             problems.append(f'{rel}: real record ID (CUS-/SUB-/CON-0xxx)')
         if re.search(r'sk-ant-|AIza[0-9A-Za-z_-]{20}', text):
             problems.append(f'{rel}: looks like an API key')
-    for bad in ('leads', 'wequote-system', 'uploads'):
+    tpl = (SITE / 'assets/template.js').read_text(encoding='utf-8')
+    if 'nothing is sent' in tpl or 'Demo site' in tpl or not (SITE / 'assets/wq-leads.js').exists():
+        problems.append('demo version of the website: run site-build/build_v8.py without --check first')
+    for bad in ('demo', 'leads', 'wequote-system', 'uploads'):
         if (SITE / bad).exists():
             problems.append(f'{bad}/ must never be inside site/')
     if problems:

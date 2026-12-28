@@ -7,5 +7,3 @@
   Cache-Control: public, max-age=3600
 /portal/*
   X-Robots-Tag: noindex, nofollow
-/demo/*
-  X-Robots-Tag: noindex, nofollow

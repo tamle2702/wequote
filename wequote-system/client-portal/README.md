@@ -93,6 +93,19 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 
 `backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.
 
+## Website forms (Leads.gs)
+
+The website's quote form and contact form post to the same web app (actions `lead` and `leadFile`, no login). Each one adds a row to
+`M_Leads` (LEAD-0001 up), emails tam@wequote.com.au with reply-to set to the visitor, then saves attachments to
+Drive: WeQuote client uploads / Website requests / LEAD-xxxx. n8n isn't involved.
+
+To deploy: in the Sheet's Apps Script project, add a script file called `Leads` with the contents of `backend/Leads.gs`, add the two
+`lead` lines to `doPost` in Code.gs (or paste the whole file), save, then Deploy > Manage deployments > edit > New version.
+The /exec address stays the same. No setup function to run: the four extra `M_Leads` columns appear with the first request.
+
+Limits: 40 requests an hour, 5 per email address, 5 files of 10 MB each. Only the hosts listed in `site-build/wq-leads.js` send anything.
+Tests: `node test/leads-test.js`.
+
 ## Invoicing, discounts and customer emails (Billing.gs)
 
 Team portal tabs **Invoicing** (`portal/app/billing.js`) and **Customer support** (`portal/app/inbox.js`), backend `backend/Billing.gs`.

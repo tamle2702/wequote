@@ -1,4 +1,4 @@
-// WeQuote settings. Change values here, then save the workflow. Same block in W1, W2, W3, W4 and W0: change them all the same way.
+// WeQuote settings. Change values here, then save the workflow. Same block in W1, W2, W3, W4, W5 and W0: change them all the same way.
 return [{ json: {
   SPREADSHEET_ID: '1bNQRCPdrK0As0_4tf0T2BOPik7BsVnr34iiuNWOjy6E',
   SHEETS_BASE: 'https://sheets.googleapis.com/v4',
@@ -26,6 +26,6 @@ return [{ json: {
   // W1 intake
   INTAKE_LABEL: 'wq-new-job',       // put this Gmail label on a builder's job request (or let a filter do it); W1 picks it up
   INTAKE_DONE_LABEL: 'wq-intake-done',
-  JOBS_PARENT_FOLDER_ID: '',        // Drive folder ID of "C - Jobs and Tenders" on the WeQuote shared drive (the part after /folders/ in its link)
+  JOBS_PARENT_FOLDER_ID: '1a6-uD6gNEJcO1mMffpzSGejGSJvnxkU3', // Drive folder ID of "C - Jobs and Tenders" on the WeQuote shared drive (the part after /folders/ in its link)
   INTAKE_PRICE_TYPE: 'Standard',    // price type W1 puts on new packages; change to 'Trial' during paid trials
 } }];
