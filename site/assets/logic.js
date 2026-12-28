@@ -392,7 +392,7 @@ class Component extends DCLogic {
             { who: 'sys', text: 'You confirmed the scope.', meta: 'Mon 7 Dec' },
             { who: 'wq', text: 'RFQ emailed to 6 painters, each with a link to our online quote form.', meta: 'Tue 8 Dec · email + online form' },
             { who: 'wq', text: 'Reminder sent to the 4 painters who hadn’t replied. 2 quotes are in so far.', meta: 'Thu 10 Dec · email' },
-            { who: 'sub', label: 'PAINTER 3 · ASKED BY PHONE', text: 'Are the existing ceilings in the open office being repainted, or only the new plasterboard? A-201 doesn’t say.', meta: 'Fri 11 Dec, 3:40 pm', q: true, open: true }] },
+            { who: 'sub', label: 'Painter 3, asked by phone', text: 'Are the existing ceilings in the open office being repainted, or only the new plasterboard? A-201 doesn’t say.', meta: 'Fri 11 Dec, 3:40 pm', q: true, open: true }] },
         { code: 'PLAST', name: 'Plasterboard & ceilings', phase: 1, invited: 0, quotes: 0, closes: 'Fri 18 Dec, 2 pm', scopeOk: false, ch: [0, 0, 0, 0], docs: [{ name: 'RCP mark-ups, Level 3.pdf', meta: 'Fri 11 Dec' }],
           scope: sc('A-201, A-301 to A-305 (RCP), wall types WT-01 to WT-04', 'Supply and install incl. insulation to WT-02', 'Fire-rated shaft walls (by others)', 'Rev C, 4 Dec'),
           msgs: [{ who: 'wq', text: 'We’ve drafted the scope from your drawings. Please check it before RFQs go out.', meta: 'Fri 11 Dec, 9:15 am' }] },
@@ -400,7 +400,7 @@ class Component extends DCLogic {
           scope: sc('A-401 finishes plan, FS-01', 'Supply and install carpet tile, vinyl, skirting', 'Floor prep beyond 3 mm levelling', 'Rev B, 1 Dec'),
           msgs: [
             { who: 'wq', text: 'RFQ emailed to 5 flooring subbies with the online quote form.', meta: 'Mon 30 Nov · email + online form' },
-            { who: 'sub', label: 'FLOORING 2 · ASKED BY EMAIL', text: 'Is the carpet tile nominated or can we offer an equal?', meta: 'Wed 2 Dec' },
+            { who: 'sub', label: 'Flooring 2, asked by email', text: 'Is the carpet tile nominated or can we offer an equal?', meta: 'Wed 2 Dec' },
             { who: 'you', text: 'Nominated product only please (Interface, per FS-01). No equals for this client.', meta: 'Wed 2 Dec' },
             { who: 'wq', text: 'Clarification emailed to all 5 flooring subbies.', meta: 'Thu 3 Dec · checked by WeQuote', mail: 'Subject: WQ-2026-0042-FLOOR · Clarification 1\n\nHi all,\n\nThanks for pricing this job. One of the subcontractors asked whether an equal carpet tile can be offered.\n\nThe builder has confirmed:\n• Nominated product only (Interface, per finishes schedule FS-01). Equal or alternative products will not be accepted for this project.\n\nPlease allow for this in your quote. All other tender documents are unchanged.\n\nKind regards,\nWeQuote, on behalf of the builder' },
             { who: 'wq', text: '4 quotes in. We’re lining them up against the same scope now.', meta: 'Fri 11 Dec' }] }] },
@@ -469,7 +469,7 @@ class Component extends DCLogic {
     const err = (t) => this.setState({ acErr: t });
     const okEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((v || '').trim());
     const money = (n) => '$' + n.toLocaleString('en-AU');
-    const pillOf = (t) => { const q = t.msgs.some((m) => m.q && m.open); if (!t.scopeOk) return ['Needs your OK', '#E8262C', '#FFFFFF']; if (q) return ['Question for you', '#E8262C', '#FFFFFF']; if (t.phase === 5) return ['Done', '#E3F4E8', '#1C7C3C']; if (t.urgent) return ['Urgent · flagged', '#121212', '#FFFFFF']; return [PH[t.phase], '#F5F5F2', '#8A2A27']; };
+    const pillOf = (t) => { const q = t.msgs.some((m) => m.q && m.open); if (!t.scopeOk) return ['Needs your OK', 'transparent', '#C81A20']; if (q) return ['Question for you', 'transparent', '#C81A20']; if (t.phase === 5) return ['Done', 'transparent', '#1F7A4D']; if (t.urgent) return ['Urgent, flagged', 'transparent', '#C81A20']; return [PH[t.phase], 'transparent', '#5E5E5A']; };
     const subOf = (t) => (t.urgent && t.phase < 5 ? '⚑ Urgent follow-up requested · ' : '') + (t.phase <= 1 ? (t.scopeOk ? 'Drafting the scope' : 'Scope ready for you to check') : t.phase === 5 ? t.quotes + ' quotes compared · report sent' : t.quotes + ' of ' + t.invited + ' quotes in · due ' + t.closes);
     const openTrade = (pi, ti) => () => this.setState({ acTab: 'projects', acProj: pi, acTrade: ti, acErr: '', acAns: '', acAtts: [], acTip: '', acRec: false, acUrgOpen: false, acFbRate: 0, acFbTagsOn: [], acFbTxt: '', acFbOk: false, acScopeEdit: false, acScopeTxt: '', acMailOpen: null, acDocLinkOpen: false, acDocLink: '', acChatLinkOpen: false }, () => { try { window.scrollTo(0, 0); } catch (e) {} });
     const upd = (pi, ti, fn) => { const ps = projects.map((p, i) => i !== pi ? p : Object.assign({}, p, { trades: p.trades.map((t, j) => j !== ti ? t : fn(Object.assign({}, t, { msgs: t.msgs.slice() }))) })); this.setState({ acProjects: ps }); return ps; };
@@ -494,12 +494,12 @@ class Component extends DCLogic {
       if (showP) rows.push({ isHead: true, isTrade: false, chat: openChat(pi), chatLabel: 'Project chat with WeQuote about ' + p.id, chatN: (p.chat || []).filter((m) => m.who === 'wq' && m.unread).length, chatNew: (p.chat || []).some((m) => m.who === 'wq' && m.unread), id: p.id, name: p.name, site: p.site, hasF: !!pf && fsel === 'all', fName: pf ? pf.name : '', fv: pf ? pf.id : '', moveLabel: 'Move ' + p.id + ' to a folder', move: (e) => moveTo(pi, e.target.value),
         opts: [{ v: '', l: 'No folder' }].concat(folders.map((f) => ({ v: f.id, l: f.name }))).concat([{ v: '__new', l: '+ New folder…' }]) });
       p.trades.forEach((t, ti) => {
-        const pl = pillOf(t), bar = (i) => i < t.phase || t.phase === 5 ? '#E8262C' : i === t.phase ? '#F7A3A1' : '#E6E6E2';
+        const pl = pillOf(t), bar = (i) => i < t.phase || t.phase === 5 ? '#121212' : i === t.phase ? '#A9A9A4' : '#E2E2DE';
         if (showP) rows.push({ isHead: false, isTrade: true, code: t.code, name: t.name, sub: subOf(t), b0: bar(0), b1: bar(1), b2: bar(2), b3: bar(3), b4: bar(4), b5: bar(5), pill: pl[0], pbg: pl[1], pfg: pl[2], open: openTrade(pi, ti) });
         if (t.phase === 5) done++; else inProg++;
-        if (!t.scopeOk) waiting.push({ kind: 'SCOPE TO APPROVE', title: t.name + ' · ' + p.name, sub: 'Check the scope so RFQs can go out.', open: openTrade(pi, ti) });
+        if (!t.scopeOk) waiting.push({ kind: 'Scope to approve', title: t.name + ' · ' + p.name, sub: 'Check the scope so RFQs can go out.', open: openTrade(pi, ti) });
         const q = t.msgs.find((m) => m.q && m.open);
-        if (q) waiting.push({ kind: 'SUBBIE QUESTION', title: t.name + ' · ' + p.name, sub: q.text, open: openTrade(pi, ti) });
+        if (q) waiting.push({ kind: 'Subbie question', title: t.name + ' · ' + p.name, sub: q.text, open: openTrade(pi, ti) });
       });
     });
 
@@ -537,15 +537,15 @@ class Component extends DCLogic {
       const pl = pillOf(T);
       acT = { ref: P.id + '-' + T.code, name: T.name, proj: P.name + ' · ' + P.site, pill: pl[0], pbg: pl[1], pfg: pl[2], invited: T.invited, quotes: T.quotes, closes: T.closes };
       const subs = ['Docs in', T.scopeOk ? 'Scope approved' : 'Check the scope', T.invited ? T.invited + ' invited' : 'After your OK', 'Reminders + calls', T.quotes + ' quotes', 'Report sent'];
-      stops = PH.map((l, i) => { const past = i < T.phase || T.phase === 5, now = i === T.phase && T.phase !== 5; return { label: l, sub: subs[i], cls: 's' + i, ln: i < T.phase ? '#E8262C' : '#DCDCD8', bg: past ? '#E8262C' : '#FFFFFF', bd: past ? '0' : (now ? '6px solid #E8262C' : '3px solid #D2D2CD'), now: now ? 'now' : '', fg: past || now ? '#121212' : '#767672' }; });
+      stops = PH.map((l, i) => { const past = i < T.phase || T.phase === 5, now = i === T.phase && T.phase !== 5; return { label: l, sub: subs[i], cls: 's' + i, ln: i < T.phase ? '#121212' : '#DCDCD8', bg: past ? '#121212' : '#FFFFFF', bd: past ? '0' : (now ? '6px solid #E8262C' : '1px solid #B0B0AB'), now: now ? 'now' : '', fg: past || now ? '#121212' : '#767672' }; });
       const g = [['Scope confirmed', T.scopeOk], ['3+ quotes in', T.quotes >= 3], ['Report sent', T.phase === 5]];
-      gates = g.map((x) => ({ label: x[0], icon: x[1] ? '✓' : '○', bg: x[1] ? '#E3F4E8' : '#F6EEEE', fg: x[1] ? '#1C7C3C' : '#6A6A66' }));
+      gates = g.map((x) => ({ label: x[0], icon: x[1] ? '✓' : '○', bg: 'transparent', fg: x[1] ? '#1F7A4D' : '#6A6A66' }));
       channels = [['✉️', 'RFQ emailed', T.ch[0]], ['🌐', 'Online quote form links', T.ch[1]], ['🔁', 'Reminders sent', T.ch[2]], ['📞', 'Follow-up calls', T.ch[3]]].map((c) => ({ icon: c[0], label: c[1], n: c[2] }));
       scope = T.scope.map((x) => ({ k: x[0], v: x[1] }));
       qMsg = T.msgs.find((m) => m.q && m.open) || null;
-      const ST = { sub: ['flex-start', '#FFFFFF', '#121212', '1.5px solid #DCDCD8', '#E8262C'], you: ['flex-end', '#121212', '#FFFFFF', '0', '#FFB4B1'], wq: ['flex-start', '#FFE9E8', '#121212', '0', '#B3141A'], sys: ['center', '#F2F7F3', '#1C7C3C', '0', '#1C7C3C'] };
+      const ST = { sub: ['flex-start', '#FFFFFF', '#121212', '1.5px solid #DCDCD8', '#E8262C'], you: ['flex-end', '#121212', '#FFFFFF', '0', '#B9B9B4'], wq: ['flex-start', '#F1F1EE', '#121212', '0', '#5E5E5A'], sys: ['center', '#FFFFFF', '#5E5E5A', '0', '#5E5E5A'] };
       msgs = T.msgs.map((m, mi) => { const st = ST[m.who] || ST.wq, key = pi + '-' + ti + '-' + mi, open = s.acMailOpen === key;
-        return { align: st[0], bg: st[1], fg: st[2], bd: st[3], lc: st[4], label: m.label || { you: 'YOU', wq: 'WEQUOTE', sys: 'UPDATE', sub: 'SUBBIE' }[m.who], text: m.text, meta: m.meta + (m.q && m.open ? ' · waiting on your answer' : ''), hasAtt: !!m.att, att: m.att || '',
+        return { align: st[0], bg: st[1], fg: st[2], bd: st[3], lc: st[4], label: m.label || { you: 'You', wq: 'WeQuote', sys: 'Update', sub: 'Subbie' }[m.who], text: m.text, meta: m.meta + (m.q && m.open ? ' · waiting on your answer' : ''), hasAtt: !!m.att, att: m.att || '',
           hasMail: !!m.mail, mailOpen: open, mail: m.mail || '', mailBtn: open ? 'Hide the email' : 'See the email subbies get', toggle: () => this.setState({ acMailOpen: open ? null : key }) }; });
     }
 
@@ -566,7 +566,7 @@ class Component extends DCLogic {
     const docs = T ? (T.docs || []).map((d, di) => ({ name: d.name, tag: d.link ? 'LINK' : ((d.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase()), isLink: !!d.link, isFile: !d.link, href: d.link || '', meta: d.meta || '', canRemove: !T.scopeOk, removeLabel: 'Remove ' + d.name,
       remove: () => { upd(pi, ti, (t) => { t.docs = (t.docs || []).filter((x, k) => k !== di); return t; }); this.acFlash('Removed'); } })) : [];
     const chatList = P ? (P.chat || []) : [];
-    const CS = { you: ['flex-end', '#121212', '#FFFFFF', '#FFB4B1', 'YOU'], wq: ['flex-start', '#FFE9E8', '#121212', '#B3141A', 'TAM · WEQUOTE'] };
+    const CS = { you: ['flex-end', '#121212', '#FFFFFF', '#B9B9B4', 'You'], wq: ['flex-start', '#F1F1EE', '#121212', '#5E5E5A', 'Tam, WeQuote'] };
     const chat = chatList.map((m) => { const st = CS[m.who] || CS.wq, fs = m.files || [];
       return { align: st[0], bg: st[1], fg: st[2], lc: st[3], label: m.label || st[4], text: m.text || '', hasText: !!m.text, hasAtt: fs.length > 0, att: fs.map((f) => (f.link ? '🔗 ' : '📎 ') + f.name).join('  ·  '), meta: m.meta || '' }; });
     const chatAtts = (s.acChatAtts || []).map((a, k) => ({ label: (a.link ? '🔗 ' : '📎 ') + a.name, remove: () => this.setState({ acChatAtts: (this.state.acChatAtts || []).filter((x, j) => j !== k) }) }));
@@ -641,14 +641,14 @@ class Component extends DCLogic {
         const nm = s.acName.trim();
         this.setState({ acUser: { name: nm, first: nm.split(/\s+/)[0], company: s.acCo.trim(), abn: s.acAbn, phone: s.acPhone, role: s.acRole, email: (s.acEmail || s.payEmail || '').trim() || 'you@company.com.au', via: s.acVia || 'Email' }, acNew: false, acProjects: [], acReceipts: [], acCredits: 0 }, () => this.acApply());
       },
-      acFirst: user ? user.first : '', acCompanyLine: user ? (user.company + ' · ' + user.role).toUpperCase() : '',
+      acFirst: user ? user.first : '', acHi: 'Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'), acToday: new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }) + (user ? ', ' + user.company : ''),
       acSummary: inProg + (inProg === 1 ? ' trade' : ' trades') + ' on the go' + (waiting.length ? ', ' + waiting.length + (waiting.length === 1 ? ' thing needs' : ' things need') + ' you.' : '. Nothing needs you right now.'),
       acAskNotify: !!user && !s.acNotify,
       acTabs: [['projects', 'Projects'], ['buy', 'Buy more'], ['account', 'Account']].map((t) => ({ label: t[1] + (t[0] === 'projects' && waiting.length ? ' (' + waiting.length + ')' : ''), fg: tab === t[0] ? '#E8262C' : '#4C4C49', bd: tab === t[0] ? '#E8262C' : 'transparent', go: () => this.setState({ acTab: t[0], acProj: null, acTrade: null, acErr: '' }) })),
       acTabIsProjects: tab === 'projects', acTabIsBuy: tab === 'buy', acTabIsAccount: tab === 'account',
       acTabBuy: () => this.setState({ acTab: 'buy', acProj: null, acTrade: null, acErr: '' }), acTabAccount: () => this.setState({ acTab: 'account', acProj: null, acTrade: null }),
       acNoTrade: !T, acHasTrade: !!T,
-      acStats: [[inProg, 'Trades in progress', '#121212'], [waiting.length, 'Waiting on you', '#E8262C'], [done, 'Done', '#1C7C3C'], [s.acCredits || 0, 'Trade credits', '#121212']].map((x, i) => ({ n: x[0], label: x[1], fg: x[2], bg: i === 1 && x[0] ? '#F5F5F2' : '#FFFFFF', bd: i === 1 && x[0] ? '#F7C9C7' : '#DCDCD8' })),
+      acStats: [[inProg, 'Trades in progress', '#121212'], [waiting.length, 'Waiting on you', '#E8262C'], [done, 'Done', '#1C7C3C'], [s.acCredits || 0, 'Trade credits', '#121212']].map((x, i) => ({ n: x[0], label: x[1], fg: i === 1 && x[0] ? '#E8262C' : '#121212', bg: i === 1 && x[0] ? '#F5F5F2' : '#FFFFFF', bd: i === 1 && x[0] ? '#F7C9C7' : '#DCDCD8' })),
       acRows: rows, acWaiting: waiting, acNoWaiting: !waiting.length, acWaitNote: waiting.length ? 'Answer these and we keep things moving.' : 'Nothing for you right now.',
       acNotifyNow: notifyNow,
       acCloseTrade: () => this.setState({ acProj: null, acTrade: null, acErr: '' }),

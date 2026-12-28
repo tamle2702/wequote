@@ -90,6 +90,30 @@ rep("runningTotal: this.money(running),", "runningTotal: this.money(running + (s
 rep('''aria-label="Chat with WeQuote"><svg width="26" height="22" viewBox="0 0 300 118" aria-hidden="true"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="#FFFFFF"/></svg>Chat with WeQuote</button>''',
     '''aria-label="Chat with WeQuote"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h16a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-9.2L6 21.6v-4.1H4A1.5 1.5 0 0 1 2.500 16V5A1.500 1.500 0 0 1 4 3.500Z" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/></svg></button>''')
 
+# 9. client dashboard: same calm look as the team portal (styles are at the end of pages_v9.css)
+a = s.index('<!-- ACCOUNT -->'); b = s.index('<div class="acToast"', a); acct = s[a:b]
+for o, w in {'font-weight: 800': 'font-weight: 500', 'font-weight: 700': 'font-weight: 500', 'font-weight: 600': 'font-weight: 400', 'letter-spacing: .05em': 'letter-spacing: 0',
+             'letter-spacing: .06em': 'letter-spacing: 0', '1.5px solid': '1px solid', 'SUGGESTION · KEEP YOUR JOBS TOGETHER': 'Suggestion', 'NEW TENDER': 'New tender', 'ADD A TRADE': 'Add a trade',
+             'TRADE CREDITS · PROPOSED': 'Trade credits, proposed', '💬 ': '', 'YOUR ANSWER': 'Your answer', '{{ o.icon }} {{ o.label }}': '{{ o.label }}', '📎 ': '', '🔗 ': '', '⚑ ': '', 'font-size: 12px': 'font-size: 14px', 'font-size: 12.5px': 'font-size: 14px',
+             'font-size: 13px': 'font-size: 14.5px', 'font-size: 13.5px': 'font-size: 14.5px', 'DEMO · sample data. No real sign-in, emails or payments.': 'Demo with sample data. No real sign-in, emails or payments.',
+             "G'day {{ acFirst }}.": '{{ acHi }}, {{ acFirst }}.', '<div class="acHelloK">{{ acCompanyLine }}</div>': '<div class="acHelloK">{{ acToday }}</div>'}.items():
+    acct = acct.replace(o, w)
+s = s[:a] + acct + s[b:]
+rep("acFirst: user ? user.first : '', acCompanyLine: user ? (user.company + ' · ' + user.role).toUpperCase() : '',",
+    "acFirst: user ? user.first : '', acHi: 'Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'), acToday: new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }) + (user ? ', ' + user.company : ''),")
+rep("'PAINTER 3 · ASKED BY PHONE'", "'Painter 3, asked by phone'"); rep("'FLOORING 2 · ASKED BY EMAIL'", "'Flooring 2, asked by email'")
+rep("kind: 'SCOPE TO APPROVE'", "kind: 'Scope to approve'"); rep("kind: 'SUBBIE QUESTION'", "kind: 'Subbie question'")
+rep("{ you: 'YOU', wq: 'WEQUOTE', sys: 'UPDATE', sub: 'SUBBIE' }", "{ you: 'You', wq: 'WeQuote', sys: 'Update', sub: 'Subbie' }")
+rep("['flex-end', '#121212', '#FFFFFF', '#FFB4B1', 'YOU'], wq: ['flex-start', '#FFE9E8', '#121212', '#B3141A', 'TAM · WEQUOTE']", "['flex-end', '#121212', '#FFFFFF', '#B9B9B4', 'You'], wq: ['flex-start', '#F1F1EE', '#121212', '#5E5E5A', 'Tam, WeQuote']")
+rep("you: ['flex-end', '#121212', '#FFFFFF', '0', '#FFB4B1'], wq: ['flex-start', '#FFE9E8', '#121212', '0', '#B3141A'], sys: ['center', '#F2F7F3', '#1C7C3C', '0', '#1C7C3C']", "you: ['flex-end', '#121212', '#FFFFFF', '0', '#B9B9B4'], wq: ['flex-start', '#F1F1EE', '#121212', '0', '#5E5E5A'], sys: ['center', '#FFFFFF', '#5E5E5A', '0', '#5E5E5A']")
+# progress is ink; red only marks what is waiting on the client
+rep("bar = (i) => i < t.phase || t.phase === 5 ? '#E8262C' : i === t.phase ? '#F7A3A1' : '#E6E6E2'", "bar = (i) => i < t.phase || t.phase === 5 ? '#121212' : i === t.phase ? '#A9A9A4' : '#E2E2DE'")
+rep("ln: i < T.phase ? '#E8262C' : '#DCDCD8', bg: past ? '#E8262C' : '#FFFFFF', bd: past ? '0' : (now ? '6px solid #E8262C' : '3px solid #D2D2CD')", "ln: i < T.phase ? '#121212' : '#DCDCD8', bg: past ? '#121212' : '#FFFFFF', bd: past ? '0' : (now ? '6px solid #E8262C' : '1px solid #B0B0AB')")
+rep("['Needs your OK', '#E8262C', '#FFFFFF']", "['Needs your OK', 'transparent', '#C81A20']"); rep("['Question for you', '#E8262C', '#FFFFFF']", "['Question for you', 'transparent', '#C81A20']")
+rep("['Done', '#E3F4E8', '#1C7C3C']; if (t.urgent) return ['Urgent · flagged', '#121212', '#FFFFFF']; return [PH[t.phase], '#F5F5F2', '#8A2A27']", "['Done', 'transparent', '#1F7A4D']; if (t.urgent) return ['Urgent, flagged', 'transparent', '#C81A20']; return [PH[t.phase], 'transparent', '#5E5E5A']")
+rep("bg: x[1] ? '#E3F4E8' : '#F6EEEE', fg: x[1] ? '#1C7C3C' : '#6A6A66'", "bg: 'transparent', fg: x[1] ? '#1F7A4D' : '#6A6A66'")
+rep("fg: x[2], bg: i === 1 && x[0]", "fg: i === 1 && x[0] ? '#E8262C' : '#121212', bg: i === 1 && x[0]")
+
 os.makedirs(os.path.dirname(os.path.abspath(sys.argv[2])), exist_ok=True)
 open(sys.argv[2], 'w', encoding='utf-8').write(s)
 print('V9 written:', sys.argv[2])

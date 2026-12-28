@@ -95,6 +95,8 @@ rep("notes.push('Trades marked “price on request” aren’t charged now. We c
 rep("req ? 'Not charged now' : l.call", "req ? 'Not in the total' : l.call")
 rep("price confirmed within 2 business hours, not charged now'", "we confirm the price with you first'")
 
+rep('grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">\n<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px">Name', 'grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px">\n<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px">Name')
+
 # ---- 4. contact form
 rep('This is a demo, so nothing was sent{{ cFileNote }}. On the live site this message goes to hello@wequote.com.au.', '{{ cDone }}')
 rep('PDF, DWG, Excel, Word or images. Up to 20 MB each.', 'PDF, DWG, Excel, Word or photos. Up to 5 files, 10 MB each.')

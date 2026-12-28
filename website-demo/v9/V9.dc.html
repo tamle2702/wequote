@@ -908,6 +908,58 @@ html.h9-nochat .wqc-fab{opacity:0;visibility:hidden}
 .pgNum{display:none}.pgVP{border-top-style:solid}
 .pgVT{font-size:28px;letter-spacing:-.03em}
 footer.ft8{background:#121212 !important}
+
+/* ---------- client dashboard ---------- */
+.acWrap{max-width:1600px;padding:30px clamp(20px,4vw,64px) 90px;position:relative}
+.acDemo{background:none;color:#767672;font-weight:400;font-size:14px;letter-spacing:0;padding:0;margin-bottom:18px}
+.acHello{align-items:flex-end;margin-bottom:22px}.acHelloK{font:400 17px 'Host Grotesk',sans-serif;letter-spacing:0;color:#121212;margin:0}.h.acHelloH{font-size:clamp(42px,5vw,76px);line-height:.95;letter-spacing:-.055em;margin:14px 0 16px}
+.acHello .acHelloH+div{font-size:18px !important;color:#121212 !important}
+.acWrap:has(.acStats){padding-top:0}
+.acWrap:has(.acStats) .acHello{position:relative;isolation:isolate;overflow:hidden;margin:0 calc(clamp(20px,4vw,64px)*-1) 26px;padding:clamp(40px,4vw,60px) clamp(20px,4vw,64px) 34px;min-height:min(44vh,400px);box-sizing:border-box;align-items:flex-start}
+.acWrap:has(.acStats) .acHello:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(255,255,255,.66),rgba(255,255,255,.22) 55%,transparent),url(assets/media/sky.jpg) 60% 58%/cover;transform-origin:60% 100%}
+.acWrap:has(.acStats) .acHello>div:last-child{align-self:flex-end}
+.acWrap:has(.acStats) .acDemo{position:absolute;z-index:1;right:clamp(20px,4vw,64px);top:14px;color:#333331;margin:0}
+.acWrap:has(.acLineBig) .acHello,.acWrap:has(.acLineBig) .acAsk,.acWrap:has(.acLineBig) .acTabs{display:none}
+.acAsk{background:none;color:#121212;border-bottom:1px solid #E2E2DE;border-radius:0;padding:0 0 18px}
+.acAsk .acChip{border-color:#D2D2CD !important;font-size:0;gap:0}.acAsk .acChip{font-size:15px}
+.acTabs{border-bottom:1px solid #E2E2DE;gap:26px;margin:0 0 30px}.acTab{border-bottom-width:2px;padding:12px 0;font-weight:500;font-size:17px;color:#121212 !important;letter-spacing:-.01em}
+.acSug{background:#F5F5F2;border:0;box-shadow:none;border-radius:4px;padding:20px 24px;margin-bottom:28px}.acSugI{background:#fff;color:#121212}
+.acStats{gap:0;margin-bottom:14px}.acStat{border:0;background:none !important;padding:6px 18px 24px 0;border-radius:0}.acStatN{font-size:38px;font-weight:500;letter-spacing:-.045em}.acStatL{font-size:16px;font-weight:400;color:#121212;margin-top:8px}
+.acCols{gap:0 clamp(32px,5vw,84px);grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+.acWrap .acCols .card{border:0 !important;border-top:1px solid #121212 !important;border-radius:0 !important;background:none;padding:22px 0 30px !important;margin-top:0 !important;overflow:visible !important}
+.acWrap .acCols .card h2.h{font-size:28px !important;letter-spacing:-.04em}.acWrap .acCols .card h3.h{font-size:21px !important}
+.acCols .card>div:first-child:has(h2){padding:0 !important}
+.acFold{padding:14px 0 6px}.acFoldForm{padding:10px 0 4px}.acFoldInfo{margin:8px 0 0}.acFoldC{border-width:1px;font-weight:400;font-size:15px}.acFTag{background:#F1F1EE;color:#121212;font-weight:400;font-size:13.5px}
+.acProjHead,.acProjHead.first{padding:26px 0 12px;border-top:0;align-items:flex-end}.acProjHead .acMono{color:#767672 !important}.acProjHead>div>div:nth-child(2){font-size:23px !important;letter-spacing:-.03em;line-height:1.25}
+.acMono{font-family:'Host Grotesk',sans-serif;font-weight:400;letter-spacing:0}.acWrap .acMono{color:#767672 !important}
+.acMoveL{font-weight:400;font-size:14.5px}.acMove{border-width:1px;font-weight:400;font-size:15px}.acChatBtn{border:1px solid #D2D2CD;font-weight:500;font-size:15px}.acChatBtn span{background:none;color:#E8262C;font-size:14px;padding:0}
+.acRow{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 150px;gap:24px;border-top:1px solid #E2E2DE;padding:17px 0;transition:padding .35s cubic-bezier(.2,.75,.2,1)}.acRow:hover{background:none;padding-left:10px}.acCode{display:none}
+.acRow>span:nth-child(2)>span:first-child{font-size:18px !important;letter-spacing:-.02em}.acRow>span:nth-child(2)>span+span{font-size:14.5px !important;margin-top:2px}
+.acBars i{height:4px}.acPill{padding:0 !important;font-weight:500;font-size:15px !important}
+.acWait,.acWait:hover{border:0;border-bottom:1px solid #E2E2DE;border-radius:0;background:none;padding:14px 0;margin:0}.acWait>span:nth-child(2){font-size:18px !important;letter-spacing:-.02em;line-height:1.3}.acWait:hover>span:nth-child(2){color:#E8262C}.acWait>span:nth-child(3){font-size:15px !important;line-height:1.45}
+.acBack{font-weight:500;font-size:16px;color:#121212}.acBack:hover{color:#E8262C}
+.acWrap h1.h:not(.acHelloH):not(.acH1){font-size:clamp(40px,4.4vw,64px) !important;letter-spacing:-.05em}
+.acLineCard,.card:has(>.acLineBig){border:0 !important;padding:26px 0 30px !important}.acStop:before{height:1px;top:15px}.acStopL{font-weight:500;font-size:15.5px}.acStopS{font-size:14px}.acGate{font-weight:400;font-size:15px;padding:0 10px}
+.acUrg{border:0;padding:0;margin:0}.acUrgOn{background:#F5F5F2;color:#121212}.acUrgOn b{color:#C81A20}
+.acP{font-size:16px}.acFine{font-size:14.5px}.acLab{font-weight:500;font-size:15px}.acLink{color:#121212;font-weight:500;text-decoration-color:#BDBDB8;text-underline-offset:4px}.acLink:hover{color:#E8262C}
+.acBox,.acChatBox{border:1px solid #B0B0AB}.acBubL{font-weight:500;font-size:14px;letter-spacing:0}.acBubM{font-size:13.5px}.acChatList .acBub,.acBub{font-size:16px}.acOnline{font-weight:400;font-size:14px;color:#1F7A4D}.acOnline i{background:#1F7A4D}.acTyping{background:#F1F1EE;color:#5E5E5A;font-weight:400}
+.acTool,.acFile,.acChip{border-width:1px;font-weight:500;font-size:15px}.acDoc{border-width:1px;font-weight:500;font-size:14.5px}.acDoc a{color:#121212}.acAtt{font-weight:400}
+.acKV{gap:0}.acKV div{padding:0 14px 14px 0}.acKV b{font-size:30px !important;font-weight:500;letter-spacing:-.04em;line-height:1.1 !important}.acKV div:last-child b{font-size:20px !important;letter-spacing:-.02em;padding-bottom:5px}.acKV span{font-weight:400;font-size:14.5px}
+.acCh{font-weight:400;font-size:16px;padding:11px 0}.acCh>span{display:none}.acCh b{font-weight:500}.acRc{font-size:16px !important;padding:13px 0}.acRc>span:first-child{font-weight:400 !important}
+.acOpt{border-width:1px}.acOpt>span:first-child:not(:last-child){font-size:17px}.acOpts .acOpt>span:first-child{display:none}.acPrice{color:#121212;font-weight:500;letter-spacing:-.05em}.acPrice span{font-weight:400 !important;letter-spacing:0}
+.acBuy{gap:clamp(24px,3vw,56px)}.wq .acBuyC{border:0 !important;border-top:1px solid #121212 !important;border-radius:0 !important;padding:22px 0 !important}.acBuyC>div:first-child{color:#5E5E5A !important}
+.acCmp>div{border-bottom-color:#E2E2DE}.acCmpH{font-weight:500}.acCmpL{font-weight:400;font-size:15px}.acTip{background:#F5F5F2;border:0}.acRecTag{background:#1F7A4D;font-weight:500;font-size:13px;letter-spacing:0}.acToast{font-weight:500;font-size:15px}
+.acSignup{border:0;background:#F5F5F2}
+/* sign in */
+.acAuth{border:0;max-width:1240px;margin:0 auto;border:1px solid #E2E2DE}.acAuthL{background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.45) 60%,rgba(255,255,255,.1)),url(assets/media/sky.jpg) 66% 100%/cover;color:#121212;padding:52px 48px 200px}.acAuthR{padding:52px 48px}
+.acH1.h{font-size:clamp(42px,4.8vw,72px);line-height:.95}.acAuthP{font-size:19px;opacity:1}.acMini{display:none}.acPts{font-weight:400;font-size:17px;gap:14px}.acPts b{display:none}.acSso{border-width:1px;font-weight:500}.acOr{font-weight:400;font-size:14.5px}.acOr:before,.acOr:after{background:#E2E2DE}
+@media(prefers-reduced-motion:no-preference){.acHello:before{animation:acDrift 70s ease-in-out infinite alternate}@keyframes acDrift{to{transform:scale(1.07) translateX(-1.2%)}}.acWrap{animation:acIn .5s cubic-bezier(.2,.75,.2,1)}@keyframes acIn{from{opacity:0}}.acDot.now{animation:none}}
+@media(max-width:900px){.acCols{grid-template-columns:minmax(0,1fr)}.acAuthL{padding:36px 24px 120px}.acAuthR{padding:32px 24px}}
+@media(max-width:760px){.acStats{grid-template-columns:repeat(2,minmax(0,1fr))}.acRow{grid-template-columns:minmax(0,1fr) auto;gap:10px 16px}.acRow .acBars{grid-column:1/-1;grid-row:2}.acRow .acPill{white-space:nowrap;text-align:right}.acLineCard{overflow-x:auto}.acTabs{gap:22px}.acWrap:has(.acStats) .acDemo{position:static;padding:12px 0;font-size:13.5px}.acWrap:has(.acStats) .acHello{min-height:380px}}
+.acWrap .acDemo{display:block}body:has(.acHello) .wqc-fab{display:none}
+@media(max-width:760px){.acCols .card>div:first-child:has(h2)>div:not(:has(button)){display:none}}
+@media(max-width:420px){.mHead nav{gap:0 !important}.mHead .acLogBtn{padding:0 8px !important}}
+@media(max-width:900px){.acAuthL .acPts{display:none}}
 </style>
 </helmet>
 <div class="wq" style="min-height: 100vh; color: #121212; position: relative; --fd: {{ fontD }}; --fb: {{ fontB }}; --fdw: {{ fontDW }}; --fdl: {{ fontDL }}; --fdv: {{ fontDV }}">
@@ -1318,7 +1370,7 @@ footer.ft8{background:#121212 !important}
 <!-- ACCOUNT -->
 <sc-if value="{{ isAcct }}" hint-placeholder-val="{{ false }}">
 <div class="acWrap">
-<div class="acDemo">DEMO · sample data. No real sign-in, emails or payments.</div>
+<div class="acDemo">Demo with sample data. No real sign-in, emails or payments.</div>
 
 <sc-if value="{{ acIsAuth }}" hint-placeholder-val="{{ true }}">
 <div class="acAuth">
@@ -1352,7 +1404,7 @@ footer.ft8{background:#121212 !important}
 
 <sc-if value="{{ acIsCode }}" hint-placeholder-val="{{ false }}">
 <h2 class="h acH2">Check your email</h2>
-<p class="acP">We sent a 6-digit code to <b>{{ acEmailShow }}</b>. It works for 10 minutes.<br><span style="color: #B3141A; font-weight: 700">Demo code: 123456</span></p>
+<p class="acP">We sent a 6-digit code to <b>{{ acEmailShow }}</b>. It works for 10 minutes.<br><span style="color: #B3141A; font-weight: 500">Demo code: 123456</span></p>
 <label class="acLab" for="acCd">Sign-in code</label>
 <input id="acCd" class="pgIn2 acMono" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" value="{{ acCode }}" onInput="{{ setAcCode }}" style="font-size: 24px; letter-spacing: .3em; text-align: center">
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
@@ -1372,8 +1424,8 @@ footer.ft8{background:#121212 !important}
 <div class="acLab" style="margin-top: 14px">Your role</div>
 <div class="acChips"><sc-for list="{{ acRoles }}" as="r" hint-placeholder-count="4"><button class="acChip" onClick="{{ r.pick }}" style="background: {{ r.bg }}; color: {{ r.fg }}; border-color: {{ r.bd }}">{{ r.label }}</button></sc-for></div>
 <div class="acLab" style="margin-top: 18px">When something changes on your jobs, how should we tell you?</div>
-<div style="font-size: 13px; color: #666662; margin: -2px 0 10px">Subbie questions, scopes to approve and quotes ready. You can change this any time.</div>
-<div class="acOpts"><sc-for list="{{ acNotifyOpts }}" as="o" hint-placeholder-count="3"><button class="acOpt" onClick="{{ o.pick }}" style="border-color: {{ o.bd }}; background: {{ o.bg }}"><span style="font-size: 20px">{{ o.icon }}</span><span style="font-weight: 800; font-size: 15px">{{ o.label }}</span><span style="font-size: 12.5px; color: #555552">{{ o.hint }}</span></button></sc-for></div>
+<div style="font-size: 14.5px; color: #666662; margin: -2px 0 10px">Subbie questions, scopes to approve and quotes ready. You can change this any time.</div>
+<div class="acOpts"><sc-for list="{{ acNotifyOpts }}" as="o" hint-placeholder-count="3"><button class="acOpt" onClick="{{ o.pick }}" style="border-color: {{ o.bd }}; background: {{ o.bg }}"><span style="font-size: 20px">{{ o.icon }}</span><span style="font-weight: 500; font-size: 15px">{{ o.label }}</span><span style="font-size: 14px; color: #555552">{{ o.hint }}</span></button></sc-for></div>
 <label style="display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; font-size: 14px; color: #333331; cursor: pointer"><input type="checkbox" checked="{{ acAgree }}" onChange="{{ toggleAcAgree }}" style="width: 20px; height: 20px; accent-color: #E8262C; margin-top: 1px"><span>I agree to WeQuote's <button class="lgLink" onClick="{{ goLTerms }}">terms of service</button> and <button class="lgLink" onClick="{{ goLPrivacy }}">privacy policy</button>.</span></label>
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
 <button class="btn acBtnR" onClick="{{ acCreate }}">Create my login and open my dashboard</button>
@@ -1385,23 +1437,23 @@ footer.ft8{background:#121212 !important}
 
 <sc-if value="{{ acIsDash }}" hint-placeholder-val="{{ false }}">
 <div class="acHello">
-<div><div class="acHelloK">{{ acCompanyLine }}</div><h1 class="h acHelloH">G'day {{ acFirst }}.</h1><div style="font-size: 16px; color: #4C4C49">{{ acSummary }}</div></div>
-<div style="display: flex; flex-wrap: wrap; gap: 10px"><button class="btn" onClick="{{ acTabBuy }}" style="background: #FFFFFF; color: #121212; border: 1.5px solid #D2D2CD">Buy more</button><button class="btn" onClick="{{ goQuote }}" style="background: #E8262C; color: #FFFFFF">+ New tender</button></div>
+<div><div class="acHelloK">{{ acToday }}</div><h1 class="h acHelloH">{{ acHi }}, {{ acFirst }}.</h1><div style="font-size: 16px; color: #4C4C49">{{ acSummary }}</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><button class="btn" onClick="{{ acTabBuy }}" style="background: #FFFFFF; color: #121212; border: 1px solid #D2D2CD">Buy more</button><button class="btn" onClick="{{ goQuote }}" style="background: #E8262C; color: #FFFFFF">+ New tender</button></div>
 </div>
-<sc-if value="{{ acAskNotify }}" hint-placeholder-val="{{ false }}"><div class="acAsk"><div><div style="font-weight: 800; font-size: 16px">How should we tell you when something changes?</div><div style="font-size: 13.5px; opacity: .8">Subbie questions, scopes to approve and quotes ready.</div></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ acNotifyOpts }}" as="o" hint-placeholder-count="3"><button class="acChip" onClick="{{ o.pick }}" style="background: #FFFFFF; color: #121212; border-color: #FFFFFF">{{ o.icon }} {{ o.label }}</button></sc-for></div></div></sc-if>
+<sc-if value="{{ acAskNotify }}" hint-placeholder-val="{{ false }}"><div class="acAsk"><div><div style="font-weight: 500; font-size: 16px">How should we tell you when something changes?</div><div style="font-size: 14.5px; opacity: .8">Subbie questions, scopes to approve and quotes ready.</div></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ acNotifyOpts }}" as="o" hint-placeholder-count="3"><button class="acChip" onClick="{{ o.pick }}" style="background: #FFFFFF; color: #121212; border-color: #FFFFFF">{{ o.label }}</button></sc-for></div></div></sc-if>
 <div class="acTabs" role="tablist"><sc-for list="{{ acTabs }}" as="t" hint-placeholder-count="3"><button class="acTab" role="tab" onClick="{{ t.go }}" style="color: {{ t.fg }}; border-bottom-color: {{ t.bd }}">{{ t.label }}</button></sc-for></div>
 
 <sc-if value="{{ acTabIsProjects }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ acNoTrade }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ acHasSug }}" hint-placeholder-val="{{ false }}"><div class="acSug">
 <div class="acSugI"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg></div>
-<div style="flex: 1 1 320px; min-width: 0"><div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .06em">SUGGESTION · KEEP YOUR JOBS TOGETHER</div><div style="font-weight: 800; font-size: 17px; margin: 2px 0">{{ acSugTitle }}</div><div style="font-size: 14px; color: #4C4C49; line-height: 1.5">{{ acSugWhy }}</div></div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn" onClick="{{ acSugYes }}" style="background: #121212; color: #FFFFFF; min-height: 44px; padding: 10px 18px; font-size: 15px">{{ acSugYesLabel }}</button><button class="btn" onClick="{{ acSugNo }}" style="background: #FFFFFF; color: #121212; border: 1.5px solid #D2D2CD; min-height: 44px; padding: 10px 18px; font-size: 15px">Not now</button></div>
+<div style="flex: 1 1 320px; min-width: 0"><div style="font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0">Suggestion</div><div style="font-weight: 500; font-size: 17px; margin: 2px 0">{{ acSugTitle }}</div><div style="font-size: 14px; color: #4C4C49; line-height: 1.5">{{ acSugWhy }}</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="btn" onClick="{{ acSugYes }}" style="background: #121212; color: #FFFFFF; min-height: 44px; padding: 10px 18px; font-size: 15px">{{ acSugYesLabel }}</button><button class="btn" onClick="{{ acSugNo }}" style="background: #FFFFFF; color: #121212; border: 1px solid #D2D2CD; min-height: 44px; padding: 10px 18px; font-size: 15px">Not now</button></div>
 </div></sc-if>
 <div class="acStats"><sc-for list="{{ acStats }}" as="st" hint-placeholder-count="4"><div class="acStat" style="background: {{ st.bg }}; border-color: {{ st.bd }}"><div class="acStatN" style="color: {{ st.fg }}">{{ st.n }}</div><div class="acStatL">{{ st.label }}</div></div></sc-for></div>
 <div class="acCols">
 <div class="card" style="overflow: hidden">
-<div style="display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 4px"><h2 class="h" style="font-size: 22px; margin: 0">Your projects</h2><div style="font-size: 12.5px; color: #6A6A66; font-weight: 700">Received → Your approval → Out to subbies → Chasing → Comparing → Done</div></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 4px"><h2 class="h" style="font-size: 22px; margin: 0">Your projects</h2><div style="font-size: 14px; color: #6A6A66; font-weight: 500">Received → Your approval → Out to subbies → Chasing → Comparing → Done</div></div>
 <div class="acFold">
 <sc-for list="{{ acFoldChips }}" as="f" hint-placeholder-count="3"><button class="acFoldC" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="background: {{ f.bg }}; color: {{ f.fg }}; border-color: {{ f.bd }}"><sc-if value="{{ f.isF }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg></sc-if>{{ f.name }}<span style="opacity: .65">{{ f.n }}</span></button></sc-for>
 <button class="acFoldC" onClick="{{ acFoldNewOpen }}" style="background: #FFFFFF; color: #E8262C; border-color: #F1C9C8; border-style: dashed">+ New folder</button>
@@ -1410,33 +1462,33 @@ footer.ft8{background:#121212 !important}
 <sc-if value="{{ acFoldIsOne }}" hint-placeholder-val="{{ false }}"><div class="acFoldInfo"><span>{{ acFoldInfo }}</span><button class="acLink" onClick="{{ acFoldRemove }}">Remove folder</button></div></sc-if>
 <sc-if value="{{ acFoldEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 18px 20px; color: #666662; font-size: 14.5px">Nothing in this folder yet. Use “Move to” on any project to put it here.</div></sc-if>
 <sc-for list="{{ acRows }}" as="r" hint-placeholder-count="5">
-<sc-if value="{{ r.isHead }}" hint-placeholder-val="{{ true }}"><div class="acProjHead"><div style="min-width: 0"><div class="acMono" style="font-size: 12px; color: #E8262C">{{ r.id }}<sc-if value="{{ r.hasF }}" hint-placeholder-val="{{ false }}"><span class="acFTag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>{{ r.fName }}</span></sc-if></div><div style="font-weight: 800; font-size: 18px">{{ r.name }}</div><div style="font-size: 13px; color: #666662; font-weight: 600">{{ r.site }}</div></div><div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><button class="acChatBtn" onClick="{{ r.chat }}" aria-label="{{ r.chatLabel }}">💬 Project chat<sc-if value="{{ r.chatNew }}" hint-placeholder-val="{{ false }}"><span>{{ r.chatN }}</span></sc-if></button><label class="acMoveL"><span>Move to</span><select class="acMove" value="{{ r.fv }}" onChange="{{ r.move }}" aria-label="{{ r.moveLabel }}"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></label></div></div></sc-if>
-<sc-if value="{{ r.isTrade }}" hint-placeholder-val="{{ false }}"><button class="acRow" onClick="{{ r.open }}"><span class="acCode">{{ r.code }}</span><span><span style="display: block; font-weight: 800; font-size: 15px">{{ r.name }}</span><span style="display: block; font-size: 12.5px; color: #666662">{{ r.sub }}</span></span><span class="acBars"><i style="background: {{ r.b0 }}"></i><i style="background: {{ r.b1 }}"></i><i style="background: {{ r.b2 }}"></i><i style="background: {{ r.b3 }}"></i><i style="background: {{ r.b4 }}"></i><i style="background: {{ r.b5 }}"></i></span><span style="text-align: right"><span class="acPill" style="background: {{ r.pbg }}; color: {{ r.pfg }}">{{ r.pill }}</span></span></button></sc-if>
+<sc-if value="{{ r.isHead }}" hint-placeholder-val="{{ true }}"><div class="acProjHead"><div style="min-width: 0"><div class="acMono" style="font-size: 14px; color: #E8262C">{{ r.id }}<sc-if value="{{ r.hasF }}" hint-placeholder-val="{{ false }}"><span class="acFTag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>{{ r.fName }}</span></sc-if></div><div style="font-weight: 500; font-size: 18px">{{ r.name }}</div><div style="font-size: 14.5px; color: #666662; font-weight: 400">{{ r.site }}</div></div><div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><button class="acChatBtn" onClick="{{ r.chat }}" aria-label="{{ r.chatLabel }}">Project chat<sc-if value="{{ r.chatNew }}" hint-placeholder-val="{{ false }}"><span>{{ r.chatN }}</span></sc-if></button><label class="acMoveL"><span>Move to</span><select class="acMove" value="{{ r.fv }}" onChange="{{ r.move }}" aria-label="{{ r.moveLabel }}"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></label></div></div></sc-if>
+<sc-if value="{{ r.isTrade }}" hint-placeholder-val="{{ false }}"><button class="acRow" onClick="{{ r.open }}"><span class="acCode">{{ r.code }}</span><span><span style="display: block; font-weight: 500; font-size: 15px">{{ r.name }}</span><span style="display: block; font-size: 14px; color: #666662">{{ r.sub }}</span></span><span class="acBars"><i style="background: {{ r.b0 }}"></i><i style="background: {{ r.b1 }}"></i><i style="background: {{ r.b2 }}"></i><i style="background: {{ r.b3 }}"></i><i style="background: {{ r.b4 }}"></i><i style="background: {{ r.b5 }}"></i></span><span style="text-align: right"><span class="acPill" style="background: {{ r.pbg }}; color: {{ r.pfg }}">{{ r.pill }}</span></span></button></sc-if>
 </sc-for>
 </div>
 <div>
 <div class="card" style="padding: 20px">
 <h2 class="h" style="font-size: 22px; margin: 0 0 4px">Waiting on you</h2>
-<div style="font-size: 13.5px; color: #666662; margin-bottom: 14px">{{ acWaitNote }}</div>
-<sc-for list="{{ acWaiting }}" as="w" hint-placeholder-count="2"><button class="acWait" onClick="{{ w.open }}"><span style="display: block; font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em">{{ w.kind }}</span><span style="display: block; font-weight: 800; font-size: 15px; margin: 2px 0">{{ w.title }}</span><span style="display: block; font-size: 13px; color: #4C4C49">{{ w.sub }}</span></button></sc-for>
-<sc-if value="{{ acNoWaiting }}" hint-placeholder-val="{{ false }}"><div style="background: #EFF8F1; color: #1C7C3C; border-radius: 4px; padding: 16px; font-weight: 700; font-size: 15px">All clear. We're chasing, you're building.</div></sc-if>
+<div style="font-size: 14.5px; color: #666662; margin-bottom: 14px">{{ acWaitNote }}</div>
+<sc-for list="{{ acWaiting }}" as="w" hint-placeholder-count="2"><button class="acWait" onClick="{{ w.open }}"><span style="display: block; font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0">{{ w.kind }}</span><span style="display: block; font-weight: 500; font-size: 15px; margin: 2px 0">{{ w.title }}</span><span style="display: block; font-size: 14.5px; color: #4C4C49">{{ w.sub }}</span></button></sc-for>
+<sc-if value="{{ acNoWaiting }}" hint-placeholder-val="{{ false }}"><div style="background: #EFF8F1; color: #1C7C3C; border-radius: 4px; padding: 16px; font-weight: 500; font-size: 15px">All clear. We're chasing, you're building.</div></sc-if>
 </div>
 <div class="card" style="padding: 20px; margin-top: 16px">
 <h3 class="h" style="font-size: 18px; margin: 0 0 8px">Alerts</h3>
 <div style="font-size: 14px; color: #444441; line-height: 1.55">{{ acNotifyNow }} <button class="acLink" onClick="{{ acTabAccount }}">Change</button></div>
 </div>
 <div class="card" style="padding: 20px; margin-top: 16px">
-<sc-if value="{{ acFbGenIdle }}" hint-placeholder-val="{{ true }}"><h3 class="h" style="font-size: 18px; margin: 0 0 6px">Tell us how we're doing</h3><div style="font-size: 14px; color: #444441; line-height: 1.55; margin-bottom: 12px">Good or bad, it helps us get better. Takes 30 seconds.</div><button class="btn" onClick="{{ acFbGenStart }}" style="background: #FFFFFF; color: #121212; border: 1.5px solid #D2D2CD; min-height: 44px; padding: 10px 18px; font-size: 15px">Give feedback</button></sc-if>
-<sc-if value="{{ acFbGenOpen }}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em">HOW DID WE DO?</div>
+<sc-if value="{{ acFbGenIdle }}" hint-placeholder-val="{{ true }}"><h3 class="h" style="font-size: 18px; margin: 0 0 6px">Tell us how we're doing</h3><div style="font-size: 14px; color: #444441; line-height: 1.55; margin-bottom: 12px">Good or bad, it helps us get better. Takes 30 seconds.</div><button class="btn" onClick="{{ acFbGenStart }}" style="background: #FFFFFF; color: #121212; border: 1px solid #D2D2CD; min-height: 44px; padding: 10px 18px; font-size: 15px">Give feedback</button></sc-if>
+<sc-if value="{{ acFbGenOpen }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0">HOW DID WE DO?</div>
 <h2 class="h" style="font-size: 22px; margin: 4px 0 6px">{{ acFbTitle }}</h2>
 <div style="display: flex; gap: 2px; margin: 6px 0 10px" role="radiogroup" aria-label="Rating"><sc-for list="{{ acFbStars }}" as="st" hint-placeholder-count="5"><button class="acStar" onClick="{{ st.pick }}" style="color: {{ st.fg }}" aria-label="{{ st.label }}">★</button></sc-for></div>
 <div class="acLab">What stood out? (pick any)</div>
 <div class="acChips" style="margin-bottom: 12px"><sc-for list="{{ acFbTags }}" as="t" hint-placeholder-count="5"><button class="acChip" onClick="{{ t.pick }}" style="background: {{ t.bg }}; color: {{ t.fg }}; border-color: {{ t.bd }}">{{ t.label }}</button></sc-for></div>
 <textarea class="pgIn2" rows="3" placeholder="Anything we should keep doing, or do better?" value="{{ acFbTxt }}" onInput="{{ setAcFbTxt }}"></textarea>
-<label style="display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; font-size: 13.5px; color: #333331; cursor: pointer"><input type="checkbox" checked="{{ acFbOk }}" onChange="{{ toggleAcFbOk }}" style="width: 18px; height: 18px; accent-color: #E8262C; margin-top: 1px"><span>You can quote this on the WeQuote website (first name and company only).</span></label>
+<label style="display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; font-size: 14.5px; color: #333331; cursor: pointer"><input type="checkbox" checked="{{ acFbOk }}" onChange="{{ toggleAcFbOk }}" style="width: 18px; height: 18px; accent-color: #E8262C; margin-top: 1px"><span>You can quote this on the WeQuote website (first name and company only).</span></label>
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
 <button class="btn" onClick="{{ acFbSend }}" style="background: #121212; color: #FFFFFF; margin-top: 12px; min-height: 46px; padding: 11px 20px; font-size: 15px">Send feedback</button></sc-if>
-<sc-if value="{{ acFbGenSent }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 12px; align-items: center"><span style="font-size: 26px">🙏</span><div><div style="font-weight: 800; font-size: 16px">Thanks for the feedback.</div><div style="font-size: 13.5px; color: #4C4C49">Tam reads every one. If something went wrong, we'll be in touch.</div></div></div></sc-if>
+<sc-if value="{{ acFbGenSent }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 12px; align-items: center"><span style="font-size: 26px">🙏</span><div><div style="font-weight: 500; font-size: 16px">Thanks for the feedback.</div><div style="font-size: 14.5px; color: #4C4C49">Tam reads every one. If something went wrong, we'll be in touch.</div></div></div></sc-if>
 </div>
 </div>
 </div>
@@ -1445,12 +1497,12 @@ footer.ft8{background:#121212 !important}
 <sc-if value="{{ acHasTrade }}" hint-placeholder-val="{{ false }}">
 <button class="acBack" onClick="{{ acCloseTrade }}">← All projects</button>
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-end; margin-bottom: 14px">
-<div><div class="acMono" style="font-size: 13px; color: #E8262C">{{ acT.ref }}</div><h1 class="h" style="font-size: 40px; line-height: 1; margin: 4px 0 6px">{{ acT.name }}</h1><div style="font-size: 15px; color: #4C4C49">{{ acT.proj }}</div></div>
+<div><div class="acMono" style="font-size: 14.5px; color: #E8262C">{{ acT.ref }}</div><h1 class="h" style="font-size: 40px; line-height: 1; margin: 4px 0 6px">{{ acT.name }}</h1><div style="font-size: 15px; color: #4C4C49">{{ acT.proj }}</div></div>
 <span class="acPill" style="background: {{ acT.pbg }}; color: {{ acT.pfg }}; font-size: 14px; padding: 8px 14px">{{ acT.pill }}</span>
 </div>
 <sc-if value="{{ acCanUrgent }}" hint-placeholder-val="{{ true }}"><div class="acUrg">
-<sc-if value="{{ acUrgClosed }}" hint-placeholder-val="{{ true }}"><button class="btn" onClick="{{ acUrgOpen }}" style="background: #121212; color: #FFFFFF; min-height: 44px; padding: 10px 18px; font-size: 15px">⚑ Request urgent follow-up</button><span style="font-size: 14px; color: #4C4C49; flex: 1 1 240px">Running out of time? We put this trade at the top of our list and chase it first.</span></sc-if>
-<sc-if value="{{ acUrgForm }}" hint-placeholder-val="{{ false }}"><div style="width: 100%"><div style="font-weight: 800; font-size: 16px; margin-bottom: 8px">What's the rush?</div><div class="acChips"><sc-for list="{{ acUrgReasons }}" as="u" hint-placeholder-count="4"><button class="acChip" onClick="{{ u.pick }}" style="background: {{ u.bg }}; color: {{ u.fg }}; border-color: {{ u.bd }}">{{ u.label }}</button></sc-for></div><textarea class="pgIn2" rows="2" placeholder="Anything else we should know? (optional)" value="{{ acUrgTxt }}" onInput="{{ setAcUrgTxt }}" style="margin-top: 10px"></textarea><sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if><div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px"><button class="btn" onClick="{{ acUrgSend }}" style="background: #E8262C; color: #FFFFFF; min-height: 44px; padding: 10px 18px; font-size: 15px">Flag as urgent</button><button class="acTool" onClick="{{ acUrgCancel }}">Cancel</button></div></div></sc-if>
+<sc-if value="{{ acUrgClosed }}" hint-placeholder-val="{{ true }}"><button class="btn" onClick="{{ acUrgOpen }}" style="background: #121212; color: #FFFFFF; min-height: 44px; padding: 10px 18px; font-size: 15px">Request urgent follow-up</button><span style="font-size: 14px; color: #4C4C49; flex: 1 1 240px">Running out of time? We put this trade at the top of our list and chase it first.</span></sc-if>
+<sc-if value="{{ acUrgForm }}" hint-placeholder-val="{{ false }}"><div style="width: 100%"><div style="font-weight: 500; font-size: 16px; margin-bottom: 8px">What's the rush?</div><div class="acChips"><sc-for list="{{ acUrgReasons }}" as="u" hint-placeholder-count="4"><button class="acChip" onClick="{{ u.pick }}" style="background: {{ u.bg }}; color: {{ u.fg }}; border-color: {{ u.bd }}">{{ u.label }}</button></sc-for></div><textarea class="pgIn2" rows="2" placeholder="Anything else we should know? (optional)" value="{{ acUrgTxt }}" onInput="{{ setAcUrgTxt }}" style="margin-top: 10px"></textarea><sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if><div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px"><button class="btn" onClick="{{ acUrgSend }}" style="background: #E8262C; color: #FFFFFF; min-height: 44px; padding: 10px 18px; font-size: 15px">Flag as urgent</button><button class="acTool" onClick="{{ acUrgCancel }}">Cancel</button></div></div></sc-if>
 </div></sc-if>
 <sc-if value="{{ acIsUrgent }}" hint-placeholder-val="{{ false }}"><div class="acUrgOn"><span style="font-size: 20px">⚑</span><div><b>Urgent follow-up requested</b> · {{ acUrgWhen }}<br>It's flagged on the WeQuote team dashboard. We'll call the subbies who haven't quoted yet and post an update here.</div></div></sc-if>
 <div class="card acLineCard" style="padding: 20px 18px 16px; margin-bottom: 16px">
@@ -1460,23 +1512,23 @@ footer.ft8{background:#121212 !important}
 <div class="acCols">
 <div>
 <sc-if value="{{ acScopeNeeds }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 20px; border-color: #E8262C; margin-bottom: 16px">
-<div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em">NEEDS YOUR OK</div>
+<div style="font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0">NEEDS YOUR OK</div>
 <h2 class="h" style="font-size: 22px; margin: 4px 0 6px">Check the scope before RFQs go out</h2>
 <p class="acP" style="margin-bottom: 10px">This is what subbies will price. Spot something wrong? Tell us and we'll fix it before anything is sent.</p>
-<sc-for list="{{ acScope }}" as="sc" hint-placeholder-count="4"><div class="acRc"><span style="color: #666662; font-weight: 700; flex: 0 0 38%">{{ sc.k }}</span><span style="text-align: right">{{ sc.v }}</span></div></sc-for>
+<sc-for list="{{ acScope }}" as="sc" hint-placeholder-count="4"><div class="acRc"><span style="color: #666662; font-weight: 500; flex: 0 0 38%">{{ sc.k }}</span><span style="text-align: right">{{ sc.v }}</span></div></sc-for>
 <div style="margin-top: 16px; border-top: 1.5px dashed #DCDCD8; padding-top: 14px">
 <div class="acLab" style="margin: 0 0 2px">{{ acDocsTitle }}</div>
-<div style="font-size: 13px; color: #666662; line-height: 1.5">{{ acDocsHint }}</div>
+<div style="font-size: 14.5px; color: #666662; line-height: 1.5">{{ acDocsHint }}</div>
 <div><sc-for list="{{ acDocs }}" as="d" hint-placeholder-count="2"><span class="acDoc"><b>{{ d.tag }}</b><sc-if value="{{ d.isLink }}" hint-placeholder-val="{{ false }}"><a href="{{ d.href }}" target="_blank" rel="noopener noreferrer">{{ d.name }}</a></sc-if><sc-if value="{{ d.isFile }}" hint-placeholder-val="{{ true }}"><span class="n">{{ d.name }}</span></sc-if><i>{{ d.meta }}</i><sc-if value="{{ d.canRemove }}" hint-placeholder-val="{{ true }}"><button onClick="{{ d.remove }}" aria-label="{{ d.removeLabel }}">×</button></sc-if></span></sc-for></div>
-<div class="acTools" style="margin-top: 10px"><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acDocAdd }}" style="display: none">📎 Add files</label><button class="acTool" onClick="{{ acDocLinkToggle }}">🔗 Add a link</button></div>
+<div class="acTools" style="margin-top: 10px"><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acDocAdd }}" style="display: none">Add files</label><button class="acTool" onClick="{{ acDocLinkToggle }}">Add a link</button></div>
 <sc-if value="{{ acDocLinkOpen }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px"><input class="pgIn2" type="url" aria-label="Link to your documents" placeholder="Paste a Dropbox, Google Drive or OneDrive link" value="{{ acDocLink }}" onInput="{{ setAcDocLink }}" style="flex: 1 1 220px"><button class="btn" onClick="{{ acDocLinkAdd }}" style="background: #121212; color: #FFFFFF; min-height: 46px; padding: 10px 16px; font-size: 15px">Add link</button></div></sc-if>
 </div>
 <sc-if value="{{ acScopeEditing }}" hint-placeholder-val="{{ false }}"><label class="acLab" style="margin-top: 14px">What should change?</label><textarea class="pgIn2" rows="3" placeholder="e.g. Ceilings in meeting rooms 1–3 are existing, not new. Exclude the kitchen bulkhead." value="{{ acScopeTxt }}" onInput="{{ setAcScopeTxt }}"></textarea></sc-if>
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
-<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px"><button class="btn" onClick="{{ acApproveScope }}" style="background: #1C7C3C; color: #FFFFFF">✓ Scope is right, send RFQs</button><button class="btn" onClick="{{ acScopeChange }}" style="background: #FFFFFF; color: #121212; border: 1.5px solid #D2D2CD">{{ acScopeBtn }}</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px"><button class="btn" onClick="{{ acApproveScope }}" style="background: #1C7C3C; color: #FFFFFF">✓ Scope is right, send RFQs</button><button class="btn" onClick="{{ acScopeChange }}" style="background: #FFFFFF; color: #121212; border: 1px solid #D2D2CD">{{ acScopeBtn }}</button></div>
 </div></sc-if>
 <sc-if value="{{ acHasCmp }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 20px; margin-bottom: 16px">
-<div style="font-size: 12px; font-weight: 800; color: #1C7C3C; letter-spacing: .05em">YOUR COMPARED QUOTES</div>
+<div style="font-size: 14px; font-weight: 500; color: #1C7C3C; letter-spacing: 0">YOUR COMPARED QUOTES</div>
 <h2 class="h" style="font-size: 24px; margin: 4px 0 6px">{{ acCmpTitle }}</h2>
 <p class="acP" style="margin-bottom: 8px">Same scope, side by side. Gaps in a quote are priced so you compare like for like. <b style="color: #1C7C3C">Green is our recommendation.</b> It's your call.</p>
 <div class="acCmpWrap"><div class="acCmp">
@@ -1486,27 +1538,27 @@ footer.ft8{background:#121212 !important}
 <div style="background: #EFF8F1; border-radius: 4px; padding: 12px 14px; margin: 14px 0; font-size: 14px; line-height: 1.5; color: #1F4D2C"><b>Why we'd pick {{ acCmpRecName }}:</b> {{ acCmpWhy }}</div>
 <div class="acLab">Attachments</div>
 <div><sc-for list="{{ acCmpFiles }}" as="f" hint-placeholder-count="4"><button class="acFile" onClick="{{ f.open }}"><b>PDF</b>{{ f.name }}</button></sc-for></div>
-<div style="font-size: 12.5px; color: #6A6A66; margin-top: 4px">Sample figures for this demo. In the live portal these open the real report and the subbies' original quotes.</div>
+<div style="font-size: 14px; color: #6A6A66; margin-top: 4px">Sample figures for this demo. In the live portal these open the real report and the subbies' original quotes.</div>
 </div></sc-if>
-<sc-if value="{{ acFbTradeOpen }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 20px; margin-bottom: 16px"><div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em">HOW DID WE DO?</div>
+<sc-if value="{{ acFbTradeOpen }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 20px; margin-bottom: 16px"><div style="font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0">HOW DID WE DO?</div>
 <h2 class="h" style="font-size: 22px; margin: 4px 0 6px">{{ acFbTitle }}</h2>
 <div style="display: flex; gap: 2px; margin: 6px 0 10px" role="radiogroup" aria-label="Rating"><sc-for list="{{ acFbStars }}" as="st" hint-placeholder-count="5"><button class="acStar" onClick="{{ st.pick }}" style="color: {{ st.fg }}" aria-label="{{ st.label }}">★</button></sc-for></div>
 <div class="acLab">What stood out? (pick any)</div>
 <div class="acChips" style="margin-bottom: 12px"><sc-for list="{{ acFbTags }}" as="t" hint-placeholder-count="5"><button class="acChip" onClick="{{ t.pick }}" style="background: {{ t.bg }}; color: {{ t.fg }}; border-color: {{ t.bd }}">{{ t.label }}</button></sc-for></div>
 <textarea class="pgIn2" rows="3" placeholder="Anything we should keep doing, or do better?" value="{{ acFbTxt }}" onInput="{{ setAcFbTxt }}"></textarea>
-<label style="display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; font-size: 13.5px; color: #333331; cursor: pointer"><input type="checkbox" checked="{{ acFbOk }}" onChange="{{ toggleAcFbOk }}" style="width: 18px; height: 18px; accent-color: #E8262C; margin-top: 1px"><span>You can quote this on the WeQuote website (first name and company only).</span></label>
+<label style="display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; font-size: 14.5px; color: #333331; cursor: pointer"><input type="checkbox" checked="{{ acFbOk }}" onChange="{{ toggleAcFbOk }}" style="width: 18px; height: 18px; accent-color: #E8262C; margin-top: 1px"><span>You can quote this on the WeQuote website (first name and company only).</span></label>
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
 <button class="btn" onClick="{{ acFbSend }}" style="background: #121212; color: #FFFFFF; margin-top: 12px; min-height: 46px; padding: 11px 20px; font-size: 15px">Send feedback</button></div></sc-if>
-<sc-if value="{{ acFbTradeSent }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 18px 20px; margin-bottom: 16px; background: #EFF8F1; border-color: #CBE8D3"><div style="display: flex; gap: 12px; align-items: center"><span style="font-size: 26px">🙏</span><div><div style="font-weight: 800; font-size: 16px">Thanks for the feedback.</div><div style="font-size: 13.5px; color: #4C4C49">Tam reads every one. If something went wrong, we'll be in touch.</div></div></div></div></sc-if>
+<sc-if value="{{ acFbTradeSent }}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 18px 20px; margin-bottom: 16px; background: #EFF8F1; border-color: #CBE8D3"><div style="display: flex; gap: 12px; align-items: center"><span style="font-size: 26px">🙏</span><div><div style="font-weight: 500; font-size: 16px">Thanks for the feedback.</div><div style="font-size: 14.5px; color: #4C4C49">Tam reads every one. If something went wrong, we'll be in touch.</div></div></div></div></sc-if>
 <div class="card" style="padding: 20px">
 <h2 class="h" style="font-size: 22px; margin: 0 0 4px">Questions and updates</h2>
-<div style="font-size: 13.5px; color: #666662; margin-bottom: 8px">Subbies never see your name or contact details. Everything goes through us.</div>
-<div class="acThread"><sc-for list="{{ acMsgs }}" as="m" hint-placeholder-count="4"><div class="acMsg" style="justify-content: {{ m.align }}"><div class="acBub" style="background: {{ m.bg }}; color: {{ m.fg }}; border: {{ m.bd }}"><div class="acBubL" style="color: {{ m.lc }}">{{ m.label }}</div><div>{{ m.text }}</div><sc-if value="{{ m.hasAtt }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 700; margin-top: 6px">📎 {{ m.att }}</div></sc-if><div class="acBubM">{{ m.meta }}</div><sc-if value="{{ m.hasMail }}" hint-placeholder-val="{{ false }}"><button class="acMailBtn" onClick="{{ m.toggle }}" style="color: {{ m.lc }}">{{ m.mailBtn }}</button><sc-if value="{{ m.mailOpen }}" hint-placeholder-val="{{ false }}"><div class="acMail">{{ m.mail }}</div></sc-if></sc-if></div></div></sc-for></div>
+<div style="font-size: 14.5px; color: #666662; margin-bottom: 8px">Subbies never see your name or contact details. Everything goes through us.</div>
+<div class="acThread"><sc-for list="{{ acMsgs }}" as="m" hint-placeholder-count="4"><div class="acMsg" style="justify-content: {{ m.align }}"><div class="acBub" style="background: {{ m.bg }}; color: {{ m.fg }}; border: {{ m.bd }}"><div class="acBubL" style="color: {{ m.lc }}">{{ m.label }}</div><div>{{ m.text }}</div><sc-if value="{{ m.hasAtt }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14.5px; font-weight: 500; margin-top: 6px">{{ m.att }}</div></sc-if><div class="acBubM">{{ m.meta }}</div><sc-if value="{{ m.hasMail }}" hint-placeholder-val="{{ false }}"><button class="acMailBtn" onClick="{{ m.toggle }}" style="color: {{ m.lc }}">{{ m.mailBtn }}</button><sc-if value="{{ m.mailOpen }}" hint-placeholder-val="{{ false }}"><div class="acMail">{{ m.mail }}</div></sc-if></sc-if></div></div></sc-for></div>
 <sc-if value="{{ acCanAnswer }}" hint-placeholder-val="{{ false }}"><div class="acBox">
-<div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em; margin-bottom: 6px">YOUR ANSWER</div>
+<div style="font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0; margin-bottom: 6px">Your answer</div>
 <textarea class="pgIn2" rows="3" placeholder="Type your answer, or record a voice note. Say which areas, drawings or specs it applies to." value="{{ acAns }}" onInput="{{ setAcAns }}" style="border: 0; padding: 4px 2px"></textarea>
 <sc-for list="{{ acAtts }}" as="a" hint-placeholder-count="0"><span class="acAtt">{{ a.name }}<button onClick="{{ a.remove }}" aria-label="Remove">×</button></span></sc-for>
-<div class="acTools"><button class="acTool" onClick="{{ acVoice }}" style="border-color: {{ acRecBd }}"><sc-if value="{{ acRecording }}" hint-placeholder-val="{{ false }}"><span class="acRec"></span></sc-if>{{ acRecLabel }}</button><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acAddFiles }}" style="display: none">📎 Attach file</label><button class="btn" onClick="{{ acSend }}" style="background: #E8262C; color: #FFFFFF; margin-left: auto; min-height: 44px; padding: 10px 20px; font-size: 15px">Send to WeQuote</button></div>
+<div class="acTools"><button class="acTool" onClick="{{ acVoice }}" style="border-color: {{ acRecBd }}"><sc-if value="{{ acRecording }}" hint-placeholder-val="{{ false }}"><span class="acRec"></span></sc-if>{{ acRecLabel }}</button><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acAddFiles }}" style="display: none">Attach file</label><button class="btn" onClick="{{ acSend }}" style="background: #E8262C; color: #FFFFFF; margin-left: auto; min-height: 44px; padding: 10px 20px; font-size: 15px">Send to WeQuote</button></div>
 <sc-if value="{{ acHasTip }}" hint-placeholder-val="{{ false }}"><div class="acTip"><b>Quick check:</b> {{ acTip }}<div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap"><button class="acTool" onClick="{{ acTipMore }}">Add more detail</button><button class="acTool" onClick="{{ acTipSend }}">Send as is</button></div></div></sc-if>
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
 <div class="acFine" style="margin-top: 8px">We turn your answer into a clear, formal email for every subbie on this trade. A real person checks it before it's sent. Voice notes stay with us.</div>
@@ -1516,17 +1568,17 @@ footer.ft8{background:#121212 !important}
 <div>
 <div class="card acChatC" id="acChat" style="padding: 20px; margin-bottom: 16px">
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap"><h2 class="h" style="font-size: 22px; margin: 0">Project chat</h2><span class="acOnline"><i></i>{{ acChatStatus }}</span></div>
-<div style="font-size: 13px; color: #666662; margin: 4px 0 4px; line-height: 1.5">{{ acChatSub }}</div>
+<div style="font-size: 14.5px; color: #666662; margin: 4px 0 4px; line-height: 1.5">{{ acChatSub }}</div>
 <div class="acChatList"><div class="acChatIn" aria-live="polite">
 <sc-if value="{{ acChatNone }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #666662; padding: 10px 0">No messages yet. Ask us anything about this project, or send us documents.</div></sc-if>
-<sc-for list="{{ acChat }}" as="c" hint-placeholder-count="3"><div class="acMsg" style="justify-content: {{ c.align }}"><div class="acBub" style="background: {{ c.bg }}; color: {{ c.fg }}"><div class="acBubL" style="color: {{ c.lc }}">{{ c.label }}</div><sc-if value="{{ c.hasText }}" hint-placeholder-val="{{ true }}"><div style="white-space: pre-wrap">{{ c.text }}</div></sc-if><sc-if value="{{ c.hasAtt }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 700; margin-top: 6px">{{ c.att }}</div></sc-if><div class="acBubM">{{ c.meta }}</div></div></div></sc-for>
+<sc-for list="{{ acChat }}" as="c" hint-placeholder-count="3"><div class="acMsg" style="justify-content: {{ c.align }}"><div class="acBub" style="background: {{ c.bg }}; color: {{ c.fg }}"><div class="acBubL" style="color: {{ c.lc }}">{{ c.label }}</div><sc-if value="{{ c.hasText }}" hint-placeholder-val="{{ true }}"><div style="white-space: pre-wrap">{{ c.text }}</div></sc-if><sc-if value="{{ c.hasAtt }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14.5px; font-weight: 500; margin-top: 6px">{{ c.att }}</div></sc-if><div class="acBubM">{{ c.meta }}</div></div></div></sc-for>
 <sc-if value="{{ acChatTyping }}" hint-placeholder-val="{{ false }}"><div class="acTyping">Tam is typing…</div></sc-if>
 </div></div>
 <div class="acChatBox">
 <textarea class="pgIn2" rows="2" aria-label="Message WeQuote" placeholder="Message WeQuote…" value="{{ acChatTxt }}" onInput="{{ setAcChatTxt }}" style="border: 0; padding: 4px 2px"></textarea>
 <sc-for list="{{ acChatAtts }}" as="a" hint-placeholder-count="0"><span class="acAtt">{{ a.label }}<button onClick="{{ a.remove }}" aria-label="Remove">×</button></span></sc-for>
 <sc-if value="{{ acChatLinkOpen }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px"><input class="pgIn2" type="url" aria-label="Link to attach" placeholder="Paste a link (Dropbox, Drive, OneDrive…)" value="{{ acChatLink }}" onInput="{{ setAcChatLink }}" style="flex: 1 1 180px"><button class="acTool" onClick="{{ acChatLinkAdd }}">Add</button></div></sc-if>
-<div class="acTools" style="margin-top: 8px"><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acChatFiles }}" style="display: none">📎 File</label><button class="acTool" onClick="{{ acChatLinkToggle }}">🔗 Link</button><button class="btn" onClick="{{ acChatSend }}" style="background: #121212; color: #FFFFFF; margin-left: auto; min-height: 42px; padding: 9px 18px; font-size: 15px">Send</button></div>
+<div class="acTools" style="margin-top: 8px"><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acChatFiles }}" style="display: none">File</label><button class="acTool" onClick="{{ acChatLinkToggle }}">Link</button><button class="btn" onClick="{{ acChatSend }}" style="background: #121212; color: #FFFFFF; margin-left: auto; min-height: 42px; padding: 9px 18px; font-size: 15px">Send</button></div>
 </div>
 <div class="acFine" style="margin-top: 8px">{{ acChatFine }}</div>
 </div>
@@ -1534,16 +1586,16 @@ footer.ft8{background:#121212 !important}
 <div class="acKV"><div><b>{{ acT.invited }}</b><span>Subbies invited</span></div><div><b>{{ acT.quotes }}</b><span>Quotes in</span></div><div><b style="font-size: 16px; line-height: 1.5">{{ acT.closes }}</b><span>Quotes due</span></div></div>
 <h3 class="h" style="font-size: 17px; margin: 18px 0 4px">How we're reaching subbies</h3>
 <sc-for list="{{ acChannels }}" as="c" hint-placeholder-count="4"><div class="acCh"><span style="font-size: 18px">{{ c.icon }}</span>{{ c.label }}<b>{{ c.n }}</b></div></sc-for>
-<div style="font-size: 12.5px; color: #6A6A66; margin-top: 10px; line-height: 1.5">Each subbie gets the RFQ by email with a link to our online quote form, then reminders. Subbie names and prices come in your compared report.</div>
+<div style="font-size: 14px; color: #6A6A66; margin-top: 10px; line-height: 1.5">Each subbie gets the RFQ by email with a link to our online quote form, then reminders. Subbie names and prices come in your compared report.</div>
 </div>
 <sc-if value="{{ acScopeDone }}" hint-placeholder-val="{{ true }}"><div class="card" style="padding: 20px; margin-top: 16px">
 <h3 class="h" style="font-size: 17px; margin: 0 0 6px">Scope sent to subbies</h3>
-<sc-for list="{{ acScope }}" as="sc" hint-placeholder-count="4"><div class="acRc" style="font-size: 13.5px"><span style="color: #666662; font-weight: 700; flex: 0 0 40%">{{ sc.k }}</span><span style="text-align: right">{{ sc.v }}</span></div></sc-for>
-<div style="font-size: 12.5px; color: #6A6A66; margin-top: 10px">Need a change now? Send it as a message and we'll issue an addendum to every subbie.</div><div style="margin-top: 16px; border-top: 1.5px dashed #DCDCD8; padding-top: 14px">
+<sc-for list="{{ acScope }}" as="sc" hint-placeholder-count="4"><div class="acRc" style="font-size: 14.5px"><span style="color: #666662; font-weight: 500; flex: 0 0 40%">{{ sc.k }}</span><span style="text-align: right">{{ sc.v }}</span></div></sc-for>
+<div style="font-size: 14px; color: #6A6A66; margin-top: 10px">Need a change now? Send it as a message and we'll issue an addendum to every subbie.</div><div style="margin-top: 16px; border-top: 1.5px dashed #DCDCD8; padding-top: 14px">
 <div class="acLab" style="margin: 0 0 2px">{{ acDocsTitle }}</div>
-<div style="font-size: 13px; color: #666662; line-height: 1.5">{{ acDocsHint }}</div>
+<div style="font-size: 14.5px; color: #666662; line-height: 1.5">{{ acDocsHint }}</div>
 <div><sc-for list="{{ acDocs }}" as="d" hint-placeholder-count="2"><span class="acDoc"><b>{{ d.tag }}</b><sc-if value="{{ d.isLink }}" hint-placeholder-val="{{ false }}"><a href="{{ d.href }}" target="_blank" rel="noopener noreferrer">{{ d.name }}</a></sc-if><sc-if value="{{ d.isFile }}" hint-placeholder-val="{{ true }}"><span class="n">{{ d.name }}</span></sc-if><i>{{ d.meta }}</i><sc-if value="{{ d.canRemove }}" hint-placeholder-val="{{ true }}"><button onClick="{{ d.remove }}" aria-label="{{ d.removeLabel }}">×</button></sc-if></span></sc-for></div>
-<div class="acTools" style="margin-top: 10px"><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acDocAdd }}" style="display: none">📎 Add files</label><button class="acTool" onClick="{{ acDocLinkToggle }}">🔗 Add a link</button></div>
+<div class="acTools" style="margin-top: 10px"><label class="acTool" style="cursor: pointer"><input type="file" multiple onChange="{{ acDocAdd }}" style="display: none">Add files</label><button class="acTool" onClick="{{ acDocLinkToggle }}">Add a link</button></div>
 <sc-if value="{{ acDocLinkOpen }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px"><input class="pgIn2" type="url" aria-label="Link to your documents" placeholder="Paste a Dropbox, Google Drive or OneDrive link" value="{{ acDocLink }}" onInput="{{ setAcDocLink }}" style="flex: 1 1 220px"><button class="btn" onClick="{{ acDocLinkAdd }}" style="background: #121212; color: #FFFFFF; min-height: 46px; padding: 10px 16px; font-size: 15px">Add link</button></div></sc-if>
 </div>
 
@@ -1555,16 +1607,16 @@ footer.ft8{background:#121212 !important}
 
 <sc-if value="{{ acTabIsBuy }}" hint-placeholder-val="{{ false }}">
 <div class="acBuy">
-<div class="card acBuyC"><div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em">NEW TENDER</div><h2 class="h" style="font-size: 24px; margin: 6px 0 8px">Book quotes for a new job</h2><p class="acP">Pick trades, size and deadline. Your price shows before you pay, and the job lands here straight after.</p><div class="acPrice">$295<span style="font-size: 16px; color: #4C4C49; font-weight: 700"> + GST a trade</span></div><div style="font-size: 13px; color: #666662; margin: 6px 0 18px">$250 each for 3+ trades on one tender. Services $395. Clean from $195. 55 trades to pick from.</div><button class="btn" onClick="{{ goQuote }}" style="background: #E8262C; color: #FFFFFF; margin-top: auto">Get a price</button></div>
-<div class="card acBuyC"><div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em">ADD A TRADE</div><h2 class="h" style="font-size: 24px; margin: 6px 0 8px">Add a trade to a live project</h2>
+<div class="card acBuyC"><div style="font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0">New tender</div><h2 class="h" style="font-size: 24px; margin: 6px 0 8px">Book quotes for a new job</h2><p class="acP">Pick trades, size and deadline. Your price shows before you pay, and the job lands here straight after.</p><div class="acPrice">$295<span style="font-size: 16px; color: #4C4C49; font-weight: 500"> + GST a trade</span></div><div style="font-size: 14.5px; color: #666662; margin: 6px 0 18px">$250 each for 3+ trades on one tender. Services $395. Clean from $195. 55 trades to pick from.</div><button class="btn" onClick="{{ goQuote }}" style="background: #E8262C; color: #FFFFFF; margin-top: auto">Get a price</button></div>
+<div class="card acBuyC"><div style="font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0">Add a trade</div><h2 class="h" style="font-size: 24px; margin: 6px 0 8px">Add a trade to a live project</h2>
 <div class="acLab">Project</div><div class="acChips" style="margin-bottom: 12px"><sc-for list="{{ acBuyProjs }}" as="p" hint-placeholder-count="2"><button class="acChip" onClick="{{ p.pick }}" style="background: {{ p.bg }}; color: {{ p.fg }}; border-color: {{ p.bd }}">{{ p.label }}</button></sc-for></div>
-<label class="acLab" for="acBt">Trade</label><select id="acBt" class="pgIn2 acSel" value="{{ acBuyTradeVal }}" onChange="{{ acBuyTradeSel }}" style="margin-bottom: 6px"><option value="">Choose from {{ acBuyCount }} trades…</option><sc-for list="{{ acBuyGroups }}" as="g" hint-placeholder-count="3"><optgroup label="{{ g.name }}"><sc-for list="{{ g.items }}" as="t" hint-placeholder-count="4"><option value="{{ t.code }}">{{ t.label }}</option></sc-for></optgroup></sc-for></select><div style="font-size: 12.5px; color: #666662; margin-bottom: 14px">Specialist trade not listed (asbestos, lifts, facades)? Send it as a message on the project and we’ll price it.</div>
-<div class="acPrice">{{ acAddPrice }}<span style="font-size: 16px; color: #4C4C49; font-weight: 700"> + GST</span></div><div style="font-size: 13px; color: #666662; margin: 6px 0 18px">{{ acAddNote }}</div>
+<label class="acLab" for="acBt">Trade</label><select id="acBt" class="pgIn2 acSel" value="{{ acBuyTradeVal }}" onChange="{{ acBuyTradeSel }}" style="margin-bottom: 6px"><option value="">Choose from {{ acBuyCount }} trades…</option><sc-for list="{{ acBuyGroups }}" as="g" hint-placeholder-count="3"><optgroup label="{{ g.name }}"><sc-for list="{{ g.items }}" as="t" hint-placeholder-count="4"><option value="{{ t.code }}">{{ t.label }}</option></sc-for></optgroup></sc-for></select><div style="font-size: 14px; color: #666662; margin-bottom: 14px">Specialist trade not listed (asbestos, lifts, facades)? Send it as a message on the project and we’ll price it.</div>
+<div class="acPrice">{{ acAddPrice }}<span style="font-size: 16px; color: #4C4C49; font-weight: 500"> + GST</span></div><div style="font-size: 14.5px; color: #666662; margin: 6px 0 18px">{{ acAddNote }}</div>
 <sc-if value="{{ acHasErr }}" hint-placeholder-val="{{ false }}"><div role="alert" class="acErr">{{ acErr }}</div></sc-if>
 <button class="btn" onClick="{{ acBuyTrade }}" style="background: #121212; color: #FFFFFF; margin-top: auto">Add and pay</button></div>
-<div class="card acBuyC"><div style="font-size: 12px; font-weight: 800; color: #E8262C; letter-spacing: .05em">TRADE CREDITS · PROPOSED</div><h2 class="h" style="font-size: 24px; margin: 6px 0 8px">Pay once, use any time</h2><p class="acP">Pre-buy trades at the $250 rate and use them on any tender. One click to book, no card each time.</p>
-<sc-for list="{{ acPacks }}" as="k" hint-placeholder-count="2"><button class="acOpt" onClick="{{ k.pick }}" style="width: 100%; margin-bottom: 8px; border-color: {{ k.bd }}; background: {{ k.bg }}; flex-direction: row; justify-content: space-between; align-items: center"><span style="font-weight: 800; font-size: 16px">{{ k.label }}</span><span style="font-weight: 800; color: #E8262C">{{ k.price }} + GST</span></button></sc-for>
-<div style="font-size: 13px; color: #666662; margin: 4px 0 18px">You have <b>{{ acCredits }}</b> trade credits. Credits apply to $295 trades.</div>
+<div class="card acBuyC"><div style="font-size: 14px; font-weight: 500; color: #E8262C; letter-spacing: 0">Trade credits, proposed</div><h2 class="h" style="font-size: 24px; margin: 6px 0 8px">Pay once, use any time</h2><p class="acP">Pre-buy trades at the $250 rate and use them on any tender. One click to book, no card each time.</p>
+<sc-for list="{{ acPacks }}" as="k" hint-placeholder-count="2"><button class="acOpt" onClick="{{ k.pick }}" style="width: 100%; margin-bottom: 8px; border-color: {{ k.bd }}; background: {{ k.bg }}; flex-direction: row; justify-content: space-between; align-items: center"><span style="font-weight: 500; font-size: 16px">{{ k.label }}</span><span style="font-weight: 500; color: #E8262C">{{ k.price }} + GST</span></button></sc-for>
+<div style="font-size: 14.5px; color: #666662; margin: 4px 0 18px">You have <b>{{ acCredits }}</b> trade credits. Credits apply to $295 trades.</div>
 <button class="btn" onClick="{{ acBuyPack }}" style="background: #121212; color: #FFFFFF; margin-top: auto">Buy credits</button></div>
 </div>
 </sc-if>
@@ -1574,21 +1626,21 @@ footer.ft8{background:#121212 !important}
 <div>
 <div class="card" style="padding: 22px">
 <h2 class="h" style="font-size: 22px; margin: 0 0 8px">Your details</h2>
-<sc-for list="{{ acDetails }}" as="d" hint-placeholder-count="5"><div class="acRc"><span style="color: #666662; font-weight: 700">{{ d.k }}</span><span style="font-weight: 700; text-align: right">{{ d.v }}</span></div></sc-for>
-<div style="font-size: 13px; color: #666662; margin-top: 12px; line-height: 1.55">One login per person. Need a colleague on your projects? Email <a href="mailto:hello@wequote.com.au" style="color: #E8262C; font-weight: 700">hello@wequote.com.au</a> and we'll set them up with their own login.</div>
+<sc-for list="{{ acDetails }}" as="d" hint-placeholder-count="5"><div class="acRc"><span style="color: #666662; font-weight: 500">{{ d.k }}</span><span style="font-weight: 500; text-align: right">{{ d.v }}</span></div></sc-for>
+<div style="font-size: 14.5px; color: #666662; margin-top: 12px; line-height: 1.55">One login per person. Need a colleague on your projects? Email <a href="mailto:hello@wequote.com.au" style="color: #E8262C; font-weight: 500">hello@wequote.com.au</a> and we'll set them up with their own login.</div>
 </div>
 <div class="card" style="padding: 22px; margin-top: 16px">
 <h2 class="h" style="font-size: 22px; margin: 0 0 4px">Alerts</h2>
-<div style="font-size: 13.5px; color: #666662; margin-bottom: 12px">When a subbie asks a question, a scope needs your OK, or quotes are ready.</div>
-<div class="acOpts"><sc-for list="{{ acNotifyOpts }}" as="o" hint-placeholder-count="3"><button class="acOpt" onClick="{{ o.pick }}" style="border-color: {{ o.bd }}; background: {{ o.bg }}"><span style="font-size: 20px">{{ o.icon }}</span><span style="font-weight: 800; font-size: 15px">{{ o.label }}</span><span style="font-size: 12.5px; color: #555552">{{ o.hint }}</span></button></sc-for></div>
+<div style="font-size: 14.5px; color: #666662; margin-bottom: 12px">When a subbie asks a question, a scope needs your OK, or quotes are ready.</div>
+<div class="acOpts"><sc-for list="{{ acNotifyOpts }}" as="o" hint-placeholder-count="3"><button class="acOpt" onClick="{{ o.pick }}" style="border-color: {{ o.bd }}; background: {{ o.bg }}"><span style="font-size: 20px">{{ o.icon }}</span><span style="font-weight: 500; font-size: 15px">{{ o.label }}</span><span style="font-size: 14px; color: #555552">{{ o.hint }}</span></button></sc-for></div>
 </div>
 </div>
 <div>
 <div class="card" style="padding: 22px">
 <h2 class="h" style="font-size: 22px; margin: 0 0 8px">Receipts</h2>
-<sc-for list="{{ acReceipts }}" as="rc" hint-placeholder-count="2"><div class="acRc"><span><span style="display: block; font-weight: 700">{{ rc.what }}</span><span class="acMono" style="font-size: 12px; color: #6A6A66">{{ rc.no }} · {{ rc.date }}</span></span><span style="font-weight: 800">{{ rc.amt }}</span></div></sc-for>
+<sc-for list="{{ acReceipts }}" as="rc" hint-placeholder-count="2"><div class="acRc"><span><span style="display: block; font-weight: 500">{{ rc.what }}</span><span class="acMono" style="font-size: 14px; color: #6A6A66">{{ rc.no }} · {{ rc.date }}</span></span><span style="font-weight: 500">{{ rc.amt }}</span></div></sc-for>
 <sc-if value="{{ acNoReceipts }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #666662">No receipts yet.</div></sc-if>
-<button class="btn" onClick="{{ goPay }}" style="background: #FFFFFF; color: #121212; border: 1.5px solid #D2D2CD; margin-top: 14px">Pay an invoice</button>
+<button class="btn" onClick="{{ goPay }}" style="background: #FFFFFF; color: #121212; border: 1px solid #D2D2CD; margin-top: 14px">Pay an invoice</button>
 </div>
 <button class="btn" onClick="{{ acSignOut }}" style="background: #121212; color: #FFFFFF; margin-top: 16px; width: 100%">Sign out</button>
 </div>
@@ -2430,7 +2482,7 @@ class Component extends DCLogic {
             { who: 'sys', text: 'You confirmed the scope.', meta: 'Mon 7 Dec' },
             { who: 'wq', text: 'RFQ emailed to 6 painters, each with a link to our online quote form.', meta: 'Tue 8 Dec · email + online form' },
             { who: 'wq', text: 'Reminder sent to the 4 painters who hadn’t replied. 2 quotes are in so far.', meta: 'Thu 10 Dec · email' },
-            { who: 'sub', label: 'PAINTER 3 · ASKED BY PHONE', text: 'Are the existing ceilings in the open office being repainted, or only the new plasterboard? A-201 doesn’t say.', meta: 'Fri 11 Dec, 3:40 pm', q: true, open: true }] },
+            { who: 'sub', label: 'Painter 3, asked by phone', text: 'Are the existing ceilings in the open office being repainted, or only the new plasterboard? A-201 doesn’t say.', meta: 'Fri 11 Dec, 3:40 pm', q: true, open: true }] },
         { code: 'PLAST', name: 'Plasterboard & ceilings', phase: 1, invited: 0, quotes: 0, closes: 'Fri 18 Dec, 2 pm', scopeOk: false, ch: [0, 0, 0, 0], docs: [{ name: 'RCP mark-ups, Level 3.pdf', meta: 'Fri 11 Dec' }],
           scope: sc('A-201, A-301 to A-305 (RCP), wall types WT-01 to WT-04', 'Supply and install incl. insulation to WT-02', 'Fire-rated shaft walls (by others)', 'Rev C, 4 Dec'),
           msgs: [{ who: 'wq', text: 'We’ve drafted the scope from your drawings. Please check it before RFQs go out.', meta: 'Fri 11 Dec, 9:15 am' }] },
@@ -2438,7 +2490,7 @@ class Component extends DCLogic {
           scope: sc('A-401 finishes plan, FS-01', 'Supply and install carpet tile, vinyl, skirting', 'Floor prep beyond 3 mm levelling', 'Rev B, 1 Dec'),
           msgs: [
             { who: 'wq', text: 'RFQ emailed to 5 flooring subbies with the online quote form.', meta: 'Mon 30 Nov · email + online form' },
-            { who: 'sub', label: 'FLOORING 2 · ASKED BY EMAIL', text: 'Is the carpet tile nominated or can we offer an equal?', meta: 'Wed 2 Dec' },
+            { who: 'sub', label: 'Flooring 2, asked by email', text: 'Is the carpet tile nominated or can we offer an equal?', meta: 'Wed 2 Dec' },
             { who: 'you', text: 'Nominated product only please (Interface, per FS-01). No equals for this client.', meta: 'Wed 2 Dec' },
             { who: 'wq', text: 'Clarification emailed to all 5 flooring subbies.', meta: 'Thu 3 Dec · checked by WeQuote', mail: 'Subject: WQ-2026-0042-FLOOR · Clarification 1\n\nHi all,\n\nThanks for pricing this job. One of the subcontractors asked whether an equal carpet tile can be offered.\n\nThe builder has confirmed:\n• Nominated product only (Interface, per finishes schedule FS-01). Equal or alternative products will not be accepted for this project.\n\nPlease allow for this in your quote. All other tender documents are unchanged.\n\nKind regards,\nWeQuote, on behalf of the builder' },
             { who: 'wq', text: '4 quotes in. We’re lining them up against the same scope now.', meta: 'Fri 11 Dec' }] }] },
@@ -2507,7 +2559,7 @@ class Component extends DCLogic {
     const err = (t) => this.setState({ acErr: t });
     const okEmail = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((v || '').trim());
     const money = (n) => '$' + n.toLocaleString('en-AU');
-    const pillOf = (t) => { const q = t.msgs.some((m) => m.q && m.open); if (!t.scopeOk) return ['Needs your OK', '#E8262C', '#FFFFFF']; if (q) return ['Question for you', '#E8262C', '#FFFFFF']; if (t.phase === 5) return ['Done', '#E3F4E8', '#1C7C3C']; if (t.urgent) return ['Urgent · flagged', '#121212', '#FFFFFF']; return [PH[t.phase], '#F5F5F2', '#8A2A27']; };
+    const pillOf = (t) => { const q = t.msgs.some((m) => m.q && m.open); if (!t.scopeOk) return ['Needs your OK', 'transparent', '#C81A20']; if (q) return ['Question for you', 'transparent', '#C81A20']; if (t.phase === 5) return ['Done', 'transparent', '#1F7A4D']; if (t.urgent) return ['Urgent, flagged', 'transparent', '#C81A20']; return [PH[t.phase], 'transparent', '#5E5E5A']; };
     const subOf = (t) => (t.urgent && t.phase < 5 ? '⚑ Urgent follow-up requested · ' : '') + (t.phase <= 1 ? (t.scopeOk ? 'Drafting the scope' : 'Scope ready for you to check') : t.phase === 5 ? t.quotes + ' quotes compared · report sent' : t.quotes + ' of ' + t.invited + ' quotes in · due ' + t.closes);
     const openTrade = (pi, ti) => () => this.setState({ acTab: 'projects', acProj: pi, acTrade: ti, acErr: '', acAns: '', acAtts: [], acTip: '', acRec: false, acUrgOpen: false, acFbRate: 0, acFbTagsOn: [], acFbTxt: '', acFbOk: false, acScopeEdit: false, acScopeTxt: '', acMailOpen: null, acDocLinkOpen: false, acDocLink: '', acChatLinkOpen: false }, () => { try { window.scrollTo(0, 0); } catch (e) {} });
     const upd = (pi, ti, fn) => { const ps = projects.map((p, i) => i !== pi ? p : Object.assign({}, p, { trades: p.trades.map((t, j) => j !== ti ? t : fn(Object.assign({}, t, { msgs: t.msgs.slice() }))) })); this.setState({ acProjects: ps }); return ps; };
@@ -2532,12 +2584,12 @@ class Component extends DCLogic {
       if (showP) rows.push({ isHead: true, isTrade: false, chat: openChat(pi), chatLabel: 'Project chat with WeQuote about ' + p.id, chatN: (p.chat || []).filter((m) => m.who === 'wq' && m.unread).length, chatNew: (p.chat || []).some((m) => m.who === 'wq' && m.unread), id: p.id, name: p.name, site: p.site, hasF: !!pf && fsel === 'all', fName: pf ? pf.name : '', fv: pf ? pf.id : '', moveLabel: 'Move ' + p.id + ' to a folder', move: (e) => moveTo(pi, e.target.value),
         opts: [{ v: '', l: 'No folder' }].concat(folders.map((f) => ({ v: f.id, l: f.name }))).concat([{ v: '__new', l: '+ New folder…' }]) });
       p.trades.forEach((t, ti) => {
-        const pl = pillOf(t), bar = (i) => i < t.phase || t.phase === 5 ? '#E8262C' : i === t.phase ? '#F7A3A1' : '#E6E6E2';
+        const pl = pillOf(t), bar = (i) => i < t.phase || t.phase === 5 ? '#121212' : i === t.phase ? '#A9A9A4' : '#E2E2DE';
         if (showP) rows.push({ isHead: false, isTrade: true, code: t.code, name: t.name, sub: subOf(t), b0: bar(0), b1: bar(1), b2: bar(2), b3: bar(3), b4: bar(4), b5: bar(5), pill: pl[0], pbg: pl[1], pfg: pl[2], open: openTrade(pi, ti) });
         if (t.phase === 5) done++; else inProg++;
-        if (!t.scopeOk) waiting.push({ kind: 'SCOPE TO APPROVE', title: t.name + ' · ' + p.name, sub: 'Check the scope so RFQs can go out.', open: openTrade(pi, ti) });
+        if (!t.scopeOk) waiting.push({ kind: 'Scope to approve', title: t.name + ' · ' + p.name, sub: 'Check the scope so RFQs can go out.', open: openTrade(pi, ti) });
         const q = t.msgs.find((m) => m.q && m.open);
-        if (q) waiting.push({ kind: 'SUBBIE QUESTION', title: t.name + ' · ' + p.name, sub: q.text, open: openTrade(pi, ti) });
+        if (q) waiting.push({ kind: 'Subbie question', title: t.name + ' · ' + p.name, sub: q.text, open: openTrade(pi, ti) });
       });
     });
 
@@ -2575,15 +2627,15 @@ class Component extends DCLogic {
       const pl = pillOf(T);
       acT = { ref: P.id + '-' + T.code, name: T.name, proj: P.name + ' · ' + P.site, pill: pl[0], pbg: pl[1], pfg: pl[2], invited: T.invited, quotes: T.quotes, closes: T.closes };
       const subs = ['Docs in', T.scopeOk ? 'Scope approved' : 'Check the scope', T.invited ? T.invited + ' invited' : 'After your OK', 'Reminders + calls', T.quotes + ' quotes', 'Report sent'];
-      stops = PH.map((l, i) => { const past = i < T.phase || T.phase === 5, now = i === T.phase && T.phase !== 5; return { label: l, sub: subs[i], cls: 's' + i, ln: i < T.phase ? '#E8262C' : '#DCDCD8', bg: past ? '#E8262C' : '#FFFFFF', bd: past ? '0' : (now ? '6px solid #E8262C' : '3px solid #D2D2CD'), now: now ? 'now' : '', fg: past || now ? '#121212' : '#767672' }; });
+      stops = PH.map((l, i) => { const past = i < T.phase || T.phase === 5, now = i === T.phase && T.phase !== 5; return { label: l, sub: subs[i], cls: 's' + i, ln: i < T.phase ? '#121212' : '#DCDCD8', bg: past ? '#121212' : '#FFFFFF', bd: past ? '0' : (now ? '6px solid #E8262C' : '1px solid #B0B0AB'), now: now ? 'now' : '', fg: past || now ? '#121212' : '#767672' }; });
       const g = [['Scope confirmed', T.scopeOk], ['3+ quotes in', T.quotes >= 3], ['Report sent', T.phase === 5]];
-      gates = g.map((x) => ({ label: x[0], icon: x[1] ? '✓' : '○', bg: x[1] ? '#E3F4E8' : '#F6EEEE', fg: x[1] ? '#1C7C3C' : '#6A6A66' }));
+      gates = g.map((x) => ({ label: x[0], icon: x[1] ? '✓' : '○', bg: 'transparent', fg: x[1] ? '#1F7A4D' : '#6A6A66' }));
       channels = [['✉️', 'RFQ emailed', T.ch[0]], ['🌐', 'Online quote form links', T.ch[1]], ['🔁', 'Reminders sent', T.ch[2]], ['📞', 'Follow-up calls', T.ch[3]]].map((c) => ({ icon: c[0], label: c[1], n: c[2] }));
       scope = T.scope.map((x) => ({ k: x[0], v: x[1] }));
       qMsg = T.msgs.find((m) => m.q && m.open) || null;
-      const ST = { sub: ['flex-start', '#FFFFFF', '#121212', '1.5px solid #DCDCD8', '#E8262C'], you: ['flex-end', '#121212', '#FFFFFF', '0', '#FFB4B1'], wq: ['flex-start', '#FFE9E8', '#121212', '0', '#B3141A'], sys: ['center', '#F2F7F3', '#1C7C3C', '0', '#1C7C3C'] };
+      const ST = { sub: ['flex-start', '#FFFFFF', '#121212', '1.5px solid #DCDCD8', '#E8262C'], you: ['flex-end', '#121212', '#FFFFFF', '0', '#B9B9B4'], wq: ['flex-start', '#F1F1EE', '#121212', '0', '#5E5E5A'], sys: ['center', '#FFFFFF', '#5E5E5A', '0', '#5E5E5A'] };
       msgs = T.msgs.map((m, mi) => { const st = ST[m.who] || ST.wq, key = pi + '-' + ti + '-' + mi, open = s.acMailOpen === key;
-        return { align: st[0], bg: st[1], fg: st[2], bd: st[3], lc: st[4], label: m.label || { you: 'YOU', wq: 'WEQUOTE', sys: 'UPDATE', sub: 'SUBBIE' }[m.who], text: m.text, meta: m.meta + (m.q && m.open ? ' · waiting on your answer' : ''), hasAtt: !!m.att, att: m.att || '',
+        return { align: st[0], bg: st[1], fg: st[2], bd: st[3], lc: st[4], label: m.label || { you: 'You', wq: 'WeQuote', sys: 'Update', sub: 'Subbie' }[m.who], text: m.text, meta: m.meta + (m.q && m.open ? ' · waiting on your answer' : ''), hasAtt: !!m.att, att: m.att || '',
           hasMail: !!m.mail, mailOpen: open, mail: m.mail || '', mailBtn: open ? 'Hide the email' : 'See the email subbies get', toggle: () => this.setState({ acMailOpen: open ? null : key }) }; });
     }
 
@@ -2604,7 +2656,7 @@ class Component extends DCLogic {
     const docs = T ? (T.docs || []).map((d, di) => ({ name: d.name, tag: d.link ? 'LINK' : ((d.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase()), isLink: !!d.link, isFile: !d.link, href: d.link || '', meta: d.meta || '', canRemove: !T.scopeOk, removeLabel: 'Remove ' + d.name,
       remove: () => { upd(pi, ti, (t) => { t.docs = (t.docs || []).filter((x, k) => k !== di); return t; }); this.acFlash('Removed'); } })) : [];
     const chatList = P ? (P.chat || []) : [];
-    const CS = { you: ['flex-end', '#121212', '#FFFFFF', '#FFB4B1', 'YOU'], wq: ['flex-start', '#FFE9E8', '#121212', '#B3141A', 'TAM · WEQUOTE'] };
+    const CS = { you: ['flex-end', '#121212', '#FFFFFF', '#B9B9B4', 'You'], wq: ['flex-start', '#F1F1EE', '#121212', '#5E5E5A', 'Tam, WeQuote'] };
     const chat = chatList.map((m) => { const st = CS[m.who] || CS.wq, fs = m.files || [];
       return { align: st[0], bg: st[1], fg: st[2], lc: st[3], label: m.label || st[4], text: m.text || '', hasText: !!m.text, hasAtt: fs.length > 0, att: fs.map((f) => (f.link ? '🔗 ' : '📎 ') + f.name).join('  ·  '), meta: m.meta || '' }; });
     const chatAtts = (s.acChatAtts || []).map((a, k) => ({ label: (a.link ? '🔗 ' : '📎 ') + a.name, remove: () => this.setState({ acChatAtts: (this.state.acChatAtts || []).filter((x, j) => j !== k) }) }));
@@ -2679,14 +2731,14 @@ class Component extends DCLogic {
         const nm = s.acName.trim();
         this.setState({ acUser: { name: nm, first: nm.split(/\s+/)[0], company: s.acCo.trim(), abn: s.acAbn, phone: s.acPhone, role: s.acRole, email: (s.acEmail || s.payEmail || '').trim() || 'you@company.com.au', via: s.acVia || 'Email' }, acNew: false, acProjects: [], acReceipts: [], acCredits: 0 }, () => this.acApply());
       },
-      acFirst: user ? user.first : '', acCompanyLine: user ? (user.company + ' · ' + user.role).toUpperCase() : '',
+      acFirst: user ? user.first : '', acHi: 'Good ' + (new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'), acToday: new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }) + (user ? ', ' + user.company : ''),
       acSummary: inProg + (inProg === 1 ? ' trade' : ' trades') + ' on the go' + (waiting.length ? ', ' + waiting.length + (waiting.length === 1 ? ' thing needs' : ' things need') + ' you.' : '. Nothing needs you right now.'),
       acAskNotify: !!user && !s.acNotify,
       acTabs: [['projects', 'Projects'], ['buy', 'Buy more'], ['account', 'Account']].map((t) => ({ label: t[1] + (t[0] === 'projects' && waiting.length ? ' (' + waiting.length + ')' : ''), fg: tab === t[0] ? '#E8262C' : '#4C4C49', bd: tab === t[0] ? '#E8262C' : 'transparent', go: () => this.setState({ acTab: t[0], acProj: null, acTrade: null, acErr: '' }) })),
       acTabIsProjects: tab === 'projects', acTabIsBuy: tab === 'buy', acTabIsAccount: tab === 'account',
       acTabBuy: () => this.setState({ acTab: 'buy', acProj: null, acTrade: null, acErr: '' }), acTabAccount: () => this.setState({ acTab: 'account', acProj: null, acTrade: null }),
       acNoTrade: !T, acHasTrade: !!T,
-      acStats: [[inProg, 'Trades in progress', '#121212'], [waiting.length, 'Waiting on you', '#E8262C'], [done, 'Done', '#1C7C3C'], [s.acCredits || 0, 'Trade credits', '#121212']].map((x, i) => ({ n: x[0], label: x[1], fg: x[2], bg: i === 1 && x[0] ? '#F5F5F2' : '#FFFFFF', bd: i === 1 && x[0] ? '#F7C9C7' : '#DCDCD8' })),
+      acStats: [[inProg, 'Trades in progress', '#121212'], [waiting.length, 'Waiting on you', '#E8262C'], [done, 'Done', '#1C7C3C'], [s.acCredits || 0, 'Trade credits', '#121212']].map((x, i) => ({ n: x[0], label: x[1], fg: i === 1 && x[0] ? '#E8262C' : '#121212', bg: i === 1 && x[0] ? '#F5F5F2' : '#FFFFFF', bd: i === 1 && x[0] ? '#F7C9C7' : '#DCDCD8' })),
       acRows: rows, acWaiting: waiting, acNoWaiting: !waiting.length, acWaitNote: waiting.length ? 'Answer these and we keep things moving.' : 'Nothing for you right now.',
       acNotifyNow: notifyNow,
       acCloseTrade: () => this.setState({ acProj: null, acTrade: null, acErr: '' }),

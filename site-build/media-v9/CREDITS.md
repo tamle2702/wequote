@@ -12,3 +12,5 @@ modification allowed, no attribution required. Don't imply that people shown end
 | Closing photo | https://www.pexels.com/photo/14840813/ | Empty office floor before fitout (not Melbourne) |
 
 Rebuild with `python3 -I site-build/media-v9/make_media_v9.py`.
+
+`sky.jpg` (dashboard banners and sign-in) is a still from the first shot of the hero film, with the sky extended upwards. The portal keeps its own copy in `portal/app/sky.jpg`.
