@@ -26,6 +26,10 @@ J_H = ['Job no.','Builder ID','Builder name','Project name','Suburb','Builder es
 DOC_H = ['Doc ID','Job no.','Discipline','Doc / drawing no.','Title','Revision','Revision date','Received date','Superseded','Relevant trades','File / link','Notes']
 A_H = ['Builder ID','Company name','ABN','BPC registration no.','Builder type','Size band (staff)','Region','Website','Main contact','Role','Email','Phone']
 L_H = ['Trade code','Trade name']
+E_H = ['Line ID','Package ID','Sub ID','Subcontractor','Quote ref / date','Quoted ex-GST','Validity (days)','Programme / lead time','Scope complete?','Exclusions / qualifications','Gap adjustment ex-GST','Adjusted ex-GST','Rank in package','Package average','vs average','Flag','Insurance status','Recommend (Y)','Benchmark consent (Y/N)','Floor area m²','Adjusted $/m²','Notes','helper']
+R_H = ['Package ID','Sub ID','Trade','Job type','Building type','Region','Quote date','Line no.','Zone','Item','Finish codes','Unit','Qty','Rate ex-GST','Amount ex-GST','Benchmark consent','Imported']
+import os
+W5CASE = os.environ.get('W5CASE', 'form')
 
 def row(H, **kv):
     return [kv.get(h, '') for h in H]
@@ -51,7 +55,11 @@ TABS = {
     rfq(10, **{'Date sent': serial(wd(1)), 'Quote due': due, 'Status': 'Invited', 'Gmail thread ID': 'T14'}),
     rfq(11, **{'Approved to send (Y)': 'Y'}),                                                     # 15 found already in Sent (due from package)
     rfq(12, **{'Date sent': serial(wd(3)), 'Quote due': due, 'Status': 'Will quote', 'Gmail thread ID': 'T16'}),
+    rfq(1, **{'RFQ ID': f'{PK}-Q1', 'Date sent': serial(wd(3)), 'Quote due': due, 'Status': 'Quote received', 'Response date': serial(wd(1)), 'Gmail thread ID': 'TQ' + W5CASE}),
+    rfq(3, **{'RFQ ID': f'{PK}-Q2', 'Date sent': serial(wd(3)), 'Quote due': due, 'Status': 'Quote received', 'Response date': serial(wd(0)), 'Gmail thread ID': 'TQdone'}),
   ],
+  'E_Levelling': [E_H, row(E_H, **{'Package ID': PK, 'Sub ID': 'SUB-0003', 'Quoted ex-GST': 1000})] + [row(E_H) for _ in range(2)],
+  'E_Rates': [R_H, row(R_H, **{'Package ID': 'X', 'Sub ID': 'SUB-0099'})],
   'B_Subcontractors': [B_H] + [sub(i, f'Test Painters {i} Pty Ltd', 'Sam Smith' if i % 2 else '', f'quotes{i}@painters{i}.example') for i in range(1, 13)],
   'C_Packages': [P_H, row(P_H, **{'Package ID': PK, 'Job no.': 'WQ-2026-0001', 'Trade code': 'PAINT', 'Trade': 'Painting', 'Status': 'RFQs sent', 'RFQ due date': due})],
   'C_Jobs': [J_H, row(J_H, **{'Job no.': 'WQ-2026-0001', 'Project name': 'Test Gym Fitout', 'Suburb': 'Broadmeadows', 'Docs folder link': 'https://drive.google.com/drive/folders/TESTFOLDER'}),
@@ -87,6 +95,16 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         u = urlparse(self.path); q = parse_qs(u.query); p = unquote(u.path)
         LOG.append(('GET', p, q))
+        if p.endswith('values:batchGet') and '/CONV' in p:
+            Q = [['Painting quote form']] + [[] for _ in range(4)] + [['', 'Quote reference', PK], ['', 'Project', 'Test Gym']] + [[] for _ in range(17)] + [['', 'Date of quote', serial(wd(1))]]
+            Q += [[] for _ in range(19)] + [['', '', '', '', '', '', '', 'Subtotal ex-GST', 12345.5]] + [[] for _ in range(4)]
+            Q += [['', 'Quote valid for (days)', 30], ['', 'Earliest start after award (days)', 10], ['', 'Duration on site (working days)', 8]] + [[] for _ in range(7)]
+            Q += [['', 'Exclusions and assumptions', 'Excludes after-hours work.'], ['', 'OK for WeQuote to use your rates anonymously for pricing benchmarks?', 'Yes']]
+            Dt = [['Quote ref','Trade','Job type','Building type','Region','Quote date','Company','Line no.','Zone','Item','Finish codes','Unit','Qty','Rate ex-GST','Amount ex-GST','Benchmark OK'],
+                  [PK, 'Painting', 'Fitout', 'Gym', 'North', serial(wd(1)), 'Test Painters 1', 1, 'Lobby', 'Walls', 'PT1', 'm2', 100, 12.5, 1250, 'Yes'],
+                  [PK, 'Painting', 'Fitout', 'Gym', 'North', serial(wd(1)), 'Test Painters 1', 2, 'Gym', 'Walls', 'PT1', 'm2', 300, '', '', 'Yes'],
+                  [PK, 'Painting', 'Fitout', 'Gym', 'North', serial(wd(1)), 'Test Painters 1', 3, 'Whole', 'Access', '-', 'item', 1, 11095.5, 11095.5, 'Yes']]
+            return self.reply({'valueRanges': [{'range': 'Quote!A1:J120', 'values': Q}, {'range': 'Data!A1:P400', 'values': Dt}]})
         if p.endswith('values:batchGet'):
             vr = []
             for r in q['ranges']:
@@ -120,6 +138,15 @@ class H(BaseHTTPRequestHandler):
                     'parts': [{'mimeType': 'text/plain', 'body': {'data': b64u(body)}}]}})
             return self.reply({'id': mid, 'payload': {'headers': [{'name': 'Message-Id', 'value': f'<sent-{mid}@mail.gmail.com>'}]}})
         m = re.match(r'/gmail/users/me/threads/([^/]+)$', p)
+        if m and m.group(1).startswith('TQ'):
+            case = m.group(1)[2:]
+            atts = {'form': [('WQ-2026-0001-PAINT_Quote-Form.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'X1'), ('logo.png', 'image/png', 'IMG')],
+                    'pdf': [('Quote 4471.pdf', 'application/pdf', 'P1')], 'none': []}[case]
+            parts = [{'mimeType': 'text/plain', 'body': {'data': b64u('Quote attached, thanks.')}}] + [{'mimeType': t, 'filename': n, 'body': {'attachmentId': a, 'size': 2000 if a == 'IMG' else 90000}} for n, t, a in atts]
+            return self.reply({'id': m.group(1), 'messages': [
+                {'id': 'orig', 'payload': {'headers': [{'name': 'From', 'value': 'Tam Le | WeQuote <tam@wequote.com.au>'}], 'parts': [{'mimeType': 'text/plain', 'filename': 'x.pdf', 'body': {'attachmentId': 'OURS', 'size': 5}}]}},
+                {'id': 'reply1', 'payload': {'mimeType': 'multipart/mixed', 'headers': [{'name': 'From', 'value': 'Painter <quotes1@painters1.example>'}], 'parts': parts}}]})
+        m = re.match(r'/gmail/users/me/threads/([^/]+)$', p)
         if m:
             tid = m.group(1)
             msgs = [{'id': 'o', 'payload': {'headers': [{'name': 'From', 'value': 'Tam Le | WeQuote <tam@wequote.com.au>'}]}}]
@@ -140,6 +167,9 @@ class H(BaseHTTPRequestHandler):
             MODIFIED.append((p, body))
             if 'Label_ID' in body.get('addLabelIds', []): INTAKE_DONE.add(p.split('/')[-2])
             return self.reply({'id': 'ok'})
+        m = re.match(r'/drive/files/([^/]+)/copy$', p)
+        if m:
+            DRIVE.append(('copy', m.group(1), body)); return self.reply({'id': 'CONV1'})
         if p == '/drive/files':
             n = len(DRIVE) + 1; DRIVE.append(('folder', body, parse_qs(u.query))); return self.reply({'id': f'FOLDER{n}', 'webViewLink': f'https://drive.google.com/drive/folders/FOLDER{n}'})
         if re.match(r'/drive/files/[^/]+/permissions$', p):
@@ -161,6 +191,10 @@ class H(BaseHTTPRequestHandler):
                      'docs_links': [], 'documents': [{'file_name': 'A100 Rev C.pdf', 'discipline': 'Architectural', 'title': 'Floor plan', 'revision': 'C'}],
                      'questions_for_builder': ['Is the existing ceiling staying?'], 'summary': 'Acme wants painting, plaster and electrical prices for a 240 m2 cafe fitout in Northcote.'}
             return self.reply({'id': 'msg', 'type': 'message', 'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': json.dumps(c)}]})
+        if p == '/anthropic/v1/messages' and 'subcontractor quote (PDF)' in body.get('system', ''):
+            CLAUDE.append({'system': body['system'][:60], 'doc_len': len(body['messages'][0]['content'][0]['source']['data'])})
+            c = {'is_quote': True, 'total_ex_gst': 8800, 'total_inc_gst': 9680, 'gst_basis': 'ex', 'quote_ref': 'Q4471', 'quote_date': '2026-12-22', 'validity_days': 30, 'programme': '2 weeks', 'exclusions': 'Excludes ceilings.', 'confidence': 0.92, 'summary': 'Painting quote $8,800 + GST.'}
+            return self.reply({'id': 'msg', 'type': 'message', 'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': json.dumps(c)}]})
         if p == '/anthropic/v1/messages':
             CLAUDE.append(body)
             txt = body['messages'][0]['content']
@@ -176,7 +210,8 @@ class H(BaseHTTPRequestHandler):
         DRIVE.append(('upload', p, data.decode('latin1')[:60], self.headers.get('Content-Type')))
         fid = 'FILE' + p.split('/')[-1]
         return self.reply({'id': fid, 'webViewLink': f'https://drive.google.com/file/d/{fid}/view'})
-    def do_DELETE(self): self.reply({})
+    def do_DELETE(self):
+        DRIVE.append(('delete', urlparse(self.path).path)); self.reply({})
 
 if __name__ == '__main__':
     import threading, signal
