@@ -6,7 +6,7 @@ We may be exempt from the Privacy Act 1988 (Cth) as a small business. We choose 
 
 - **Clients:** builders, estimators and their staff who ask for a price, book our service or contact us.
 - **Subcontractors:** trade businesses and their contacts we invite to quote, and who send us quotes.
-- **Website visitors and chat users.**
+- **Website visitors.**
 - **People we speak with** on calls or in meetings about our service.
 
 ## 2. What we collect
@@ -14,15 +14,15 @@ We may be exempt from the Privacy Act 1988 (Cth) as a small business. We choose 
 - Names, job titles, business names, ABNs, business addresses, email addresses and phone numbers.
 - Trade, service area, licence or registration numbers and insurance details (usually business information).
 - Tender documents, project details and quotes, which can include people's names and contact details.
-- Emails, chat messages, call notes, and call recordings or transcripts where we've told you a call is recorded (see [Emails, calls and AI](#legal-comms)).
-- Payment and invoicing details, such as the account name and PayID or BSB you use for PayTo or bank transfers. Card payments are processed by Stripe, and we never see or store your full card number.
-- Basic technical information when you use our website, such as browser type and pages visited, if we use analytics. We'll update this policy before adding any analytics or advertising tools.
+- Emails, website form messages and the files you attach, call notes, and call recordings or transcripts where we've told you a call is recorded (see [Emails, calls and AI](#legal-comms)).
+- Payment and invoicing details, such as the account name and BSB you use for bank transfers. We don't take card payments on this website.
+- When you send a form, the website or ad link that brought you here. We don't use analytics or advertising trackers. We'll update this policy before adding any.
 
 We don't need sensitive information (such as health information) and ask you not to send it.
 
 ## 3. How we collect it
 
-- Directly from you, through our website, forms, email, phone and chat.
+- Directly from you, through our website forms, email and phone.
 - From your colleagues, for example when an estimator sends us tender documents that name other people.
 - From public sources, such as business websites, online directories, ABN Lookup and licence or registration registers, when we look for subcontractors who do a trade.
 
@@ -39,7 +39,7 @@ We don't need sensitive information (such as health information) and ask you not
 
 - **Clients:** we pass subcontractors' quotes, business names and contact details to the client who asked for them.
 - **Subcontractors:** we send tender documents and project details to subcontractors for pricing. We'll only name the client with the client's OK.
-- **Service providers** who help us run the business, such as email and file storage (Google Workspace), workflow automation, AI tools, phone and voice services, payment processing (Stripe), email marketing, and our accountant and legal advisers. They may only use the information to provide services to us.
+- **Service providers** who help us run the business, such as email, forms and file storage (Google Workspace), website hosting (Cloudflare), workflow automation, AI tools, phone and voice services, email marketing, and our accountant and legal advisers. They may only use the information to provide services to us.
 - **Authorities** where the law requires it.
 
 We don't sell personal information.
@@ -54,13 +54,13 @@ We use automated tools and AI to help run our service. For example, they help us
 
 - shortlist which subcontractors receive an RFQ, using trade, location, job type and how they've responded before;
 - send RFQs and reminders, sort incoming replies and pull prices out of quotes;
-- draft comparisons, emails and call notes, and answer simple questions in our website chat.
+- draft comparisons, emails and call notes.
 
 The kinds of personal information these tools use are business contact details, trade and service area details, quote content and our message and call history. A person (Tam) reviews shortlists before RFQs are sent and checks comparisons before they go to a client. Our tools don't make final decisions about you on their own.
 
 ## 8. Keeping it safe
 
-We use access controls, two-factor sign-in, encrypted connections and reputable cloud providers. Only people who need information to do their job can see it. If a data breach is likely to cause serious harm, we'll notify affected people and the Office of the Australian Information Commissioner (OAIC) as the Notifiable Data Breaches scheme requires.
+We use access controls, encrypted connections and reputable cloud providers. Only people who need information to do their job can see it. If a data breach is likely to cause serious harm, we'll notify affected people and the Office of the Australian Information Commissioner (OAIC) as the Notifiable Data Breaches scheme requires.
 
 ## 9. How long we keep it
 

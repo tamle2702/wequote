@@ -92,3 +92,43 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 ## Portal (team + client)
 
 `backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.
+
+## Website forms (Leads.gs)
+
+The website's quote form and contact form post to the same web app (actions `lead` and `leadFile`, no login). Each one adds a row to
+`M_Leads` (LEAD-0001 up), emails tam@wequote.com.au with reply-to set to the visitor, then saves attachments to
+Drive: WeQuote client uploads / Website requests / LEAD-xxxx. n8n isn't involved.
+
+To deploy: in the Sheet's Apps Script project, add a script file called `Leads` with the contents of `backend/Leads.gs`, add the two
+`lead` lines to `doPost` in Code.gs (or paste the whole file), save, then Deploy > Manage deployments > edit > New version.
+The /exec address stays the same. No setup function to run: the four extra `M_Leads` columns appear with the first request.
+
+Limits: 40 requests an hour, 5 per email address, 5 files of 10 MB each. Only the hosts listed in `site-build/wq-leads.js` send anything.
+Tests: `node test/leads-test.js`.
+
+## Invoicing, discounts and customer emails (Billing.gs)
+
+Team portal tabs **Invoicing** (`portal/app/billing.js`) and **Customer support** (`portal/app/inbox.js`), backend `backend/Billing.gs`.
+
+| Step | What starts it | What is written | Who approves |
+|---|---|---|---|
+| To invoice | A package is Delivered with no invoice number (`C_Packages`) | Nothing | |
+| Draft | "Create draft" | New row in `F_Invoices`, invoice number on the package | Tam |
+| Discount | Picked on the draft | Discount ID and dollars on the invoice; that row's amount formula takes it off | Tam |
+| Sent | "Send invoice" | PDF by email from accounts@, invoice date, sent to, sent at | Tam |
+| Reminders | Ready 3 days before the due date, then 1, 7 and 14 days after | Reminders sent, last reminder | Tam presses send each time |
+| Paid | "Mark paid" | Amount paid, paid date | Tam |
+
+`syncInbox()` runs every 10 minutes. It lists emails sent to hello@, accounts@ or quotes@ (and emails from a known active client straight to tam@) in the `G_Inbox` tab. Subbies, RFQ threads and no-reply senders are skipped. Only sender, subject and a short preview are saved: the message itself is read from Gmail when opened.
+
+Setup, once, in the Apps Script project of the Operations Sheet:
+1. Add a file `Billing` and paste `Billing.gs`. Replace `Ops.gs` and `Portal.gs` with the versions here.
+2. Run `billingSetup()` and accept the permissions. It adds `F_Discounts`, `G_Inbox`, new columns at the end of `F_Invoices`, and the 10-minute check.
+3. Project Settings > Script properties: add `INVOICE_BANK` with the bank details to print, lines separated by `|`. Never put them in the repo.
+4. In Gmail > Settings > Accounts, check accounts@, hello@ and quotes@ are under "Send mail as". Otherwise emails go from tam@.
+5. Deploy > Manage deployments > New version.
+6. Send yourself an invoice: test copies come to Tam and the invoice stays a draft. When happy, add Script property `BILLING_LIVE` = `Y`.
+
+If GST registration changes, set the rate in the Lists tab first, then check the PDF: it switches to "Tax invoice" when GST is above zero.
+
+Tests: `node test/billing-test.js` and `node test/billing-live-ui.js`.

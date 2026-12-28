@@ -38,7 +38,7 @@ const srv = http.createServer((req, res) => {
   const f = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
   if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   let body = fs.readFileSync(f);
-  if (f.endsWith('config.js')) body = Buffer.from(String(body).replace("API_URL: ''", "API_URL: '" + API + "'"));
+  if (f.endsWith('config.js')) body = Buffer.from(String(body).replace(/API_URL: '[^']*'/, "API_URL: '" + API + "'").replace("LIVE_HOSTS: [", "LIVE_HOSTS: ['localhost', '127.0.0.1', "));
   res.writeHead(200, { 'Content-Type': f.endsWith('.js') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : 'text/html' });
   res.end(body);
 }).listen(8798);
@@ -69,7 +69,9 @@ const srv = http.createServer((req, res) => {
   const side = await page.innerText('.onav[href="#/support"]').catch(() => '');
   results.push([/\d/.test(side) ? 'FAIL' : 'PASS', 'sidebar counts redrawn from live data (no sample support badge)']);
   await check('quotes', ['Painting', '$18,450', 'Floor coverings']);
-  await check('invoicing', ['INV-0001']);
+  await check('invoicing', ['Paid this month', 'one-time setup']); // no billingSetup() in this book: read only
+  await page.click('[data-step=paid]');
+  results.push([(await page.innerText('#opsEl')).includes('INV-0001') ? 'PASS' : 'FAIL', 'paid invoice listed under Paid this month']);
   await check('expenses', ['Domain registrar (test)']);
   await check('sales', ['Lead Co (test)']);
   await check('actions', ['Chase two painters (test)']);

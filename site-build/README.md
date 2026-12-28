@@ -1,41 +1,34 @@
-# Website V8: one public site (Cloudflare Pages)
+# Website V9: one public site (Cloudflare Worker `wequote`)
 
 `site/` is everything public on wequote.com.au, built from sources:
 
 | Path on the site | What | Source |
 |---|---|---|
-| `/` | Website V8 (V7.1 + client documents + project chat + link to the team portal) | `website-demo/v8/V8.dc.html` |
+| `/` | Website V9 (V8's pages and logic, new home page and look) | `website-demo/v9/V9.dc.html` |
 | `/portal/` | WeQuote Portal: team side (Projects, trades, actions, chat with Claude, Gmail status) | `portal/app/` |
 | `/demo/` | Side-by-side demo: builder on the website (left) and the WeQuote team portal (right) | `site-build/demo/` |
 
-Cloudflare Pages settings: build command `python3 site-build/build_v8.py --check`, output directory **`site`** (never the repo root).
+Cloudflare settings: build command `python3 site-build/build_v8.py --check`, output directory **`site`** (never the repo root).
 
 ## Rebuild after a change
 ```
-python3 -I website-demo/v8/source/v8_patch.py website-demo/v7-1/V7-1.dc.html website-demo/v8/V8.dc.html   # only if V7-1 changed
+python3 -I website-demo/v9/source/v9_patch.py website-demo/v8/V8.dc.html website-demo/v9/V9.dc.html   # after any change in v9/source/
 python3 -I site-build/build_v8.py
 ```
 `build_v8.py` exports the website (template parsed in Python, page logic copied, Preact 10.29.8 vendored),
 copies the portal into `site/portal/`, adds the demo page, then checks the whole folder for real emails,
 real record IDs, API keys and private folders. It fails if anything looks private.
 
-## Home page film and motion (V8.2, V8.3)
-- Footage: free Pexels clips (Pexels licence: free for commercial use, no credit needed). Sources, what each shot shows
-  and the licence notes are in `site-build/media/CREDITS.md`.
-- `python3 -I site-build/media/make_media.py` downloads the source clips to /tmp (never the repo) and writes the cut,
-  graded films into `site-build/media/`: `hero-1080.mp4` / `hero-720.mp4` (16:9), `hero-portrait.mp4` (9:16 for phones),
-  short seamless loops (`step-1..4`, `band`, `close`) and posters. `build_v8.py` copies them to `site/assets/media/`.
-- Chapter times printed by `make_media.py` go into `data-t` on the chapter buttons in `website-demo/v8/source/home_v8.html`.
-- `site-build/wq-motion.js` runs the film (chapters, "Watch the film" mode, pause when covered), scroll reveals, the
-  sticky "How it works" stage, living loops, parallax and the section dock. It only adds `<video>` tags to empty
-  placeholders and toggles classes, so the Preact page logic is untouched. Reduced-motion users get still posters.
-- Keep every media file under 24 MB (Cloudflare Pages limit is 25 MiB a file); `build_v8.py` checks this.
-- Opening (V8.3): the "Quote of the week" card is a film title card (letterbox bars, serif quote over the film's first
-  frame). At 4.85 s its `wqHit` animation drops the veil and `wq-motion.js` starts the film from frame one with a
-  push-out and a burst of light (`.ehHero.hit`), then the title and header arrive. Skip or a click does the same at once.
-- Header (V8.3): on the home page it floats as see-through glass. `wq-motion.js` sets `html.wq-hdr-dark` while the film
-  or a section marked `data-hdr="dark"` (sunset close, footer) is under it, giving dark glass with white tabs; over the
-  paper sections it is light glass with ink tabs. How it works, Trades and Pricing stay visible on tablet widths.
+## Home page (V9)
+- `website-demo/v9/source/home_gen.py` holds the words and the numbers: the 20-call log, the three example quotes
+  (it stops if they don't add up) and the 10-day programme. `home_v9.css` styles the home page, `pages_v9.css` the header,
+  chat button and every other page. `v9_patch.py` puts them into V8 and adds the live price builder, which shares its
+  picked trades with the quote form.
+- `site-build/wq-v9.js` runs the motion: film, call counter, the scroll scene where three quotes become one sheet, header
+  tone, reveals. With reduced motion switched on, the finished states show and nothing moves.
+- Footage: free Pexels clips, listed in `site-build/media-v9/CREDITS.md`. `python3 -I site-build/media-v9/make_media_v9.py`
+  downloads the sources to /tmp and cuts the films again. Keep every media file under 24 MB; the build checks it.
+- The opening line shows once per visit. V8's film files and script stay in `site-build/media/` and `wq-motion.js`, unused.
 
 ## How the two dashboards link
 - Builder logs in on the website (header "Log in"). The portal's builder door now points there, so a client has one login.

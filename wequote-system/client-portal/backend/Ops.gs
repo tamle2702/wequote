@@ -14,7 +14,10 @@
  *   Action items                   <- P_Actions (status changes are written back with p.action op 'update')
  *   Contacts                       <- A_Builders, B_Subcontractors, Contacts
  *
- * Nothing here writes to the Sheet. Edits to jobs, quotes, invoices, expenses and leads stay in the Sheet.
+ *   Discounts / Customer support   <- Billing.gs (F_Discounts, G_Inbox)
+ *
+ * Nothing here writes to the Sheet. Edits to jobs, quotes, expenses and leads stay in the Sheet; invoices, discounts
+ * and customer emails are changed through Billing.gs.
  * Clients never reach this: teamOnly_ refuses them.
  */
 
@@ -50,7 +53,7 @@ function opsData_(body) {
   const pkgs = readTab_('C_Packages').filter(function (p) { return str_(p['Package ID']) && !/cancel/i.test(str_(p['Status'])); });
   const rfqs = readTab_('D_RFQ_Log').filter(function (r) { return str_(r['Package ID']); });
   const lines = readTab_('E_Levelling').filter(function (l) { return str_(l['Package ID']) && (str_(l['Subcontractor']) || num_(l['Quoted ex-GST'])); });
-  const invRaw = readTab_('F_Invoices').filter(function (i) { return str_(i['Invoice no.']); });
+  const invRaw = readTab_('F_Invoices').filter(function (i) { return str_(i['Invoice no.']) && str_(i['Portal status']) !== 'Void'; });
   const expRaw = readTab_('F_Expenses').filter(function (e) { return num_(e['Amount ex-GST']) || num_(e['Total']); });
   const leadRaw = readTab_('M_Leads').filter(function (l) { return str_(l['Lead ID']); });
   const actRaw = readTab_(PTABS.ACTIONS).filter(function (a) { return str_(a['Action ID']) && str_(a['Status']) !== 'Cancelled'; });
@@ -98,16 +101,20 @@ function opsData_(body) {
 
   const jobOfPkg = {};
   pkgs.forEach(function (p) { jobOfPkg[str_(p['Package ID'])] = str_(p['Job no.']); });
+  const emailOfBuilder = {};
+  builders.forEach(function (b) { emailOfBuilder[str_(b['Builder ID'])] = emailsIn_(b['Email'])[0] || ''; });
   const invoices = invRaw.map(function (i) {
     const pk = str_(i['Packages on invoice']).split(/[,;\s]+/).filter(String);
     const total = num_(i['Total']) || num_(i['Amount ex-GST']);
     const paid = /paid/i.test(str_(i['Status'])) && !/part|unpaid/i.test(str_(i['Status'])) || (total > 0 && num_(i['Amount paid']) >= total);
     return { id: str_(i['Invoice no.']), job: pk.length ? (jobOfPkg[pk[0]] || '') : '', client: str_(i['Builder ID']), amt: num_(i['Amount ex-GST']),
-      issued: fmtDate_(i['Invoice date']), due: fmtDate_(i['Due date']), status: paid ? 'Paid' : (/draft/i.test(str_(i['Status'])) ? 'Draft' : 'Sent'),
-      method: str_(i['Payment link']) ? 'Card (online)' : 'Bank transfer', paid: paid ? fmtDate_(i['Paid date']) : '', note: str_(i['Builder name']) };
+      issued: fmtDate_(i['Invoice date']), due: fmtDate_(i['Due date']), status: paid ? 'Paid' : (/draft/i.test(str_(i['Status']) + str_(i['Portal status'])) ? 'Draft' : 'Sent'),
+      method: str_(i['Payment link']) ? 'Card (online)' : 'Bank transfer', paid: paid ? fmtDate_(i['Paid date']) : '', note: str_(i['Builder name']),
+      total: total, gst: num_(i['GST']), disc: str_(i['Discount ID']), discAmt: num_(i['Discount ex-GST']), rem: num_(i['Reminders sent']), to: str_(i['Sent to']) || emailOfBuilder[str_(i['Builder ID'])] || '',
+      lines: pkgs.filter(function (p) { return str_(p['Invoice no.']) === str_(i['Invoice no.']); }).map(function (p) { return { what: str_(p['Trade']) || str_(p['Trade code']), amt: num_(p['Fee ex-GST']) }; }) };
   });
   const toInvoice = pkgs.filter(function (p) { return /deliver/i.test(str_(p['Status'])) && !str_(p['Invoice no.']); }).map(function (p) {
-    return { id: 'TI-' + str_(p['Package ID']), job: str_(p['Job no.']), client: str_(p['Builder ID']),
+    return { id: 'TI-' + str_(p['Package ID']), pkg: str_(p['Package ID']), job: str_(p['Job no.']), client: str_(p['Builder ID']),
       what: (str_(p['Trade']) || str_(p['Trade code'])) + ' · delivered ' + (fmtDate_(p['Delivered date']) || ''), amt: num_(p['Fee ex-GST']) };
   });
 
@@ -165,8 +172,10 @@ function opsData_(body) {
       last: fmtDate_(p['Last touch']) || fmtDate_(p['Last call']), about: [], log: [], sheet: 'Contacts' });
   });
 
+  const billing = billingData_();
   return {
-    ok: true, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
-    data: { clients: clients, jobs: jobs, quotes: quotes, invoices: invoices, toInvoice: toInvoice, expenses: expenses, leads: leads, actions: actions, contacts: contacts }
+    ok: true, billing: billing ? { live: billing.live, bank: billing.bank, inboxAt: billing.inboxAt } : null, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
+    data: { clients: clients, jobs: jobs, quotes: quotes, invoices: invoices, toInvoice: toInvoice, expenses: expenses, leads: leads, actions: actions, contacts: contacts,
+      discounts: billing ? billing.discounts : [], tickets: billing ? billing.tickets : [] }
   };
 }

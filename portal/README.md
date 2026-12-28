@@ -21,7 +21,7 @@ Inside: **Projects** grouped by builder company > the people at that builder > t
 ## Try it now (demo)
 
 Open `portal/app/index.html` through any local web server (e.g. `python3 -m http.server` inside `portal/app`).
-With `API_URL` empty in `config.js` it runs on fictional sample data. Team door: "Continue as team (demo)".
+Add `?demo=team` to the address, or open it anywhere not listed in `LIVE_HOSTS` (`config.js`), and it runs on fictional sample data. Google sign-in only works on addresses registered on the OAuth client ID, so a new live address goes in both places. Team door: "Continue as team (demo)".
 Builder door: any email, code `123456`.
 
 ## Who sees what
