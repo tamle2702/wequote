@@ -115,6 +115,8 @@ function doPost(e) {
       case 'logout':      return json_(logout_(body));
       case 'checkReply':  return json_(checkReply_(body));
       case 'scopeChange': return json_(submitScopeChange_(body));
+      case 'lead':        return json_(lead_(body));     // Leads.gs: website forms, no login
+      case 'leadFile':    return json_(leadFile_(body)); // Leads.gs
       default:
         if (String(body.action || '').indexOf('p.') === 0) return json_(portalRoute_(body)); // Portal.gs
         return json_({ ok: false, error: 'Unknown action' });

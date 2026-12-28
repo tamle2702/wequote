@@ -11,7 +11,8 @@ const assert = require('assert');
 
 const code = fs.readFileSync(path.join(__dirname, '../backend/Code.gs'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '../backend/Portal.gs'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '../backend/Ops.gs'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '../backend/Ops.gs'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '../backend/Leads.gs'), 'utf8');
 
 /* ---------- mock Sheet ---------- */
 function makeSheet(name, headers, rows) {
@@ -49,6 +50,7 @@ function makeSheet(name, headers, rows) {
       setFontWeight() { return this; }, setFontSize() { return this; }, setFontColor() { return this; },
       setBackground() { return this; }, setWrap() { return this; }, setDataValidation() { return this; }
     }),
+    getMaxColumns: () => Math.max(...grid.map(r => (r || []).length)), insertColumnsAfter() {},
     setFrozenRows() {}
   };
   return sh;
@@ -138,6 +140,7 @@ function makeContext(sheets) {
   const ctx = {
     console,
     SpreadsheetApp: {
+      flush() {},
       getActiveSpreadsheet: () => ({
         getSheetByName: n => sheets[n] || null,
         insertSheet: n => (sheets[n] = makeSheet(n, [], []))
@@ -160,11 +163,11 @@ function makeContext(sheets) {
     GmailApp: { sendEmail: (to, subject, body, opts) => mail.push({ to, subject, body, opts }), getThreadById: () => null, search: (q) => (ctx.__gmail ? ctx.__gmail(q) : []) },
     UrlFetchApp: { fetch: (url, o) => { if (ctx.__fetch) return ctx.__fetch(url, o); ctx.__claude.push(JSON.parse(o.payload)); return ctx.__claudeReply(JSON.parse(o.payload)); } },
     DriveApp: (() => {
-      const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, getName() { return name; }, getLastUpdated: () => new Date('2026-12-07T05:25:00Z'), getFolders() { const l = Object.values(this.kids); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, createFile(blob) { files.push(blob); return { getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
+      const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, getUrl: () => 'https://drive.google.com/drive/folders/FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, getName() { return name; }, getLastUpdated: () => new Date('2026-12-07T05:25:00Z'), getFolders() { const l = Object.values(this.kids); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, createFile(blob) { files.push(blob); return { getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
       const root = mkFolder('root');
       return { files, root, createFolder: n => root.createFolder(n), getFolderById: () => root, getFileById: () => ({ getBlob: () => ({ blob: 1 }) }) };
     })(),
-    MailApp: { sendEmail: (to, subject, body) => mail.push({ to, subject, body }) },
+    MailApp: { sendEmail: (to, subject, body, opts) => { if (ctx.__mailDown) throw new Error('mail down'); mail.push({ to, subject, body, opts }); } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
   };
   vm.createContext(ctx);

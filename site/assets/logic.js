@@ -1,4 +1,4 @@
-/* generated from V9.dc.html: the page logic, unchanged */
+/* generated from V9-live.dc.html: the page logic, unchanged */
 const RED = '#E8262C', INK = '#121212', BLUSH = '#FFE9E8';
 // Victorian public holidays (weekdays only) Dec 2026 to Apr 2027. Extend before go-live.
 const HOL = ['2026-12-25', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26', '2027-03-29'];
@@ -72,17 +72,17 @@ const TIERS = {
   std: { name: 'Standard', days: '10+ working days', sur: 0, price: '+$0', bg: '#1C7C3C', fg: '#FFFFFF' },
   exp: { name: 'Express', days: '6–9 working days', sur: 100, price: '+$100 / trade', bg: '#F59E0B', fg: '#121212' },
   rush: { name: 'Rush', days: '3–5 working days', sur: 200, price: '+$200 / trade', bg: RED, fg: '#FFFFFF' },
-  call: { name: 'Call us', days: 'Under 3 days', sur: null, price: 'We’ll call', bg: INK, fg: '#FFFFFF' }
+  call: { name: 'We’ll call', days: 'Under 3 days', sur: null, price: 'We’ll call', bg: INK, fg: '#FFFFFF' }
 };
-const FRESH = { step: 0, trades: {}, notSure: false, ptype: null, size: null, due: '', split: false, dueBy: {}, docs: null, files: [], link: '', fu: {}, name: '', email: '', phone: '', optin: false, tried: false };
+const FRESH = { step: 0, trades: {}, notSure: false, ptype: null, size: null, due: '', split: false, dueBy: {}, docs: null, files: [], link: '', fu: {}, name: '', email: '', phone: '', optin: false, tried: false, qCo: '', qNote: '', hp: '', sending: '', sendErr: '', leadId: '', leadPreview: false, leadFailed: [], fileErr: '' };
 
 class Component extends DCLogic {
   constructor(props) { super(props); this.state = Object.assign({}, FRESH, { trades: {}, dueBy: {}, fu: {}, files: [], screen: 'home', showIntro: true, view: 'raw', days: 10 }); }
   componentDidMount() {
     try { if (window.WQBridge) { this.wqSeen = {}; window.WQBridge.read().forEach((e) => { this.wqSeen[e.id] = 1; }); window.WQBridge.watch((evs) => this.wqApply(evs), this.wqSeen); } } catch (e) {}
     try {
-      if (/[?&]demo=client/.test(location.search)) setTimeout(() => { try { this.setState({ showIntro: false }); this.acctVals().acTryDemo(); } catch (e) {} }, 60);
-      else if (location.hash === '#login') setTimeout(() => this.toScreen('acct', { showIntro: false, acView: 'signin', acErr: '' }), 60);
+      if (!window.WQLeads.live() && /[?&]demo=client/.test(location.search)) setTimeout(() => { try { this.setState({ showIntro: false }); this.acctVals().acTryDemo(); } catch (e) {} }, 60);
+      else if (location.hash === '#login') setTimeout(() => this.toScreen('contact', { showIntro: false }), 60);
     } catch (e) {}
     this.introTimer = setTimeout(() => this.setState({ showIntro: false }), 3650);
     try { if (sessionStorage.getItem('wq9')) { clearTimeout(this.introTimer); this.setState({ showIntro: false }); } sessionStorage.setItem('wq9', '1'); } catch (e) {}
@@ -131,9 +131,9 @@ class Component extends DCLogic {
       b9Packs: TPACKS.map((p) => ({ name: p.name, pick: () => { const tr = {}; p.codes.forEach((c) => { tr[c] = true; }); this.setState({ trades: tr, notSure: false }); } })),
       b9Lines: bs.map((t) => ({ name: t.name, price: t.req ? 'On request' : this.money(TDISC(t, bMany) + (bCall ? 0 : TIERS[k].sur)), rm: bFlip(t.code), rmLabel: 'Remove ' + t.name })),
       b9None: !bs.length, b9Any: !!bs.length, b9Count: bs.length ? bs.length + (bs.length === 1 ? ' trade' : ' trades') : 'Prices per trade',
-      b9Tier: k === 'std' ? 'Standard. No surcharge.' : k === 'exp' ? 'Express. +$100 per trade.' : k === 'rush' ? 'Rush. +$200 per trade, best efforts.' : 'Too tight to price online. Call us first.',
-      b9TotL: bs.length ? 'Total + GST' : 'From, + GST', b9Total: !bs.length ? this.money(195) : !bp.length ? 'On request' : bCall ? 'Call us' : this.money(bSum),
-      b9Note: bReq ? (bReq === 1 ? 'One trade is' : bReq + ' trades are') + ' priced on request, within 2 business hours.' : bSave ? 'You’re saving ' + this.money(bSave) + ' with three or more trades.' : bs.length ? 'Add three or more trades and each one gets cheaper.' : 'Three or more trades on one tender: $295 drops to $250, $395 to $350.',
+      b9Tier: k === 'std' ? 'Standard. No surcharge.' : k === 'exp' ? 'Express. +$100 per trade.' : k === 'rush' ? 'Rush. +$200 per trade, best efforts.' : 'Too tight to price online. Send it and we’ll call you.',
+      b9TotL: bs.length ? 'Total + GST' : 'From, + GST', b9Total: !bs.length ? this.money(195) : !bp.length ? 'On request' : bCall ? 'We’ll call' : this.money(bSum),
+      b9Note: bReq ? (bReq === 1 ? 'One trade is' : bReq + ' trades are') + ' priced on request, by the next business day.' : bSave ? 'You’re saving ' + this.money(bSave) + ' with three or more trades.' : bs.length ? 'Add three or more trades and each one gets cheaper.' : 'Three or more trades on one tender: $295 drops to $250, $395 to $350.',
       b9Bar: bs.length + (bs.length === 1 ? ' trade' : ' trades') + (bp.length && !bCall ? ', ' + this.money(bSum) : ''),
       b9See: () => { const e = document.getElementById('slip9'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
       b9GoL: bs.length ? 'Continue with ' + (bs.length === 1 ? 'this trade' : 'these trades') : 'Get a price',
@@ -152,7 +152,7 @@ class Component extends DCLogic {
       levNote: lev ? 'Once every gap is priced in, Subbie C is $2,200 cheaper than the quote that looked lowest.' : 'Subbie A looks $4,700 cheaper. But it leaves out ceilings and access.',
       days: d, setDays: (e) => this.setState({ days: Number(e.target.value) }),
       dayTier: t.name, dayBg: t.bg, dayFg: t.fg, dayLabel: d + (d === 1 ? ' working day' : ' working days'),
-      dayPaint: k === 'call' ? 'Call us' : this.money(295 + t.sur), dayClean: k === 'call' ? 'Call us' : this.money(195 + t.sur),
+      dayPaint: k === 'call' ? 'We’ll call' : this.money(295 + t.sur), dayClean: k === 'call' ? 'We’ll call' : this.money(195 + t.sur),
       dayText: k === 'std' ? 'No surcharge. Best odds of 3+ solid quotes.' : k === 'exp' ? '+$100 per trade. We prioritise your RFQs.' : k === 'rush' ? '+$200 per trade. Best efforts, chased daily.' : 'Too tight to price online. Give us a call.'
     });
   }
@@ -183,7 +183,7 @@ class Component extends DCLogic {
     const s = this.state, stage = s.chatStage || 'form';
     const chips = [['How does it work?', 'How does it work?'], ['Which trades?', 'Which trades do you cover?'], ['Turnaround', 'How long does it take?'], ['Prices', 'How much does it cost?'], ['Can you price my job by Friday?', 'Can you price my job by Friday?']];
     return {
-      chatOpen: !!s.chatOpen, chatClosedFab: !s.chatOpen,
+      never: false, chatOpen: false, chatClosedFab: false,
       chatOpenIt: () => this.setState({ chatOpen: true }), chatCloseIt: () => this.setState({ chatOpen: false }),
       chatIsForm: stage === 'form', chatIsTalk: stage !== 'form', chatLive: stage === 'talk', chatIsClosed: stage === 'closed',
       chatName: s.chatName || '', chatCo: s.chatCo || '', chatEmail: s.chatEmail || '', chatOpt: !!s.chatOpt, chatInput: s.chatInput || '',
@@ -231,18 +231,23 @@ class Component extends DCLogic {
       toggleCOpt: () => this.setState({ cOpt: !s.cOpt }),
       cFiles: (s.cFiles || []).map((f, i) => ({ name: f.name, size: f.size, remove: () => this.setState({ cFiles: (this.state.cFiles || []).filter((_, j) => j !== i) }) })),
       addCFiles: (e) => {
-        const big = [], add = Array.from((e.target && e.target.files) || []).filter((x) => (x.size > 20 * 1048576 ? (big.push(x.name), false) : true))
-          .map((x) => ({ name: x.name, size: x.size > 1048576 ? (x.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(x.size / 1024)) + ' KB' }));
-        this.setState({ cFiles: (this.state.cFiles || []).concat(add).slice(0, 10), cErr: big.length ? big.join(', ') + ' is over 20 MB. Email it to quotes@wequote.com.au instead.' : '' });
+        const p = window.WQLeads.pick(e.target.files, (this.state.cFiles || []).length);
+        this.setState({ cFiles: (this.state.cFiles || []).concat(p.files), cErr: p.err });
         try { e.target.value = ''; } catch (er) {}
       },
-      cFileNote: (s.cFiles || []).length ? ' and your ' + (s.cFiles.length === 1 ? 'file was' : s.cFiles.length + ' files were') + ' not uploaded' : '',
+      cBtn: s.cSending || 'Send message', cDone: s.cDone || '',
       cErr: s.cErr || '', cHasErr: !!s.cErr, cSent: !!s.cSent, cNotSent: !s.cSent, cFirst: name.split(' ')[0] || 'there',
       cSubmit: () => {
         if (!name) return this.setState({ cErr: 'Please add your name.' });
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return this.setState({ cErr: 'Please add a valid email so we can reply.' });
         if (!(s.cMsg || '').trim()) return this.setState({ cErr: 'Please add a short message.' });
-        this.setState({ cSent: true, cErr: '' });
+        if (this._cSending) return;
+        this._cSending = true;
+        this.setState({ cErr: '', cSending: 'Sending…' });
+        window.WQLeads.send({ form: 'contact', page: 'Contact page', name: name, company: s.cCo || '', email: email, phone: s.cPhone || '', consent: !!s.cOpt, hp: s.hp, details: 'About: ' + (s.cTopic || "A tender I'm pricing") + '\n\n' + s.cMsg.trim() },
+          s.cFiles || [], (i, n) => this.setState({ cSending: 'Uploading file ' + i + ' of ' + n + '…' }))
+          .then((r) => this.setState({ cSent: true, cSending: '', cDone: r.preview ? 'This is a preview, so nothing was sent.' : 'We’ve got your message and we’ll reply by the next business day.' + (r.failed.length ? ' ' + r.failed.join(', ') + ' didn’t upload, so please email ' + (r.failed.length > 1 ? 'them' : 'it') + ' to quotes@wequote.com.au.' : '') }), (e) => this.setState({ cSending: '', cErr: e.message }))
+          .finally(() => { this._cSending = false; });
       },
       cReset: () => this.setState({ cSent: false, cName: '', cCo: '', cEmail: '', cPhone: '', cMsg: '', cOpt: false, cErr: '', cFiles: [] })
     };
@@ -429,7 +434,7 @@ class Component extends DCLogic {
     const code = (n) => { const t = TRADES.find((x) => n.indexOf(x.name) === 0 || x.name.indexOf(n) === 0); return t ? t.code : n.slice(0, 5).toUpperCase(); };
     return { id: ref, name: job.name.replace(/^Sample job · /, ''), site: 'Just booked', trades: job.lines.map((l) => ({ code: code(l.name), name: l.name, phase: 0, invited: 0, quotes: 0, closes: 'Confirming', scopeOk: true, ch: [0, 0, 0, 0],
       scope: [['Scope sheets', 'Being drafted from your drawings'], ['Supply / install', 'To confirm'], ['Exclusions', 'To confirm'], ['Drawings issued', 'As uploaded']],
-      msgs: [{ who: 'sys', text: 'Paid. Thanks!', meta: 'Today' }, { who: 'wq', text: 'We’re checking your deadline and drafting the scope. You’ll get it to approve within 2 business hours.', meta: 'Today' }] })) };
+      msgs: [{ who: 'sys', text: 'Paid. Thanks!', meta: 'Today' }, { who: 'wq', text: 'We’re checking your deadline and drafting the scope. You’ll get it to approve by the next business day.', meta: 'Today' }] })) };
   }
   acApply() {
     const s = this.state, p = s.acPending, rc = { what: (this.payJob().name || 'Payment'), no: s.payReceipt || 'RC-000000', date: this.nice(this.iso(new Date())), amt: '$' + this.payJob().lines.reduce((a, l) => a + l.amt, 0).toLocaleString('en-AU', { minimumFractionDigits: 2 }) };
@@ -655,7 +660,7 @@ class Component extends DCLogic {
       acDocLink: s.acDocLink || '', setAcDocLink: (e) => this.setState({ acDocLink: e.target.value }),
       acDocLinkAdd: () => { const u = (s.acDocLink || '').trim(); if (!okLink(u)) return this.acFlash('Paste a full link starting with https://'); addDocs([{ name: linkName(u), link: u }]); },
       acChat: chat, acChatNone: !chat.length, acChatTyping: !!s.acChatTyping,
-      acChatStatus: 'Replies within 2 business hours',
+      acChatStatus: 'Replies by the next business day',
       acChatSub: P ? 'Talk to the WeQuote team about ' + P.id + ' (every trade). Send files or links any time. Subbies never see this chat.' : '',
       acChatTxt: s.acChatTxt || '', setAcChatTxt: (e) => this.setState({ acChatTxt: e.target.value }),
       acChatAtts: chatAtts,
@@ -668,7 +673,7 @@ class Component extends DCLogic {
       acScopeNeeds: !!T && !T.scopeOk, acScopeDone: !!T && T.scopeOk, acScopeEditing: !!s.acScopeEdit, acScopeTxt: s.acScopeTxt || '',
       setAcScopeTxt: (e) => this.setState({ acScopeTxt: e.target.value, acErr: '' }), acScopeBtn: s.acScopeEdit ? 'Send this change' : 'Something’s wrong',
       acApproveScope: () => { this.wqEmit('scope_ok', P, T, 'Scope approved'); upd(pi, ti, (t) => { t.scopeOk = true; t.phase = 2; t.invited = 7; t.ch = [7, 7, 0, 0]; t.closes = t.closes === 'Confirming' ? 'Per your deadline' : t.closes; t.msgs.push({ who: 'sys', text: 'You approved the scope.', meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'RFQ emailed to 7 subbies, each with a link to our online quote form. We’ll chase from here.', meta: 'Just now · email + online form' }); return t; }); this.setState({ acScopeEdit: false }); this.acFlash('Scope approved. RFQs on their way.'); },
-      acScopeChange: () => { if (!s.acScopeEdit) return this.setState({ acScopeEdit: true }); const v = (s.acScopeTxt || '').trim(); if (v.length < 8) return err('Tell us what should change, so we can fix it.'); this.wqEmit('scope_change', P, T, v); upd(pi, ti, (t) => { t.msgs.push({ who: 'you', text: 'Scope change: ' + v, meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Got it. We’ll update the scope and send it back to you to approve, usually within 2 business hours.', meta: 'Just now' }); return t; }); this.setState({ acScopeEdit: false, acScopeTxt: '' }); this.acFlash('Change sent to WeQuote'); },
+      acScopeChange: () => { if (!s.acScopeEdit) return this.setState({ acScopeEdit: true }); const v = (s.acScopeTxt || '').trim(); if (v.length < 8) return err('Tell us what should change, so we can fix it.'); this.wqEmit('scope_change', P, T, v); upd(pi, ti, (t) => { t.msgs.push({ who: 'you', text: 'Scope change: ' + v, meta: 'Just now' }); t.msgs.push({ who: 'wq', text: 'Got it. We’ll update the scope and send it back to you to approve, usually by the next business day.', meta: 'Just now' }); return t; }); this.setState({ acScopeEdit: false, acScopeTxt: '' }); this.acFlash('Change sent to WeQuote'); },
       acCanUrgent: !!T && T.phase >= 2 && T.phase < 5 && !T.urgent, acIsUrgent: !!T && !!T.urgent && T.phase < 5, acUrgWhen: T && T.urgent ? T.urgent.when + ' · ' + T.urgent.why : '',
       acUrgClosed: !s.acUrgOpen, acUrgForm: !!s.acUrgOpen, acUrgOpen: () => this.setState({ acUrgOpen: true, acUrgWhy: '', acUrgTxt: '', acErr: '' }), acUrgCancel: () => this.setState({ acUrgOpen: false, acErr: '' }),
       acUrgReasons: ['Tender closes sooner', 'Client is pushing', 'Need numbers today', 'Other'].map((u) => { const on = s.acUrgWhy === u; return { label: u, bg: on ? '#121212' : '#FFFFFF', fg: on ? '#FFFFFF' : '#121212', bd: on ? '#121212' : '#D2D2CD', pick: () => this.setState({ acUrgWhy: u, acErr: '' }) }; }),
@@ -784,7 +789,7 @@ class Component extends DCLogic {
     const s = this.state, sel = this.sel(), many = sel.filter((t) => !t.req).length >= 3;
     return sel.map((t) => {
       let base = t.base, sub = '';
-      if (t.req) { const due0 = s.split && s.dueBy[t.code] ? s.dueBy[t.code] : s.due; return { t: t, base: 0, sub: (t.cat === 'custom' ? 'Your trade · ' : 'Specialist trade · ') + 'price confirmed within 2 business hours, not charged now', due: due0, n: this.wd(due0), k: 'std', tr: TIERS.std, call: false, req: true, total: 0 }; }
+      if (t.req) { const due0 = s.split && s.dueBy[t.code] ? s.dueBy[t.code] : s.due; return { t: t, base: 0, sub: (t.cat === 'custom' ? 'Your trade · ' : 'Specialist trade · ') + 'we confirm the price with you first', due: due0, n: this.wd(due0), k: 'std', tr: TIERS.std, call: false, req: true, total: 0 }; }
       if (t.code === 'CONREC') { if (s.fu.CONREC === 'photo') { base = 195; sub = 'Budget price from photos'; } else sub = 'Site-inspected price'; }
       if (t.code === 'CLEAN') sub = s.fu.CLEAN === 'staged' ? 'Staged cleans' : 'Final clean';
       if (t.code === 'FLOOR') sub = s.fu.FLOOR === 'yes' ? 'Finishes schedule supplied' : 'No finishes schedule yet: we’ll confirm selections with you';
@@ -918,7 +923,7 @@ class Component extends DCLogic {
     const lastDue = lines.reduce((a, l) => (l.due && l.due > a ? l.due : a), s.due || '');
     const notes = [];
     if (manyR) notes.push('3+ priced trades on one tender: $295 trades charged at $250 and $395 trades at $350 each.');
-    if (anyReq) notes.push('Trades marked “price on request” aren’t charged now. We confirm their price within 2 business hours and add them only once you OK it.');
+    if (anyReq) notes.push('Trades marked “price on request” aren’t in the total. We confirm their price with you first and add them only once you OK it.');
     if (lines.some((l) => l.k === 'rush')) notes.push('Rush is best efforts. We’ll say straight away if a trade looks unlikely to get 3 quotes in time.');
     notes.push('Fewer than 3 quotes back on a trade? That trade drops to $150 and you still get what came in, compared.');
     if (anyCall) notes.push('Deadlines under 3 working days can’t be priced online. We’ll call you to see what’s possible.');
@@ -927,11 +932,11 @@ class Component extends DCLogic {
 
     const resLines = lines.map((l) => ({
       name: l.t.name, sub: l.sub + (s.split ? ' · due ' + this.nice(l.due) : ''),
-      base: l.req ? 'On request' : this.money(l.base), sur: l.req ? 'Not charged now' : l.call ? 'Under 3 days' : (l.tr.name + (l.tr.sur ? ' +$' + l.tr.sur : ' +$0')),
-      surColour: l.req ? '#666662' : l.call ? INK : (l.tr.sur ? RED : '#1C7C3C'), total: l.req ? 'We confirm' : l.call ? 'Call us' : this.money(l.total), totColour: l.call || l.req ? '#666662' : INK
+      base: l.req ? 'On request' : this.money(l.base), sur: l.req ? 'Not in the total' : l.call ? 'Under 3 days' : (l.tr.name + (l.tr.sur ? ' +$' + l.tr.sur : ' +$0')),
+      surColour: l.req ? '#666662' : l.call ? INK : (l.tr.sur ? RED : '#1C7C3C'), total: l.req ? 'We confirm' : l.call ? 'We’ll call' : this.money(l.total), totColour: l.call || l.req ? '#666662' : INK
     }));
 
-    const formOk = s.name.trim().length > 1 && /.+@.+\..+/.test(s.email) && s.phone.replace(/\D/g, '').length >= 8;
+    const formOk = s.name.trim().length > 1 && s.qCo.trim().length > 1 && /.+@.+\..+/.test(s.email) && s.phone.replace(/\D/g, '').length >= 8;
     const isLast = name === steps[steps.length - 3];
     const canGo = this.ok(name);
 
@@ -954,22 +959,40 @@ class Component extends DCLogic {
       toggleSplit: () => this.set({ split: !this.state.split }), splitRows: splitRows,
       docsTitle: s.notSure ? 'Send us the drawings' : 'Got the drawings?', docTiles: docTiles,
       docUpload: s.docs === 'upload', docLink: s.docs === 'link', docLater: s.docs === 'later',
-      onFiles: (e) => { const list = Array.from((e && e.target && e.target.files) || []).map((f) => ({ name: f.name, size: f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB' })); this.set({ files: list }); },
+      onFiles: (e) => { const p = window.WQLeads.pick(e.target.files); this.set({ files: p.files, fileErr: p.err }); }, fileErr: s.fileErr || '', fileErrShow: !!s.fileErr,
       files: s.files, link: s.link, setLink: (e) => this.set({ link: e.target.value }),
       followQs: followQs, followCount: followQs.length === 1 ? followQs[0].trade.toLowerCase() : 'your trades',
       resultTitle: s.notSure ? 'We’ll suggest your trades' : (allReq ? 'We’ll confirm your price' : allCall ? 'Let’s talk about that deadline' : 'Here’s your price'),
       hasLines: lines.length > 0, lines: resLines, notes: s.notSure ? ['Send the drawings and we’ll come back with the trades we’d price and a fixed quote before anything starts.', 'Prices are shown + GST. WeQuote isn’t registered for GST yet, so no GST is charged until it is.'] : notes,
-      total: s.notSure ? 'After review' : (allReq ? 'We confirm' : allCall ? 'Call us' : this.money(total) + (anyCall ? ' + call' : '') + (anyReq ? ' + TBC' : '')),
+      total: s.notSure ? 'After review' : (allReq ? 'We confirm' : allCall ? 'We’ll call' : this.money(total) + (anyCall ? ' + call' : '') + (anyReq ? ' + TBC' : '')),
       backBy: s.notSure ? 'TBC' : this.nice(lastDue),
-      formTitle: allCall || s.notSure ? 'Where should we reach you?' : 'Book it and lock in your deadline',
-      formLead: allCall || s.notSure ? 'We\u2019ll get back to you within 2 business hours. Nothing is charged.' : 'Pay now by card, Apple Pay, Google Pay or bank account and we start straight away. We check every job within 2 business hours. If we can\u2019t meet your deadline, you get a full refund.',
-      submitLabel: allReq ? 'Send for pricing' : allCall ? 'Request a call back' : (s.notSure ? 'Send me suggested trades' : 'Continue to payment \u2192'),
-      formHint: s.tried && !formOk ? 'Add your name, email and mobile.' : '', submitOpacity: formOk ? 1 : 0.55,
+      formTitle: allCall || s.notSure ? 'Where should we reach you?' : 'Send it to us',
+      formLead: 'Nothing is charged now. We check your job and reply by the next business day.' + (allCall || s.notSure ? '' : ' Once you’re happy with the price and deadline, we email you an invoice and start when it’s paid.'),
+      submitLabel: allReq ? 'Send for pricing' : allCall ? 'Request a call back' : (s.notSure ? 'Send me suggested trades' : 'Send my request'),
+      formHint: s.sending || s.sendErr || (s.tried && !formOk ? 'Add your name, company, email and mobile.' : ''), hintFg: s.sending ? '#4C4C49' : '#B3141A', submitOpacity: formOk && !s.sending ? 1 : 0.55,
+      qCo: s.qCo, setQCo: (e) => this.set({ qCo: e.target.value }), qNote: s.qNote, setQNote: (e) => this.set({ qNote: e.target.value }), hp: s.hp, setHp: (e) => this.set({ hp: e.target.value }),
       name: s.name, email: s.email, phone: s.phone, optin: s.optin,
       setName: (e) => this.set({ name: e.target.value }), setEmail: (e) => this.set({ email: e.target.value }), setPhone: (e) => this.set({ phone: e.target.value }),
       toggleOptin: () => this.set({ optin: !this.state.optin }),
-      submit: () => { if (!formOk) return this.set({ tried: true }); if (allCall || s.notSure) return this.go(steps.indexOf('done')); this.payVals().goPayFromQuiz(); }, // PAY-AT-CHECKOUT
-      doneText: s.notSure ? 'We\u2019ll review your drawings and come back with suggested trades and a fixed price.' : allReq ? 'We\u2019ll confirm the price for your trades within 2 business hours. Nothing is charged until you OK it.' : (allCall ? 'We\u2019ll call you within 2 business hours to talk through the deadline.' : 'We\u2019ll confirm the deadline within 2 business hours, then send a payment link for ' + this.money(total) + ' + GST.'),
+      submit: () => {
+        if (!formOk) return this.set({ tried: true });
+        if (this._sending) return;
+        this._sending = true;
+        const shown = s.notSure ? 'Not priced: wants suggested trades' : allCall ? 'Not priced online' : this.money(total) + (anyCall || anyReq ? ' plus trades to confirm' : '');
+        const detail = [
+          s.ptype ? 'Job type: ' + s.ptype : '', s.size ? 'Size: ' + s.size + (/^Don/.test(s.size) ? '' : ' m²') : '',
+          s.notSure ? 'Not sure which trades. Wants suggestions from the drawings.' : 'Trades:\n' + lines.map((l) => '- ' + l.t.name + ': ' + (l.req ? 'price on request' : l.call ? 'under 3 working days, not priced' : this.money(l.total) + ' (' + l.tr.name + ')') + (l.sub ? ', ' + l.sub : '') + (s.split ? ', due ' + this.nice(l.due) : '')).join('\n'),
+          'Drawings: ' + (s.docs === 'link' ? (s.link.trim() || 'said they would share a link, none given') : s.docs === 'upload' ? (s.files.length ? s.files.map((f) => f.name).join(', ') : 'chose upload, no file attached') : 'to come later'),
+          s.qNote.trim() ? 'Note: ' + s.qNote.trim() : ''
+        ].filter(Boolean).join('\n');
+        this.set({ sending: 'Sending…', sendErr: '' });
+        window.WQLeads.send({ form: 'quote', page: 'Quote form', name: s.name, company: s.qCo, email: s.email, phone: s.phone, consent: !!s.optin, hp: s.hp, due: s.due, trades: s.notSure ? 'Not sure yet' : sel.map((t) => t.name).join(', '), price: shown, details: detail },
+          s.docs === 'upload' ? s.files : [], (i, n) => this.set({ sending: 'Request sent. Uploading file ' + i + ' of ' + n + '…' }))
+          .then((r) => { this.set({ sending: '', leadId: r.id, leadPreview: r.preview, leadFailed: r.failed }); this.go(this.steps().indexOf('done')); }, (e) => this.set({ sending: '', sendErr: e.message }))
+          .finally(() => { this._sending = false; });
+      },
+      doneText: (s.leadId ? 'Your reference is ' + s.leadId + '. ' : '') + (s.notSure ? 'We’ll look at your job and reply by the next business day with suggested trades and a price.' : allCall && !allReq ? 'We’ll call you by the next business day to talk through the deadline.' : 'We’ll check your deadline and confirm the price by the next business day.') + ' Nothing has been charged.',
+      doneNote: s.leadPreview ? 'This is a preview, so nothing was sent.' : s.leadFailed.length ? 'We got your request, but ' + s.leadFailed.join(', ') + ' didn’t upload. Please email ' + (s.leadFailed.length > 1 ? 'them' : 'it') + ' to quotes@wequote.com.au.' : 'Need to add something? Email quotes@wequote.com.au.',
       firstName: s.name.trim() ? ', ' + s.name.trim().split(/\s+/)[0] : '',
       restart: () => { this.setState(Object.assign({}, FRESH, { trades: {}, dueBy: {}, fu: {}, files: [], screen: 'home' })); try { window.scrollTo(0, 0); } catch (e) {} },
       showNav: idx < qCount, backVis: idx > 0 ? 'visible' : 'hidden',
