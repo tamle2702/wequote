@@ -69,7 +69,9 @@ const srv = http.createServer((req, res) => {
   const side = await page.innerText('.onav[href="#/support"]').catch(() => '');
   results.push([/\d/.test(side) ? 'FAIL' : 'PASS', 'sidebar counts redrawn from live data (no sample support badge)']);
   await check('quotes', ['Painting', '$18,450', 'Floor coverings']);
-  await check('invoicing', ['INV-0001']);
+  await check('invoicing', ['Paid this month', 'one-time setup']); // no billingSetup() in this book: read only
+  await page.click('[data-step=paid]');
+  results.push([(await page.innerText('#opsEl')).includes('INV-0001') ? 'PASS' : 'FAIL', 'paid invoice listed under Paid this month']);
   await check('expenses', ['Domain registrar (test)']);
   await check('sales', ['Lead Co (test)']);
   await check('actions', ['Chase two painters (test)']);

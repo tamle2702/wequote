@@ -92,3 +92,30 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 ## Portal (team + client)
 
 `backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.
+
+## Invoicing, discounts and customer emails (Billing.gs)
+
+Team portal tabs **Invoicing** (`portal/app/billing.js`) and **Customer support** (`portal/app/inbox.js`), backend `backend/Billing.gs`.
+
+| Step | What starts it | What is written | Who approves |
+|---|---|---|---|
+| To invoice | A package is Delivered with no invoice number (`C_Packages`) | Nothing | |
+| Draft | "Create draft" | New row in `F_Invoices`, invoice number on the package | Tam |
+| Discount | Picked on the draft | Discount ID and dollars on the invoice; that row's amount formula takes it off | Tam |
+| Sent | "Send invoice" | PDF by email from accounts@, invoice date, sent to, sent at | Tam |
+| Reminders | Ready 3 days before the due date, then 1, 7 and 14 days after | Reminders sent, last reminder | Tam presses send each time |
+| Paid | "Mark paid" | Amount paid, paid date | Tam |
+
+`syncInbox()` runs every 10 minutes. It lists emails sent to hello@, accounts@ or quotes@ (and emails from a known active client straight to tam@) in the `G_Inbox` tab. Subbies, RFQ threads and no-reply senders are skipped. Only sender, subject and a short preview are saved: the message itself is read from Gmail when opened.
+
+Setup, once, in the Apps Script project of the Operations Sheet:
+1. Add a file `Billing` and paste `Billing.gs`. Replace `Ops.gs` and `Portal.gs` with the versions here.
+2. Run `billingSetup()` and accept the permissions. It adds `F_Discounts`, `G_Inbox`, new columns at the end of `F_Invoices`, and the 10-minute check.
+3. Project Settings > Script properties: add `INVOICE_BANK` with the bank details to print, lines separated by `|`. Never put them in the repo.
+4. In Gmail > Settings > Accounts, check accounts@, hello@ and quotes@ are under "Send mail as". Otherwise emails go from tam@.
+5. Deploy > Manage deployments > New version.
+6. Send yourself an invoice: test copies come to Tam and the invoice stays a draft. When happy, add Script property `BILLING_LIVE` = `Y`.
+
+If GST registration changes, set the rate in the Lists tab first, then check the PDF: it switches to "Tax invoice" when GST is above zero.
+
+Tests: `node test/billing-test.js` and `node test/billing-live-ui.js`.
