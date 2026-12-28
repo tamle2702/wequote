@@ -37,6 +37,10 @@ const srv = http.createServer((q, s) => {
     ok('discount saved to the Sheet', A.readTab_('F_Discounts')[0]['Name'] === 'First job');
     await page.click('[data-tab=invoices]'); await page.click('[data-step=todo]'); await page.click('[data-inv]'); await page.waitForSelector('.paper');
     ok('draft saved to the Sheet', inv()['Portal status'] === 'Draft');
+    await page.selectOption('[data-disc]', 'OWN'); await page.fill('#ownF input', '999'); await page.click('#ownF button'); await wait('more than the');
+    await page.fill('#ownF input', '$45'); await page.click('#ownF button'); await wait('$250.00');
+    ok('typed amount saved to the Sheet', inv()['Amount ex-GST'] === 250 && inv()['Discount ID'] === 'OWN');
+    if (out) await page.screenshot({ path: path.join(out, 'billing-own.png') });
     await page.selectOption('[data-disc]', 'DSC-0001'); await wait('$236.00');
     ok('discount worked out by the Sheet', inv()['Amount ex-GST'] === 236);
     await page.click('[data-send]'); await page.waitForFunction(() => document.body.innerText.includes('Test copy sent'));
