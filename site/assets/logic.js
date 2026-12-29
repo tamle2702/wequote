@@ -611,38 +611,30 @@ class Component extends DCLogic {
     const packs = [[5, 1250], [10, 2500]], pk = s.acPack || 5;
 
 
-    // V9 client dashboard: quotes shown as a street going up, plain-word status, and a feed of what WeQuote has done
+    // V9 client dashboard: progress as four named steps, plain-word status, and a feed of what WeQuote has done
     const cdNb = (t) => t.replace(/([A-Z]{1,2})-(\d)/g, '$1\u2011$2'); // drawing numbers stay on one line
     const cdDue = (txt) => { const m = /(\d{1,2}) ([A-Z][a-z]{2})/.exec(txt || ''); if (!m) return null; const now = new Date(), d = new Date(m[1] + ' ' + m[2] + ' ' + now.getFullYear()); now.setHours(0, 0, 0, 0); if (d - now < -200 * 864e5) d.setFullYear(d.getFullYear() + 1); if (d - now > 200 * 864e5) d.setFullYear(d.getFullYear() - 1); return Math.round((d - now) / 864e5); };
-    // one building for each subbie asked: outlined while we wait, solid with its lights on once the quote is in, a crane over the next one
-    const cdWin = (xs, ys) => ys.map((y) => xs.map((x) => 'M' + x + ' ' + y + 'h3v4h-3z').join('')).join('');
-    const cdB = [
-      [30, 'M1 71V17L29 8V71z', cdWin([6, 13, 20], [24, 33, 42, 51])],
-      [56, 'M1 71V42L14.500 32V42L28 32V42L41.500 32V42L55 32V71z', cdWin([7, 16, 25, 34, 43], [49]) + 'M22 60h12v11h-12z'],
-      [34, 'M1 71V29H8V17H16.200V5H17.800V17H26V29H33V71z', cdWin([11, 20], [22]) + cdWin([6, 15, 24], [34, 43, 52])],
-      [42, 'M1 71V43L21 27L41 43V71z', cdWin([10, 28], [47]) + 'M17.500 56h7v15h-7z'],
-      [24, 'M1 71V9H14L23 18V71z', cdWin([5, 14], [22, 31, 40, 49, 58])],
-      [38, 'M1 71V36A18 18 0 0 1 37 36V71z', cdWin([8, 17.500, 27], [35, 44, 53])],
-      [50, 'M1 71V49H19V21H49V71z', cdWin([25, 33, 41], [27, 36, 45, 54]) + cdWin([5, 12], [55])],
-      [44, 'M1 71V33L43 43V71z', cdWin([6, 14, 22, 30], [47]) + 'M9 58h26v13h-26z']];
-    const cdStreet = (t, k) => {
-      const n = t.invited || 5, live = t.invited && t.phase < 4 && t.quotes < n, out = [];
-      for (let i = 0; i < n; i++) {
-        const b = cdB[(i * 3 + k * 5) % 8], c = !t.invited ? 'lot' : i < t.quotes ? 'in' : live ? 'wait' : 'no';
-        if (live && i === t.quotes) out.push({ i: i, c: 'crane', w: 50, v: '0 0 50 72', o: 'M9 71V6M13 71V6M9 6h4M9 71l4-7l-4-7l4-7l-4-7l4-7l-4-7l4-7l-4-7l4-8M1 12H49M11 1L1 12M11 1L49 12M11 1V6M1 12v5h6v-5', l: '', k: 'M38 12V25M35 25h6v4h-6z' });
-        out.push({ i: i, c: c, w: b[0], v: c === 'lot' ? '0 48 ' + b[0] + ' 24' : '0 0 ' + b[0] + ' 72', o: c === 'lot' ? 'M1 71V57M' + (b[0] - 1) + ' 71V57M1 61H' + (b[0] - 1) : b[1], l: c === 'in' ? b[2] : '', k: '' });
-      }
-      return out;
+    // four named steps for every trade, with one building that goes up on the step we're at
+    const cdArt = [['M3 39V28M41 39V28M3 31H41'], ['M4 39V21H28V39M4 30H28M12 21V39M20 21V39M35 39V8M39 39V8M35 39l4-6l-4-6l4-6l-4-6l4-7M6 8H46V12H42V8M37 1L6 8M37 1L46 8M35 8L37 1L39 8M14 8V14M11 14H17V17H11z'], ['M7 39V10L35 3V39z'], ['M7 39V10L35 3V39z']];
+    const cdWin = [15, 22, 29].map((y) => [12, 19, 26].map((x) => 'M' + x + ' ' + y + 'h4v4h-4z').join('')).join('');
+    const cdSteps = (t) => {
+      const at = !t.invited ? 0 : t.phase < 4 ? 1 : t.phase === 4 ? 2 : 3, q = t.quotes + ' of ' + t.invited + ' quotes in';
+      return [
+        [at ? 'Scope approved' : t.scopeOk ? 'Scope approved' : 'Approve the scope', at ? 'By you' : t.scopeOk ? 'Going out next' : 'Waiting on you'],
+        [at ? q : 'Quotes', at === 1 ? 'We’re chasing the rest' : at ? 'Closed ' + (t.closes || '').split(',')[0] : 'We ask, chase and call'],
+        [['Compare', 'Compare', 'Comparing now', 'Compared'][at], 'Same scope, side by side'],
+        [at === 3 ? 'Report ready' : 'Report', at === 3 ? 'Open it below' : 'You pick the subbie']
+      ].map((x, i) => ({ t: x[0], s: x[1], c: (i < at || at === 3 ? 'ok' : i === at ? 'now' : 'to') + (i === at ? ' at a' + i : '') + (i === at && !t.scopeOk ? ' you' : ''), f: i < at ? 1 : i === at && i === 1 ? Math.max(.06, t.quotes / t.invited) : 0, o: i === at ? cdArt[i][0] : '', l: i === at && i > 1 ? cdWin : '' }));
     };
     const cdWhen = (t) => { const n = cdDue(t.closes); return n == null ? 'Deadline being confirmed' : n < 0 ? 'Closed ' + t.closes.split(',')[0] : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : 'Due ' + t.closes.split(',')[0] + ', in ' + n + ' days'; };
     const cdStage = (t) => { const pl = pillOf(t); if (!t.scopeOk) return ['Check the scope', '#C81A20']; if (pl[2] === '#C81A20') return pl.filter((x, i) => i !== 1); return [['Checking your deadline', 'Drafting the scope', 'Sent to subbies', 'Chasing the rest', 'Comparing quotes', 'Report ready'][t.phase], t.phase === 5 ? '#1F7A4D' : '#5E5E5A']; };
-    const cdNum = (t) => (t.invited ? [t.quotes + ' of ' + t.invited + ' in', t.phase === 5 ? t.quotes + ' quotes compared' : cdWhen(t)] : ['Not sent yet', t.scopeOk ? cdWhen(t) : 'Waiting on your OK']);
+    const cdNum = (t) => { if (t.phase === 5) return ['Open the report', t.quotes + ' quotes compared']; if (!t.scopeOk) return ['Not sent yet', 'Waiting on your OK']; const w = cdWhen(t).split(', '); return [w[0], w[1] || '']; };
     const cdAll = []; projects.forEach((p, a) => p.trades.forEach((t, b) => cdAll.push({ p: p, t: t, open: openTrade(a, b) })));
     const cdAgo = (m) => { const n = cdDue(m); return n == null ? 0 : n; };
     const cdFeed = cdAll.reduce((l, x) => l.concat(x.t.msgs.filter((m) => m.who === 'wq').map((m) => ({ text: m.text, when: m.meta.split(/,| · /)[0], trade: x.t.name, open: x.open, n: /today/i.test(m.meta) ? 0 : cdAgo(m.meta) }))), []).sort((a, b) => b.n - a.n).slice(0, 5);
     const cdTot = (i) => cdAll.reduce((n, x) => n + x.t.ch[i], 0), cdPl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
     const cdW = ['Nothing', 'One thing', 'Two things', 'Three things', 'Four things'][waiting.length] || waiting.length + ' things', cdN = cdNumT();
-    function cdNumT() { return T ? cdNum(T) : ['', '']; }
+    function cdNumT() { return !T ? ['', ''] : T.phase === 5 ? [T.quotes + ' quotes', 'on the same scope'] : cdNum(T); }
     const cdTabGo = (k) => () => this.setState({ acTab: k, acProj: null, acTrade: null, acErr: '' }, () => { try { window.scrollTo(0, 0); } catch (e) {} });
     const cd = {
       cdCls: T && tab === 'projects' ? 'isT' : tab === 'projects' ? 'isH' : 'isP', cdHome: tab === 'projects' && !T, cdTrade: tab === 'projects' && !!T,
@@ -651,9 +643,9 @@ class Component extends DCLogic {
       cdNeeds: waiting.map((w) => { const q = w.kind === 'Subbie question'; return { kind: q ? 'A subbie asked' : 'Before we send it out', say: q ? cdNb(w.sub) : 'Is this scope right?', title: w.title.replace(' · ', ', '), act: q ? 'Answer' : 'Check the scope', open: w.open }; }),
       cdSug: sug ? sug.key.split('|').map((id) => { const p = projects.find((x) => x.id === id); return p.name.replace(' · ', ', '); }).join(' and ') + ' look like the same job.' : '',
       cdProjects: rows.filter((r) => r.isHead).map((r) => { const pi2 = projects.findIndex((p) => p.id === r.id); return { name: r.name.replace(' · ', ', '), site: r.site + ', ' + r.id, chat: r.chat, isNew: r.chatNew, nNew: r.chatN, fv: r.fv, move: r.move, moveLabel: r.moveLabel, opts: r.opts,
-        trades: projects[pi2].trades.map((t, ti2) => { const st = cdStage(t), n = cdNum(t); return { name: t.name, stage: st[0], fg: st[1], slips: cdStreet(t, pi2 + ti2), big: n[0], small: n[1], open: openTrade(pi2, ti2) }; }) }; }),
+        trades: projects[pi2].trades.map((t, ti2) => { const st = cdStage(t), n = cdNum(t); return { name: t.name, stage: st[0], fg: st[1], steps: cdSteps(t), big: n[0], small: n[1], open: openTrade(pi2, ti2) }; }) }; }),
       cdWork: cdTot(0) ? cdPl(cdTot(0), 'RFQ') + ', ' + cdPl(cdTot(2), 'reminder') + ' and ' + cdPl(cdTot(3), 'call') + ' so far. You made none of them.' : 'We’ll list every email, reminder and call here.',
-      cdMsgs: T ? msgs.filter((m, i) => !(T.msgs[i].q && T.msgs[i].open)).reverse() : [], cdFeed: cdFeed, cdSlips: T ? cdStreet(T, Math.max(0, projects.reduce((k, p, a) => { const c = p.trades.indexOf(T); return c < 0 ? k : a + c; }, 0))) : [], cdT: { big: cdN[0], small: cdN[1], key: !T ? '' : T.invited ? 'Each building is a subbie we asked. It fills in when their quote arrives.' : 'Each lot is a subbie we’ll ask. Building starts once you OK the scope.' },
+      cdMsgs: T ? msgs.filter((m, i) => !(T.msgs[i].q && T.msgs[i].open)).reverse() : [], cdFeed: cdFeed, cdSteps: T ? cdSteps(T) : [], cdT: { big: cdN[0], small: cdN[1] },
       cdQ: qMsg ? cdNb(qMsg.text) : '', cdQBy: qMsg ? (qMsg.label || 'A subbie').replace(', asked', ' asked') + ', ' + qMsg.meta + '. They don’t see your name or details.' : '',
       cdReach: T ? (T.ch[0] ? cdPl(T.ch[0], 'subbie') + ' emailed, ' + cdPl(T.ch[2], 'reminder') + ' and ' + cdPl(T.ch[3], 'follow-up call') + '. Names and prices come in your report.' : 'Nothing has gone to subbies yet.') : ''
     };
