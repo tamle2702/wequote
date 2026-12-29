@@ -968,9 +968,9 @@ button.cdCard:hover{transform:translateY(-5px);box-shadow:0 44px 70px -34px rgba
 .cdPA{display:flex;gap:22px;align-items:center;flex:none}.cdPA button,.cdPA select{background:none;border:0;padding:4px 0;font:400 16px 'Host Grotesk',sans-serif;color:#121212;cursor:pointer}.cdPA select{color:var(--g);max-width:180px;text-overflow:ellipsis}.cdPA button:hover{color:#E8262C}
 .cdRow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) 215px;gap:28px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--ln);padding:22px 0;text-align:left;transition:padding .4s cubic-bezier(.2,.75,.2,1)}.cdRow:hover{padding-left:12px}
 .cdT b{display:block;font-weight:500;font-size:21px;letter-spacing:-.03em;line-height:1.2}.cdRow small{display:block;font-size:16px;margin-top:3px}.cdQ{text-align:right}.cdQ b{font-weight:500;font-size:19px;letter-spacing:-.02em}.cdQ small{color:var(--g)}
-/* one slip for each subbie asked: solid once the quote is in */
-.cdSlips{display:flex;gap:7px}.cdSlips i{position:relative;width:30px;height:40px;border-radius:2px;box-sizing:border-box;border:1px solid #A9A9A4;background:#fff}
-.cdSlips .in{background:#121212;border-color:#121212}.cdSlips .in:before{content:"";position:absolute;left:6px;right:6px;top:9px;height:13px;background:linear-gradient(#fff 1.5px,transparent 1.5px) 0 0/100% 5.5px;opacity:.75}.cdSlips .no{border-style:dashed;border-color:#CFCFCA}
+/* one building for each subbie asked: solid with its lights on once the quote is in */
+.cdSt{display:flex;align-items:flex-end;gap:5px;--u:1px;border-bottom:1.5px solid #121212;padding:0 6px;justify-self:start;max-width:100%;box-sizing:border-box}.cdSt svg{display:block;flex:0 1 calc(var(--w)*var(--u));min-width:0;height:calc(72*var(--u));overflow:visible}.cdSt path{fill:none;stroke:#9C9C97;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.cdSt .in .o{fill:#121212;stroke:#121212}.cdSt .in .l{fill:#FFD9A0;stroke:none}.cdSt .wait .o{fill:#fff}.cdSt .no .o{stroke:#CFCFCA;stroke-dasharray:3 4}.cdSt .lot{height:calc(24*var(--u))}.cdSt .lot .o{stroke:#9C9C97}.cdSt .crane{margin-right:calc(-38*var(--u));z-index:1}.cdSt .crane path{stroke:#121212;stroke-width:1}.cdSt .crane .k{fill:#121212}
 .cdSum{color:var(--g);margin-top:12px !important}
 .cdFeed{list-style:none;margin:22px 0 0;padding:0}.cdFeed li{border-top:1px solid var(--ln)}.cdFeed button{background:none;border:0;padding:16px 0;text-align:left;font-size:16.5px;line-height:1.4;width:100%}.cdFeed small{display:block;color:var(--g);font-size:15px;margin-bottom:3px}.cdFeed button:hover{color:#C81A20}
 .cdSmall{border-top:1px solid var(--ln);padding-top:20px;display:grid;gap:12px;font-size:16px}.cd .acLink{color:#121212;font-weight:500}
@@ -978,7 +978,7 @@ button.cdCard:hover{transform:translateY(-5px);box-shadow:0 44px 70px -34px rgba
 /* one trade */
 .cdTH{background:#F5F5F2;padding:26px var(--px) 34px}.cdBack{background:none;border:0;padding:0;font-size:16px}.cdBack:hover{color:#E8262C !important}
 .cdTT{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:30px;padding:clamp(30px,4vw,64px) 0 clamp(34px,4vw,60px)}.cd .cdTT h1{font-size:clamp(46px,6.4vw,108px);line-height:.94;letter-spacing:-.06em;font-weight:500}.cdTT p{font-size:18px;margin-top:14px}
-.cdBig .cdSlips{gap:10px}.cdBig .cdSlips i{width:clamp(38px,3.6vw,56px);height:clamp(50px,4.8vw,75px)}.cdBig .cdSlips .in:before{left:20%;right:20%;top:20%;height:45%;background-size:100% 9px}.cdBig p b{font-weight:500;margin-right:12px}
+.cdBig .cdSt{--u:clamp(1.15px,.125vw,1.9px);justify-self:auto}.cdBig p b{font-weight:500;margin-right:12px}.cdKey{display:block;color:var(--g);font-size:15px;margin-top:6px}
 .cd .acLineBig{margin:0;min-width:0}.cd .acStop{text-align:left;padding:18px 12px 0 0}.cd .acStop:before{left:0 !important;right:6px !important;top:0;height:3px;border-radius:0}.cd .acDot{display:none}.cd .acStop:has(.acDot.now):before{background:#E8262C}.cd .acStopL{padding:0;font-size:17px}.cd .acStopS{font-size:15px;color:var(--g)}
 .cdTM{grid-template-columns:minmax(0,1fr) minmax(320px,430px);padding-top:clamp(40px,4.5vw,72px)}.cdTM>div>*+*{margin-top:64px !important}
 .cd .card{border:0 !important;border-radius:0 !important;padding:0 !important;margin-bottom:0 !important;background:none;box-shadow:none}
@@ -1001,8 +1001,8 @@ button.cdCard:hover{transform:translateY(-5px);box-shadow:0 44px 70px -34px rgba
 .cdSky{animation:acDrift 70s ease-in-out infinite alternate}@keyframes acDrift{to{transform:scale(1.07) translateX(-1.2%)}}
 @keyframes cdUp{from{opacity:0;transform:translateY(26px)}}@keyframes cdIn{from{opacity:0;transform:translateY(-14px)}}
 .cdHero h1,.cdTT,.cdPage>h1{animation:cdUp .8s cubic-bezier(.2,.75,.2,1) backwards}.cdHero h1 span{animation:cdUp .8s .18s cubic-bezier(.2,.75,.2,1) backwards}.cdCard{animation:cdUp .8s .38s cubic-bezier(.2,.75,.2,1) backwards}.cdCard+.cdCard{animation-delay:.5s}
-.cdSlips .in{animation:cdIn .5s calc(.55s + var(--i)*.09s) cubic-bezier(.2,.75,.2,1) backwards}}
-@media(max-width:1100px){.cdMain,.cdTM{grid-template-columns:minmax(0,1fr)}.cdTM aside{position:static}.cdRow{grid-template-columns:minmax(0,1fr) auto}.cdRow .cdSlips{grid-column:1/-1;grid-row:2}}
+.cdSt .in{animation:cdRise .8s calc(.45s + var(--i)*.11s) cubic-bezier(.2,.75,.2,1) backwards}.cdSt .in .l{animation:cdLit .5s calc(1.1s + var(--i)*.14s) backwards}.cdSt .crane .k{animation:cdHook 7s ease-in-out infinite alternate}@keyframes cdRise{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(-2px)}}@keyframes cdLit{from{opacity:0}}@keyframes cdHook{from{transform:translateX(0)}to{transform:translateX(-14px)}}}
+@media(max-width:1100px){.cdMain,.cdTM{grid-template-columns:minmax(0,1fr)}.cdTM aside{position:static}.cdRow{grid-template-columns:minmax(0,1fr) auto}.cdRow .cdSt{grid-column:1/-1;grid-row:2;--u:1.15px;margin-top:8px}}
 @media(max-width:760px){
 .cd{padding-bottom:64px}.cdTop{height:62px;display:flex;justify-content:space-between}.cdLogo svg{width:96px}.cd .cdNew{min-height:42px;padding:0 16px}.cdOut{font-size:15px}
 .cdNav{position:fixed;z-index:40;left:0;right:0;bottom:0;height:64px;background:#fff;border-top:1px solid var(--ln);gap:0}.cdNav button{flex:1}.cdNav button:after{top:-1px;bottom:auto}
