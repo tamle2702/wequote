@@ -36,7 +36,7 @@ const srv = http.createServer((q, s) => {
     A.requestsSetup();
     await open('Tender for a clinic');
     ok('email HTML is shown as plain text', !(await page.evaluate(() => window.__xss)) && (await text()).includes('<img src=x'));
-    ok('reply, copy-to and signature are ready', (await page.inputValue('[name=text]')).startsWith('Hi Sam') && await page.inputValue('[name=cc]') === 'boss@demobuilder.example' && (await text()).includes('ABN 11 751 126 196'));
+    ok('reply, copy-to and signature are ready', (await page.inputValue('[name=text]')).startsWith('Hi Sam') && await page.inputValue('[name=cc]') === 'boss@demobuilder.example' && await page.inputValue('[name=to]') === 'accounts@demobuilder.example' && (await text()).includes('ABN 11 751 126 196'));
     await page.click('[data-send]'); await wait('Test copy sent to you');
     ok('test mode never reaches the customer', !mail.replies.length && ctx.__mail.some(m => m.to === 'tam@wequote.com.au' && /^\[TEST\] Re: Tender/.test(m.subject)));
     ctx.__props.set('REQUESTS_LIVE', 'Y');

@@ -281,7 +281,7 @@ function syncInbox() {
       if (REQ.SKIP.test(from) || /^(automatic reply|auto(matic)?[- ]?reply|out of office)/i.test(subject)) return;
       // price requests and subbie replies belong to the quote workflow, unless they ask us to stop
       if (!org && (subs[from] || pkgIds.some(function (p) { return up.indexOf(p) >= 0; })) && !REQ.STOP.test(text)) return;
-      const to = rcpt(first), name = leadLine_(String(first.getFrom()).replace(/<.*$/, '').replace(/"/g, ''), 80) || from;
+      const to = rcpt(first), name = leadLine_(String(first.getFrom()).replace(/<[^<>]*>\s*$/, '').replace(/"/g, ''), 80) || from;
       addRequest_({ channel: 'Email', thread: id, name: name, email: from, org: org, box: REQ.ADDRESSES.concat(REQ.CALLS).find(function (a) { return to.indexOf(a) >= 0; }) || CONFIG.NOTIFY_EMAIL, subject: subject, text: text,
         phone: phoneIn_(first.getPlainBody()), at: first.getDate(), last: last.getDate(), lastFrom: ours ? 'WeQuote' : 'Customer', status: ours ? 'Waiting on client' : 'Open', link: 'https://mail.google.com/mail/u/0/#all/' + id, useAi: !ours && ai-- > 0 });
     });
@@ -355,7 +355,7 @@ function ccOf_(m) {
 function openRequest_(row) {
   const t = requestThread_(row), msgs = t ? t.getMessages() : [], who = plain_(row['Name']) || 'Customer', ch = str_(row['Channel']) || 'Email';
   const list = msgs.slice(-20).map(function (m) {
-    return { us: isOurs_(m), who: String(m.getFrom()).replace(/<.*$/, '').replace(/"/g, '').trim() || emailOf_(m.getFrom()), at: m.getDate().toISOString(), text: mailText_(m).slice(0, REQ.MAX_BODY),
+    return { us: isOurs_(m), who: String(m.getFrom()).replace(/<[^<>]*>\s*$/, '').replace(/"/g, '').trim() || emailOf_(m.getFrom()), at: m.getDate().toISOString(), text: mailText_(m).slice(0, REQ.MAX_BODY),
       files: m.getAttachments({ includeInlineImages: false }).map(function (a) { return a.getName(); }).slice(0, 20) };
   });
   if (ch !== 'Email') list.unshift({ us: false, who: who, at: toDate_(row['Opened']).toISOString(), text: plain_(row['Details']), files: [], ch: ch });
@@ -489,7 +489,7 @@ function replyRequest_(row, body, me) {
   const cc = String(body.cc || '').split(/[,;\s]+/).filter(String).map(reqEmail_).filter(function (e, i, a) { return e !== to && a.indexOf(e) === i; });
   if (cc.length > 10) throw clientError_('Copy in up to 10 people.');
   const files = replyFiles_(body.files), box = str_(row['Sent to']) === REQ.CALLS || !str_(row['Sent to']) ? REQ.ADDRESSES[0] : str_(row['Sent to']);
-  const quoted = lastIn ? { head: 'On ' + Utilities.formatDate(lastIn.getDate(), 'Australia/Melbourne', 'd MMM yyyy, h:mm a') + ', ' + String(lastIn.getFrom()).replace(/<.*$/, '').replace(/"/g, '').trim() + ' wrote:', text: mailText_(lastIn).slice(0, 4000) } : null;
+  const quoted = lastIn ? { head: 'On ' + Utilities.formatDate(lastIn.getDate(), 'Australia/Melbourne', 'd MMM yyyy, h:mm a') + ', ' + String(lastIn.getFrom()).replace(/<[^<>]*>\s*$/, '').replace(/"/g, '').trim() + ' wrote:', text: mailText_(lastIn).slice(0, 4000) } : null;
   const mail = replyBodies_(text, signature_(me), box, quoted);
   const subject = leadLine_(lastIn ? 'Re: ' + t.getFirstMessageSubject().replace(/^(re:\s*)+/i, '') : body.subject || plain_(row['Subject']), 200);
   const opts = { name: leadLine_(me.name, 60) + ' at WeQuote', htmlBody: mail.html, attachments: files };

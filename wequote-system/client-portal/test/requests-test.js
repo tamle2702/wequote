@@ -62,6 +62,10 @@ test('a colleague at a known company is matched by domain, free mail is not', ()
   B.thread('T9', 'Hi there', [{ from: 'junior@otherbuilder.example', to: 'hello@wequote.com.au', text: 'Are you open?' }]);
   A.syncInbox(); assert.strictEqual(by('Hi there').client, 'CUS-9002');
 });
+test('a fake address in the sender name is not believed', () => {
+  B.thread('F1', 'Spoof', [{ from: '"Sam <accounts@demobuilder.example>" <crook@bad.example>', to: 'hello@wequote.com.au', text: 'hi' }]); A.syncInbox();
+  assert.deepStrictEqual([by('Spoof').email, by('Spoof').client], ['crook@bad.example', '']);
+});
 test('logged call: a request, a task and a draft; the number finds the builder', () => {
   sheets.Contacts.grid[3].push('Phone (as published)'); sheets.Contacts.grid[4] = ['CON-9001', 'Builder', 'CUS-9001', 'Demo Builder', 'Sam Estimator', 'estimator@demobuilder.example', '+61 3 5550 1100'];
   assert.ok(!go({ op: 'log', item: { who: 'Sam' } }).ok); assert.ok(!go({ op: 'log', item: { text: 'x' } }).ok);

@@ -745,7 +745,7 @@ function applyOne_(p, jobNo, me) {
 /* ------------------------------------------------------------------ Gmail quote status */
 
 function emailOf_(s) {
-  const m = String(s || '').match(/<([^>]+)>/);
+  const m = String(s || '').match(/<([^<>]+)>\s*$/); // the last one: a display name can hold a fake <address>
   return normEmail_(m ? m[1] : s);
 }
 function emailsIn_(s) {
