@@ -1,18 +1,16 @@
-// Billing end to end: portal/app in Chromium against Code + Portal + Ops + Billing.gs in Node (test book, fake Gmail).
+// Billing end to end: portal/app in Chromium against Code + Portal + Ops + Billing.gs in Node (test book).
 // Usage: node test/billing-live-ui.js [screenshot dir]
 'use strict';
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require('playwright');
 const { call } = require('./mocks');
 const { book } = require('./billing-book');
-const { ctx, thread } = book(), A = ctx.__api, ID = '1234-test.apps.googleusercontent.com';
+const { ctx } = book(), A = ctx.__api, ID = '1234-test.apps.googleusercontent.com';
 A.PORTAL.GOOGLE_CLIENT_ID = ID;
 ctx.__fetch = () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ iss: 'https://accounts.google.com', aud: ID, email: 'tam@wequote.com.au', email_verified: 'true', hd: 'wequote.com.au', exp: String(Math.floor(Date.now() / 1000) + 3600), name: 'Tam Le' }) });
 const team = call(ctx, { action: 'p.teamLogin', credential: 'x'.repeat(400) }).token;
 A.billingSetup();
 ctx.__props.set('INVOICE_BANK', 'Test account name|BSB 000-000|Account 000000');
-const mail = thread('T1', 'Where is my invoice?', [{ from: '"Sam <b>E</b>" <accounts@demobuilder.example>', to: 'hello@wequote.com.au', text: 'Hi, <img src=x onerror="window.__xss=1"> can you send it again?' }]);
-A.syncInbox();
 
 const root = path.join(__dirname, '../../../portal/app'), API = 'http://127.0.0.1:8797/exec';
 const srv = http.createServer((q, s) => {
@@ -47,13 +45,6 @@ const srv = http.createServer((q, s) => {
     if (out) await page.screenshot({ path: path.join(out, 'billing-sent.png') });
     await page.click('[data-paid]'); await page.waitForSelector('.bside h3:text-is("Paid")');
     ok('marked paid in the Sheet', inv()['Status'] === 'Paid');
-    await page.goto(base + '#/support'); await wait('Where is my invoice?');
-    await page.click('[data-open]'); await wait('can you send it again?');
-    ok('customer HTML shown as plain text', !(await page.evaluate(() => window.__xss)) && (await text()).includes('<img src=x'));
-    await page.fill('.mrep textarea', 'Sent again just now.'); await page.click('.mrep .btn'); await wait('Sent again just now.');
-    ok('reply goes out once, from the address they used', mail.replies.length === 1 && mail.replies[0].opts.from === 'hello@wequote.com.au');
-    if (out) await page.screenshot({ path: path.join(out, 'billing-mail.png') });
-    ok('customer data not kept in the browser', !/Sent again|send it again|accounts@demobuilder/.test(await page.evaluate(() => JSON.stringify(localStorage))));
   } catch (e) { ok(e.message.split('\n')[0] + ' :: ' + (await text().catch(() => '')).slice(0, 400), false); }
   ok('no page errors ' + errors.join(' | '), !errors.length);
   await browser.close(); srv.close();

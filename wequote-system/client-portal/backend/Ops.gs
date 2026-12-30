@@ -14,10 +14,11 @@
  *   Action items                   <- P_Actions (status changes are written back with p.action op 'update')
  *   Contacts                       <- A_Builders, B_Subcontractors, Contacts
  *
- *   Discounts / Customer support   <- Billing.gs (F_Discounts, G_Inbox)
+ *   Discounts                      <- Billing.gs (F_Discounts)
+ *   Requests                       <- Requests.gs (G_Inbox)
  *
- * Nothing here writes to the Sheet. Edits to jobs, quotes, expenses and leads stay in the Sheet; invoices, discounts
- * and customer emails are changed through Billing.gs.
+ * Nothing here writes to the Sheet. Edits to jobs, quotes, expenses and leads stay in the Sheet; invoices and discounts
+ * are changed through Billing.gs, customer requests through Requests.gs.
  * Clients never reach this: teamOnly_ refuses them.
  */
 
@@ -172,10 +173,12 @@ function opsData_(body) {
       last: fmtDate_(p['Last touch']) || fmtDate_(p['Last call']), about: [], log: [], sheet: 'Contacts' });
   });
 
-  const billing = billingData_();
+  const billing = billingData_(), req = requestsData_(me), reqOf = {};
+  if (req) req.tickets.forEach(function (t) { if (t.act) reqOf[t.act] = t.id; });
+  actions.forEach(function (a) { if (reqOf[a.id]) { a.req = reqOf[a.id]; a.src = 'Requests'; } }); // the task opens its request
   return {
-    ok: true, billing: billing ? { live: billing.live, bank: billing.bank, inboxAt: billing.inboxAt } : null, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
+    ok: true, billing: billing ? { live: billing.live, bank: billing.bank } : null, requests: req ? { live: req.live, ai: req.ai, at: req.at, sign: req.sign } : null, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
     data: { clients: clients, jobs: jobs, quotes: quotes, invoices: invoices, toInvoice: toInvoice, expenses: expenses, leads: leads, actions: actions, contacts: contacts,
-      discounts: billing ? billing.discounts : [], tickets: billing ? billing.tickets : [] }
+      discounts: billing ? billing.discounts : [], tickets: req ? req.tickets : [] }
   };
 }
