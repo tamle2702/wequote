@@ -221,7 +221,7 @@ label.f{display:block;font-weight:500;font-size:14px;margin:12px 0 5px}
 .otop-back{display:none}
 .owrap{padding:22px 28px 60px;max-width:1320px;width:100%}
 .oscrim{display:none}
-@media(max-width:1000px){
+@media(max-width:700px){
   .ows{grid-template-columns:1fr}
   .oside{position:fixed;left:0;top:0;bottom:0;width:272px;transform:translateX(-100%);transition:transform .22s}
   .oside.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.35)}
@@ -696,7 +696,8 @@ b,strong{font-weight:600}h1,h2,h3{font-weight:500;letter-spacing:-.03em}
 /* sign in */
 .signin{background:linear-gradient(rgba(255,255,255,.72),rgba(255,255,255,.3)),url(sky.jpg) 60% 58%/cover}.signin .head svg{width:150px;height:auto}.signin h1{font-size:clamp(36px,5vw,58px);letter-spacing:-.05em;line-height:1;margin-top:20px}
 .signin .muted,.fine{color:#444441}.door{border:0;padding:28px}.door .muted{color:var(--ink2)}.door .ico{display:none}.door h2{font-size:24px}.door p{font-size:16px}
-@media(max-width:1000px){.otop{display:flex;background:rgba(255,255,255,.96)}.otop-l{display:flex}.otop-l svg{width:96px;height:auto;display:block}.owrap{padding:28px 20px 70px}.hi9{margin:-28px -20px 0}.hiIn{padding:34px 20px}.oside{padding-top:20px}
+@media(max-width:700px){.otop{display:flex;background:rgba(255,255,255,.96)}.otop-l{display:flex}.otop-l svg{width:96px;height:auto;display:block}}
+@media(max-width:1000px){.owrap{padding:28px 20px 70px}.hi9{margin:-28px -20px 0}.hiIn{padding:34px 20px}.oside{padding-top:20px}
  .day9{grid-template-columns:minmax(0,1fr)}.jb9 a{grid-template-columns:minmax(0,1fr) auto;gap:10px 16px}.jb9 .tk{grid-column:1/-1;grid-row:2}.jb9 .n:nth-of-type(1){display:none}}
 @media(max-width:600px){.hi9+.okpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 0}.okpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ocard{padding:18px 16px}.hiIn p{font-size:17px}.pp9{grid-template-columns:repeat(3,1fr)}}
 .flag,.osample{white-space:nowrap}.flag{display:inline-block;line-height:1.25}
@@ -711,7 +712,7 @@ b,strong{font-weight:600}h1,h2,h3{font-weight:500;letter-spacing:-.03em}
 .bigsteps .bs{border-radius:0;background:none;border-top:4px solid #E2E2DE;padding:10px 0;font-size:15px;font-weight:400}.bigsteps .bs.done{background:none;border-color:var(--ink);color:var(--ink2)}.bigsteps .bs.now{background:none;border-color:var(--red);color:var(--ink);font-weight:500}
 .wcol.today{border-color:var(--ink) !important;box-shadow:none}
 .signin{background-image:linear-gradient(rgba(255,255,255,.74),rgba(255,255,255,.5)),url(sky.jpg)}.signin .head h1{margin-bottom:14px}.signin .fine a{color:var(--ink)}
-@media(max-width:1000px){.ows{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.ows{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.trade{grid-template-columns:minmax(0,1fr)}.trade>:last-child{justify-content:flex-start}.kpi:first-child{border-left:0;padding-left:0}.kpi{padding-right:16px}.seg{max-width:100%;overflow-x:auto}}
 .signin .demo,.signin .head p,.signin .head div{color:var(--ink)}
 .owrap{max-width:1600px}.owrap:has(.hi9){max-width:none}
@@ -757,3 +758,23 @@ b,strong{font-weight:600}h1,h2,h3{font-weight:500;letter-spacing:-.03em}
 .rfiles{list-style:none;margin:0 0 14px;padding:0;font-size:15px}.rfiles li{padding:4px 0}.rfiles .olink{background:none;border:0;padding:0;margin-left:8px;text-decoration:underline}
 .rjob{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line);padding-top:14px}
 .bform textarea.inp{height:auto;padding:12px 13px;resize:vertical;line-height:1.5}
+
+/* side menu: pinned open, or unpinned as a strip of icons that opens over the page on hover or keyboard focus. Phones keep the pull-out menu. */
+.obrow{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:20px}.obrow .obrand{padding:0 10px}
+.opin{flex:none;width:36px;height:36px;margin-top:-5px;display:grid;place-items:center;border:0;border-radius:4px;background:none;color:var(--ink);cursor:pointer}.opin:hover{background:#E4E4E0}.opin:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.opin svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;transform:rotate(45deg);transition:transform .25s}.opin[aria-pressed=true] svg{transform:none;fill:currentColor}
+.onav{white-space:nowrap}.og{white-space:nowrap}
+@media(max-width:700px){.opin{display:none}}
+@media(min-width:701px){
+.ows{transition:grid-template-columns .25s ease}.ows.slim{grid-template-columns:70px minmax(0,1fr)}
+.slim .oside{width:252px;overflow-x:hidden;transition:width .22s ease,box-shadow .22s ease;box-shadow:12px 0 40px rgba(18,18,18,.12)}
+.slim .oside:not(:hover):not(:has(:focus-visible)){width:70px;box-shadow:none;transition-delay:.12s}
+.slim .oside:not(:hover):not(:has(:focus-visible)) :is(.obrand,.oside-f>*){visibility:hidden}
+.slim .oside:not(:hover):not(:has(:focus-visible)) .obrand{display:none}
+.slim .oside:not(:hover):not(:has(:focus-visible)) .oside-f{border-color:transparent}
+.slim .oside:not(:hover):not(:has(:focus-visible)) .og{color:transparent}
+.slim .oside:not(:hover):not(:has(:focus-visible)) .onav{position:relative}
+.slim .oside:not(:hover):not(:has(:focus-visible)) .onav span{opacity:0}
+.slim .oside:not(:hover):not(:has(:focus-visible)) .onav em{position:absolute;left:26px;top:5px;width:8px;height:8px;padding:0;border-radius:50%;background:var(--red);font-size:0}
+}
+@media(prefers-reduced-motion:reduce){.ows,.slim .oside,.opin svg{transition:none}}

@@ -82,6 +82,7 @@ class Component extends DCLogic {
     try { if (window.WQBridge) { this.wqSeen = {}; window.WQBridge.read().forEach((e) => { this.wqSeen[e.id] = 1; }); window.WQBridge.watch((evs) => this.wqApply(evs), this.wqSeen); } } catch (e) {}
     try {
       if (!window.WQLeads.live() && /[?&]demo=client/.test(location.search)) setTimeout(() => { try { this.setState({ showIntro: false }); this.acctVals().acTryDemo(); } catch (e) {} }, 60);
+      else if (location.hash === '#special') setTimeout(() => this.toScreen('special', { showIntro: false }), 60);
       else if (location.hash === '#login') setTimeout(() => this.toScreen('contact', { showIntro: false }), 60);
     } catch (e) {}
     this.introTimer = setTimeout(() => this.setState({ showIntro: false }), 3650);
@@ -91,7 +92,7 @@ class Component extends DCLogic {
     try { window.addEventListener('scroll', this.onScroll, { passive: true }); } catch (e) {}
   }
   componentWillUnmount() { clearTimeout(this.payT); clearTimeout(this.acT); clearTimeout(this.acT2); clearTimeout(this.acChatT); clearInterval(this.acRecI); clearTimeout(this.introTimer); clearTimeout(this.chatIdle); try { window.removeEventListener('scroll', this.onScroll); } catch (e) {} }
-  toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo(0, 0); } catch (e) {} }
+  toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) {} }
   homeVals() {
     const s = this.state, logo = this.props.logo ?? 'Wordmark bubble', slogan = this.props.slogan ?? 'WeQuote. You build.';
     const comp = [
@@ -214,6 +215,32 @@ class Component extends DCLogic {
     const set = (k) => (e) => this.setState({ [k]: e.target.value, cErr: '' });
     const name = (s.cName || '').trim(), email = (s.cEmail || '').trim();
     return {
+
+      ...(() => {
+        const KINDS = ['A trade not on your list', 'Check quotes I already have', 'A subbie has pulled out', 'Something else'], TIMES = ['Any time', 'Morning', 'Afternoon'];
+        const u = s.acUser || {}, v = (k, d) => (s[k] == null ? d || '' : s[k]), put = (k) => (e) => this.setState({ [k]: e.target.value, spErr: '' }), files = s.spFiles || [];
+        const nm = v('spName', u.name).trim(), em = v('spEmail', u.email).trim(), ph = v('spPhone', u.phone).trim(), co = v('spCo', u.company).trim(), kind = s.spKind || '', time = s.spTime || TIMES[0];
+        const opts = (all, cur, k) => all.map((l) => ({ l: l, on: l === cur ? 'true' : 'false', pick: () => this.setState({ [k]: l, spErr: '' }) }));
+        return {
+          isSpecial: s.screen === 'special', goSpecial: () => this.toScreen('special', { menuOpen: false, spSent: false, spErr: '' }),
+          spSent: !!s.spSent, spForm: !s.spSent, spFirst: nm.split(/\s+/)[0] || 'there', spDone: s.spDone || '', spKinds: opts(KINDS, kind, 'spKind'), spTimes: opts(TIMES, time, 'spTime'),
+          spMsg: v('spMsg'), setSpMsg: put('spMsg'), spName: v('spName', u.name), setSpName: put('spName'), spEmail: v('spEmail', u.email), setSpEmail: put('spEmail'), spPhone: v('spPhone', u.phone), setSpPhone: put('spPhone'), spCo: v('spCo', u.company), setSpCo: put('spCo'), spHp: v('spHp'), setSpHp: put('spHp'),
+          spFiles: files.map((f, i) => ({ name: f.name, size: f.size, rm: () => this.setState({ spFiles: files.filter((x, j) => j !== i) }) })),
+          spAdd: (e) => { const p = window.WQLeads.pick(e.target.files, files.length); this.setState({ spFiles: files.concat(p.files), spErr: p.err }); try { e.target.value = ''; } catch (er) {} },
+          spErr: s.spErr || '', spHasErr: !!s.spErr, spBtn: s.spSending || 'Ask for a call back',
+          spAgain: () => this.setState({ spSent: false, spMsg: '', spKind: '', spFiles: [], spErr: '' }), spBackL: s.acUser ? 'Back to your projects' : 'Back to the home page', spBack: () => (s.acUser ? this.toScreen('acct', { acView: 'dash', acTab: 'projects', acProj: null, acTrade: null }) : this.toScreen('home')),
+          spSend: () => {
+            if (this._spSending) return;
+            const bad = !v('spMsg').trim() ? 'Tell us what you need, even in a few words.' : nm.length < 2 ? 'Please add your name.' : ph.replace(/\D/g, '').length < 8 ? 'Please add a number we can call you on.' : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em) ? 'Please add a valid email in case we miss you.' : '';
+            if (bad) return this.setState({ spErr: bad });
+            this._spSending = true; this.setState({ spErr: '', spSending: 'Sending…' });
+            const when = time === 'Any time' ? 'any time' : 'in the ' + time.toLowerCase();
+            window.WQLeads.send({ form: 'contact', kind: 'special', page: 'Special request', name: nm, company: co, email: em, phone: ph, consent: false, hp: v('spHp'), details: 'SPECIAL REQUEST. Please call back, ' + when + ', on ' + ph + '.\n' + (kind ? 'About: ' + kind + '\n' : '') + '\n' + v('spMsg').trim() }, files, (i, n) => this.setState({ spSending: 'Uploading file ' + i + ' of ' + n + '…' }))
+              .then((r) => { this.setState({ spSent: true, spSending: '', spDone: (r.preview ? 'This is a preview, so nothing was sent. On the live site we’d call you on ' : 'We’ll have a look and call you on ') + ph + ' by the next business day' + (time === 'Any time' ? '' : ', ' + when) + '.' + (r.failed.length ? ' ' + r.failed.join(', ') + ' didn’t upload, so please email ' + (r.failed.length > 1 ? 'them' : 'it') + ' to quotes@wequote.com.au.' : '') }); try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) {} }, (e) => this.setState({ spSending: '', spErr: e.message }))
+              .finally(() => { this._spSending = false; });
+          }
+        };
+      })(),
       isAbout: s.screen === 'about', isValues: s.screen === 'values', isContact: s.screen === 'contact',
       cHome: on('home'), goHomeTop: () => this.toScreen('home', { menuOpen: false }), cAbout: on('about'), cValues: on('values'), cContact: on('contact'),
       goAbout: go('about'), goValues: go('values'), goContact: go('contact'),

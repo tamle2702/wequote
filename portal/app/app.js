@@ -330,8 +330,10 @@
       const cur = route().tab || 'summary', cnt = window.WQOps.counts();
       let g = '';
       const nav = window.WQOps.TABS.map(t => { const h = t.g !== g ? `<div class="og">${t.g}</div>` : ''; g = t.g; const c = cnt[t.k]; return h + `<a class="onav ${cur === t.k ? 'on' : ''}" href="#/${t.k === 'summary' ? '' : t.k}">${t.i}<span>${t.l}</span>${c ? `<em>${c}</em>` : ''}</a>`; }).join('');
-      return `<div class="ows"><aside class="oside" id="oside">
-        <a class="obrand" href="#/">${ICON.mark}</a>
+      const pin = menuPinned();
+      return `<div class="ows${pin ? '' : ' slim'}" id="ows"><aside class="oside" id="oside">
+        <div class="obrow"><a class="obrand" href="#/" aria-label="Summary">${ICON.mark}</a>
+          <button class="opin" id="opin" aria-pressed="${pin}" title="${pin ? 'Unpin the menu' : 'Pin the menu open'}" aria-label="Keep the menu open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6zM12 15v6"/></svg></button></div>
         <nav class="onavs">${nav}</nav>
         <div class="oside-f"><a href="${esc(CFG.WEBSITE_URL || '../index.html')}">← Back to website</a>
           <div class="om"><b>${esc(me.name || me.email || '')}<small>${DEMO ? 'Sample data' : esc(me.email || '')}</small></b><button data-out="1">Sign out</button></div></div></aside>
@@ -349,7 +351,17 @@
       <button class="btn ghost sm" id="out">Sign out</button>
     </div></header><main class="wrap">${inner}</main>`;
   }
+  /* The side menu: pinned stays open, unpinned shrinks to icons and opens over the page on hover or keyboard focus.
+     Remembered in this browser. Until someone chooses, wide screens start pinned. Phones keep the pull-out menu. */
+  function menuPinned() { const v = store.get('wqp.menu'); return v ? v === 'pinned' : window.innerWidth > 1000; }
   function bindShell() {
+    const pinB = app.querySelector('#opin');
+    if (pinB) pinB.onclick = () => {
+      const on = !menuPinned(); store.set('wqp.menu', on ? 'pinned' : 'slim');
+      app.querySelector('#ows').classList.toggle('slim', !on);
+      pinB.setAttribute('aria-pressed', String(on)); pinB.title = on ? 'Unpin the menu' : 'Pin the menu open';
+      if (!on) pinB.blur();
+    };
     app.querySelectorAll('#out,[data-out]').forEach(b => { b.onclick = () => signOut(); });
     const m = app.querySelector('#omenu'), side = app.querySelector('#oside'), sc = app.querySelector('#oscrim');
     if (m) { m.onclick = () => { side.classList.add('open'); sc.classList.add('open'); }; sc.onclick = () => { side.classList.remove('open'); sc.classList.remove('open'); }; }

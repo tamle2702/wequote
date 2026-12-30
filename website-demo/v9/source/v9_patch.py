@@ -127,6 +127,11 @@ rep("  acSample() {\n    const ps = this.acSample0();", client_dash.DATES + "  a
 rep("acReceipts: [{ what: 'Office fit-out, Level 3 · services · 2 trades'", "acReceipts: this.acShift([{ what: 'Office fit-out, Level 3 · services · 2 trades'")
 rep("date: 'Mon 23 Nov 2026', amt: '$295.00' }] });", "date: 'Mon 23 Nov 2026', amt: '$295.00' }]) });")
 
+# 11. special requests: anything that isn't on the trade list (special.py)
+import special
+s = special.build(s, sys.exit)
+rep('</style>\n</helmet>', special.CSS + '</style>\n</helmet>')
+
 os.makedirs(os.path.dirname(os.path.abspath(sys.argv[2])), exist_ok=True)
 open(sys.argv[2], 'w', encoding='utf-8').write(s)
 print('V9 written:', sys.argv[2])

@@ -1012,6 +1012,24 @@ button.cdCard:hover{transform:translateY(-5px);box-shadow:0 44px 70px -34px rgba
 .cd .acLineBig{grid-template-columns:repeat(6,minmax(0,1fr))}.cd .acStop{padding-right:0}.cd .acStopL,.cd .acStopS{display:none}.cd .acStop:has(.acDot.now) .acStopL{display:block;white-space:nowrap}.cd .acStop.s4 .acStopL,.cd .acStop.s5 .acStopL{direction:rtl}
 .cdLog .acBub{grid-template-columns:minmax(0,1fr)}.cdLog .acBub>*{grid-column:1 !important;grid-row:auto !important}.cdLog .acBubM{order:-1}.cdLog .acBubL{order:-2}.cdLog .acBub{grid-template-rows:none}
 .cdPage .acCols,.cdPage .acBuy{grid-template-columns:minmax(0,1fr)}.cdFoot a{margin-left:0}.cd .acG2,.cd .acOpts{grid-template-columns:minmax(0,1fr)}}
+
+/* special request page + the ways into it */
+.as9{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;justify-content:space-between;border-top:1px solid #121212;border-bottom:1px solid #121212;padding:clamp(26px,3vw,44px) 0;margin-top:clamp(44px,5vw,80px)}
+.as9 h3{font-weight:500;font-size:clamp(28px,3vw,48px);letter-spacing:-.045em;line-height:1.05;margin:0}.as9 p{color:#5E5E5A;font-size:clamp(17px,1.3vw,20px);line-height:1.45;margin:10px 0 0}
+.as9 button{border:1px solid #121212;background:#fff;color:#121212;border-radius:4px;min-height:56px;padding:0 28px;font:500 17px 'Host Grotesk',sans-serif;cursor:pointer;transition:background-color .25s,color .25s}.as9 button:hover{background:#121212;color:#fff}
+.cdPage .as9{margin-top:64px}
+.sp9{max-width:1600px;margin:0 auto;padding:clamp(48px,7vw,120px) clamp(20px,4vw,64px) clamp(60px,8vw,130px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:clamp(40px,6vw,110px);align-items:start}
+.sp9 h1{font-weight:500;font-size:clamp(46px,6.6vw,108px);line-height:.95;letter-spacing:-.055em;margin:0;text-wrap:balance}.sp9L>p{color:#5E5E5A;font-size:clamp(18px,1.5vw,22px);line-height:1.45;margin:26px 0 0;max-width:30em}
+.sp9 ol{list-style:none;margin:clamp(34px,4vw,60px) 0 0;padding:0;border-top:1px solid #DCDCD8;max-width:34em}.sp9 li{border-bottom:1px solid #DCDCD8;padding:18px 0;font-size:17px;line-height:1.45;color:#5E5E5A}.sp9 li b{display:block;color:#121212;font-weight:500;font-size:20px;letter-spacing:-.025em}
+.sp9F{background:#F5F5F2;border-radius:4px;padding:clamp(22px,2.8vw,44px)}.sp9F fieldset{border:0;margin:0 0 26px;padding:0;min-width:0}.sp9F legend,.sp9F label>span{display:block;padding:0;margin-bottom:10px;font-size:16px;font-weight:500;color:#121212}.sp9F label>span i{font-style:normal;font-weight:400;color:#5E5E5A}
+.sp9O{display:flex;flex-wrap:wrap;gap:8px}.sp9O button{border:1px solid #C6C6C1;background:#fff;color:#121212;border-radius:4px;min-height:44px;padding:8px 15px;font:400 16px/1.2 'Host Grotesk',sans-serif;cursor:pointer;text-align:left}.sp9O button:hover{border-color:#121212}.sp9O [aria-pressed=true]{background:#121212;border-color:#121212;color:#fff}
+.sp9F label{display:block;margin-bottom:22px}.sp9F input:not([type=file]),.sp9F textarea{width:100%;box-sizing:border-box;border:1px solid #C6C6C1;background:#fff;border-radius:4px;padding:13px 14px;font:400 17px/1.45 'Host Grotesk',sans-serif;color:#121212}.sp9F textarea{resize:vertical;min-height:130px}.sp9F input:focus,.sp9F textarea:focus{border-color:#121212;outline:0;box-shadow:0 0 0 1px #121212}
+.sp9R{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.sp9F .sp9A{display:inline-block;margin:0 0 6px;font-size:16px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.sp9A input{position:absolute;opacity:0;width:1px;height:1px}.sp9A:focus-within{outline:2px solid #121212;outline-offset:3px}.sp9N{color:#5E5E5A;font-size:15px;line-height:1.45;margin:0}.sp9N button{background:none;border:0;padding:0;font:inherit;color:#121212;text-decoration:underline;cursor:pointer}
+.sp9X{display:flex;justify-content:space-between;gap:12px;font-size:16px;padding:8px 0;border-bottom:1px solid #DCDCD8}.sp9X span{overflow-wrap:anywhere;min-width:0}.sp9X button{background:none;border:0;font:inherit;color:#5E5E5A;cursor:pointer;text-decoration:underline}
+.sp9E{color:#B3141A;font-size:16px;font-weight:500;margin:20px 0 0}.sp9G{width:100%;min-height:60px;border:0;border-radius:4px;background:#E8262C;color:#fff;font:500 18px 'Host Grotesk',sans-serif;cursor:pointer;margin:24px 0 14px}.sp9G:hover{background:#121212}
+.sp9D h2{font-weight:500;font-size:clamp(34px,3.4vw,56px);letter-spacing:-.05em;line-height:1;margin:0 0 18px}.sp9D p{font-size:18px;line-height:1.5;margin:0 0 14px}.sp9D .sp9O{margin-top:28px}
+@media(max-width:900px){.sp9{grid-template-columns:minmax(0,1fr)}.sp9:has(.sp9D) .sp9L{display:none}}@media(max-width:560px){.sp9R{grid-template-columns:minmax(0,1fr)}.as9 button{width:100%}}
 </style>
 <style>#wq-loading{min-height:100vh}#wq-loading>*{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>
 </head>
