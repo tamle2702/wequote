@@ -978,17 +978,20 @@ footer.ft8{background:#121212 !important}
 .snNav button:hover{color:#C81A20;background:#F5F5F2}
 .snSub button[aria-current],.snSub button[aria-pressed=true]{color:#C81A20;font-weight:500;border-left-color:#E8262C}.snP[aria-current]{color:#C81A20}
 .snEnd{flex:none;border-top:1px solid #E2E2DE;padding:16px 20px 18px}.snEnd .b9{width:100%;min-height:50px;padding:0 16px}
+.snEnd .snSign{margin-top:8px;background:#fff;color:#121212;box-shadow:inset 0 0 0 1px #B0B0AB}.snEnd .snSign:hover{background:#121212;color:#fff}
 .snMore{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px}.snMore button{background:none;border:0;padding:0;min-height:44px;font-size:15px;color:#5E5E5A}.snMore button:hover{color:#C81A20}
 .snScrim{position:fixed;inset:0;z-index:59;background:rgba(18,18,18,.5);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 /* phones and tablets, home page: where you are, and the way to everywhere else */
 .snPill{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:12px;min-height:48px;max-width:calc(100vw - 28px);padding:0 18px 0 16px;border:0;border-radius:4px;background:#121212;color:#fff;font:500 16px 'Host Grotesk',system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.28);opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .25s,transform .25s,visibility 0s .25s}
 .snPill i{flex:none;width:18px;height:12px;background:linear-gradient(currentColor,currentColor) 0 0/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 50%/70% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 100%/100% 2px no-repeat}
 html.sn-pill .snPill{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s}
+@media(max-width:389px){header.wqHdr .mHead{padding-left:14px !important;padding-right:4px !important}header.wqHdr .mHead > button svg{width:98px !important}header.wqHdr .btn{padding:0 13px !important;font-size:15px !important}header.wqHdr .acLogBtn{padding:0 8px !important}}
+@media(max-width:359px){header.wqHdr .acLogBtn{display:none}}  /* no room: it's in the drawer */
 @media(max-width:1279px){
 html.sn-lock{overflow:hidden}html.sn-lock .snScrim{opacity:1;visibility:visible;transition:opacity .3s}html.sn-lock .wqc-fab{visibility:hidden}
 }
 @media(min-width:1280px){
-.snX,.snPill,.snScrim,.snTeam{display:none !important}
+.snX,.snPill,.snScrim,.snMore{display:none !important}
 .sn:not(.snSide){display:none}
 .sn{width:var(--snw);z-index:30;border-right:1px solid #E2E2DE}
 .snTop{padding:20px 20px 14px 24px}.snP{font-size:16.5px;min-height:38px;padding-top:6px;padding-bottom:6px}.snSub button{font-size:15px;min-height:34px;padding-top:5px;padding-bottom:5px}
@@ -1040,8 +1043,8 @@ html.sn-in header.wqFloat{transform:translateY(-101%) !important;visibility:hidd
 <li><button class="snP" aria-current="{{ snOn_about }}" onClick="{{ goAbout }}">Who we are</button></li><li><button class="snP" aria-current="{{ snOn_values }}" onClick="{{ goValues }}">Our values</button></li><li><button class="snP" aria-current="{{ snOn_contact }}" onClick="{{ goContact }}">Contact</button></li>
 <sc-if value="{{ isLegal }}" hint-placeholder-val="{{ false }}"><li><button class="snP" aria-current="page" onClick="{{ goLTerms }}">Legal</button><ul class="snSub"><li><button aria-current="{{ snLg_terms }}" onClick="{{ goLTerms }}">Terms of service</button></li><li><button aria-current="{{ snLg_privacy }}" onClick="{{ goLPrivacy }}">Privacy policy</button></li><li><button aria-current="{{ snLg_disclaimer }}" onClick="{{ goLDisclaimer }}">Quote disclaimer</button></li><li><button aria-current="{{ snLg_subbies }}" onClick="{{ goLSubbies }}">For subcontractors</button></li><li><button aria-current="{{ snLg_comms }}" onClick="{{ goLComms }}">Emails, calls &amp; AI</button></li><li><button aria-current="{{ snLg_website }}" onClick="{{ goLWebsite }}">Website terms</button></li></ul></li></sc-if>
 </ul></nav>
-<div class="snEnd"><button class="b9 b9Red" onClick="{{ goQuote }}">Get a price</button><div class="snMore">
-<sc-if value="{{ acSignedIn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goAcct }}">Dashboard</button></sc-if><button class="snTeam" onClick="{{ goTeam }}">WeQuote team</button><button onClick="{{ goPay }}">Pay an invoice</button><button onClick="{{ acNavBtn }}">{{ acNavLabel }}</button></div></div>
+<div class="snEnd"><button class="b9 b9Red" onClick="{{ goQuote }}">Get a price</button><button class="b9 snSign" onClick="{{ acNavBtn }}">{{ acNavLabel }}</button><div class="snMore">
+<sc-if value="{{ acSignedIn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goAcct }}">Dashboard</button></sc-if><button class="snTeam" onClick="{{ goTeam }}">WeQuote team</button><button onClick="{{ goPay }}">Pay an invoice</button></div></div>
 </aside>
 <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}"><button class="snPill" onClick="{{ toggleMenu }}" aria-controls="sidePanel" aria-expanded="{{ menuOpen }}"><i aria-hidden="true"></i><span>Jump to a section</span></button></sc-if>
 </sc-if>
@@ -2294,8 +2297,8 @@ class Component extends DCLogic {
       qText: q[0], qBy: q[1], qWords: qWords, qByDelay: (0.75 + qWords.length * 0.07 + 0.25).toFixed(2) + 's', qWeek: 'WK ' + wk,
       skipIntro: () => { clearTimeout(this.introTimer); this.setState({ showIntro: false }); },
       isLogoStack: logo === 'Three-quote stack', isLogoBubble: logo === 'Wordmark bubble', isLogoQ: logo === 'Q speech bubble',
-      isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|legal)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',
-      snCls: 'sn' + (/^(home|trades|about|values|contact|legal)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),
+      isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|legal|signin)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',
+      snCls: 'sn' + (/^(home|trades|about|values|contact|legal|signin)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),
       snClose: () => this.setState({ menuOpen: false }), snHome: () => (s.screen === 'home' ? this.setState({ menuOpen: false }) : this.toScreen('home', { menuOpen: false })),
       snOn_home: s.screen === 'home' ? 'page' : null, snOn_trades: s.screen === 'trades' ? 'page' : null, snOn_about: s.screen === 'about' ? 'page' : null, snOn_values: s.screen === 'values' ? 'page' : null, snOn_contact: s.screen === 'contact' ? 'page' : null,
       snLg_terms: (s.legalTab || 'terms') === 'terms' ? 'true' : null, snLg_privacy: (s.legalTab || 'terms') === 'privacy' ? 'true' : null, snLg_disclaimer: (s.legalTab || 'terms') === 'disclaimer' ? 'true' : null, snLg_subbies: (s.legalTab || 'terms') === 'subbies' ? 'true' : null, snLg_comms: (s.legalTab || 'terms') === 'comms' ? 'true' : null, snLg_website: (s.legalTab || 'terms') === 'website' ? 'true' : null,

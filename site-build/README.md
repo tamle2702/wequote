@@ -39,6 +39,10 @@ real record IDs, API keys and private folders. It fails if anything looks privat
 - Never edit `site/` or `V9.dc.html` by hand: the next rebuild replaces them. If two branches both changed them, merge the sources
   and rebuild instead of merging those files line by line.
 
+## Sign in on the live site
+"Sign in" (top bar, side panel, footer) opens a page made by `live_patch.py`, section 1b: the team goes on to `/portal/`; builders are told
+online tracking isn't open yet. The demo client dashboard stays out of reach on the live addresses.
+
 ## How the two dashboards link
 - Builder logs in on the website (header "Log in"). The portal's builder door now points there, so a client has one login.
 - WeQuote staff use `/portal/` (footer link "WeQuote team" on the website).

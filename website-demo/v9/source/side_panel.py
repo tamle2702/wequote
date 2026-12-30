@@ -41,16 +41,16 @@ def markup(logo):
             '<li><button class="snP" aria-current="{{ snOn_trades }}" onClick="{{ goTrades }}">All 55 trades</button>' + _if('isTradesPg', cats) + '</li>\n'
             + pages + '\n' + _if('isLegal', '<li><button class="snP" aria-current="page" onClick="{{ goLTerms }}">Legal</button>' + legal + '</li>') + '\n'
             '</ul></nav>\n'
-            '<div class="snEnd"><button class="b9 b9Red" onClick="{{ goQuote }}">Get a price</button><div class="snMore">\n'
+            '<div class="snEnd"><button class="b9 b9Red" onClick="{{ goQuote }}">Get a price</button><button class="b9 snSign" onClick="{{ acNavBtn }}">{{ acNavLabel }}</button><div class="snMore">\n'
             + _if('acSignedIn', '<button onClick="{{ goAcct }}">Dashboard</button>') +
-            # the live site drops the last two (live_patch.py), so keep their wording as it is
-            '<button class="snTeam" onClick="{{ goTeam }}">WeQuote team</button><button onClick="{{ goPay }}">Pay an invoice</button><button onClick="{{ acNavBtn }}">{{ acNavLabel }}</button></div></div>\n'
+            # live_patch.py drops "Pay an invoice" from the live site and points the sign-in button at a page that works today
+            '<button class="snTeam" onClick="{{ goTeam }}">WeQuote team</button><button onClick="{{ goPay }}">Pay an invoice</button></div></div>\n'
             '</aside>\n'
             + _if('isHome', '<button class="snPill" onClick="{{ toggleMenu }}" aria-controls="sidePanel" aria-expanded="{{ menuOpen }}"><i aria-hidden="true"></i><span>Jump to a section</span></button>') +
             '\n</sc-if>\n')
 
 
-VALUES = ("snCls: 'sn' + (/^(home|trades|about|values|contact|legal)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),\n"
+VALUES = ("snCls: 'sn' + (/^(home|trades|about|values|contact|legal|signin)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),\n"
           "      snClose: () => this.setState({ menuOpen: false }), snHome: () => (s.screen === 'home' ? this.setState({ menuOpen: false }) : this.toScreen('home', { menuOpen: false })),\n      "
           + ' '.join(f"snOn_{k}: s.screen === '{k}' ? 'page' : null," for k in ['home', 'trades'] + [p[2] for p in PAGES]) + '\n      '
           + ' '.join(f"snLg_{k}: (s.legalTab || 'terms') === '{k}' ? 'true' : null," for _, _, k in LEGAL) + '\n      ')
@@ -62,7 +62,7 @@ def add(s, rep, css):
     a = s.index('<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div class="mMenu">'); b = s.index('</div></sc-if>', a) + len('</div></sc-if>')
     rep(s[a:b] + '\n', '')  # the old drop-down menu: the panel does its job
     rep('</header>\n<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">\n<!-- HOME', '</header>\n' + markup(logo) + '<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">\n<!-- HOME')
-    rep("hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr',", "hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|legal)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',\n      " + VALUES)
+    rep("hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr',", "hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|legal|signin)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',\n      " + VALUES)
     rep("menuIcon: s.menuOpen ? '✕' : '☰',", "menuIcon: '☰',")
     rep("toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo(0, 0); }",
         "toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo({ top: 0, behavior: 'instant' }); }")  # a new page opens at its top, no glide

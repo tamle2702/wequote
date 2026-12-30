@@ -14,17 +14,20 @@
 .snNav button:hover{color:#C81A20;background:#F5F5F2}
 .snSub button[aria-current],.snSub button[aria-pressed=true]{color:#C81A20;font-weight:500;border-left-color:#E8262C}.snP[aria-current]{color:#C81A20}
 .snEnd{flex:none;border-top:1px solid #E2E2DE;padding:16px 20px 18px}.snEnd .b9{width:100%;min-height:50px;padding:0 16px}
+.snEnd .snSign{margin-top:8px;background:#fff;color:#121212;box-shadow:inset 0 0 0 1px #B0B0AB}.snEnd .snSign:hover{background:#121212;color:#fff}
 .snMore{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px}.snMore button{background:none;border:0;padding:0;min-height:44px;font-size:15px;color:#5E5E5A}.snMore button:hover{color:#C81A20}
 .snScrim{position:fixed;inset:0;z-index:59;background:rgba(18,18,18,.5);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
 /* phones and tablets, home page: where you are, and the way to everywhere else */
 .snPill{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:12px;min-height:48px;max-width:calc(100vw - 28px);padding:0 18px 0 16px;border:0;border-radius:4px;background:#121212;color:#fff;font:500 16px 'Host Grotesk',system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.28);opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .25s,transform .25s,visibility 0s .25s}
 .snPill i{flex:none;width:18px;height:12px;background:linear-gradient(currentColor,currentColor) 0 0/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 50%/70% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 100%/100% 2px no-repeat}
 html.sn-pill .snPill{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s}
+@media(max-width:389px){header.wqHdr .mHead{padding-left:14px !important;padding-right:4px !important}header.wqHdr .mHead > button svg{width:98px !important}header.wqHdr .btn{padding:0 13px !important;font-size:15px !important}header.wqHdr .acLogBtn{padding:0 8px !important}}
+@media(max-width:359px){header.wqHdr .acLogBtn{display:none}}  /* no room: it's in the drawer */
 @media(max-width:1279px){
 html.sn-lock{overflow:hidden}html.sn-lock .snScrim{opacity:1;visibility:visible;transition:opacity .3s}html.sn-lock .wqc-fab{visibility:hidden}
 }
 @media(min-width:1280px){
-.snX,.snPill,.snScrim,.snTeam{display:none !important}
+.snX,.snPill,.snScrim,.snMore{display:none !important}
 .sn:not(.snSide){display:none}
 .sn{width:var(--snw);z-index:30;border-right:1px solid #E2E2DE}
 .snTop{padding:20px 20px 14px 24px}.snP{font-size:16.5px;min-height:38px;padding-top:6px;padding-bottom:6px}.snSub button{font-size:15px;min-height:34px;padding-top:5px;padding-bottom:5px}

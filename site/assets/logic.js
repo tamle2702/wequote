@@ -82,7 +82,7 @@ class Component extends DCLogic {
     try { if (window.WQBridge) { this.wqSeen = {}; window.WQBridge.read().forEach((e) => { this.wqSeen[e.id] = 1; }); window.WQBridge.watch((evs) => this.wqApply(evs), this.wqSeen); } } catch (e) {}
     try {
       if (!window.WQLeads.live() && /[?&]demo=client/.test(location.search)) setTimeout(() => { try { this.setState({ showIntro: false }); this.acctVals().acTryDemo(); } catch (e) {} }, 60);
-      else if (location.hash === '#login') setTimeout(() => this.toScreen('contact', { showIntro: false }), 60);
+      else if (location.hash === '#login') setTimeout(() => this.toScreen('signin', { showIntro: false }), 60);
     } catch (e) {}
     this.introTimer = setTimeout(() => this.setState({ showIntro: false }), 3650);
     try { if (sessionStorage.getItem('wq9')) { clearTimeout(this.introTimer); this.setState({ showIntro: false }); } sessionStorage.setItem('wq9', '1'); } catch (e) {}
@@ -144,8 +144,8 @@ class Component extends DCLogic {
       qText: q[0], qBy: q[1], qWords: qWords, qByDelay: (0.75 + qWords.length * 0.07 + 0.25).toFixed(2) + 's', qWeek: 'WK ' + wk,
       skipIntro: () => { clearTimeout(this.introTimer); this.setState({ showIntro: false }); },
       isLogoStack: logo === 'Three-quote stack', isLogoBubble: logo === 'Wordmark bubble', isLogoQ: logo === 'Q speech bubble',
-      isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|legal)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',
-      snCls: 'sn' + (/^(home|trades|about|values|contact|legal)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),
+      isHome: s.screen === 'home', isSignin: s.screen === 'signin', goSignIn: () => this.toScreen('signin', { menuOpen: false }), hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|legal|signin)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',
+      snCls: 'sn' + (/^(home|trades|about|values|contact|legal|signin)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),
       snClose: () => this.setState({ menuOpen: false }), snHome: () => (s.screen === 'home' ? this.setState({ menuOpen: false }) : this.toScreen('home', { menuOpen: false })),
       snOn_home: s.screen === 'home' ? 'page' : null, snOn_trades: s.screen === 'trades' ? 'page' : null, snOn_about: s.screen === 'about' ? 'page' : null, snOn_values: s.screen === 'values' ? 'page' : null, snOn_contact: s.screen === 'contact' ? 'page' : null,
       snLg_terms: (s.legalTab || 'terms') === 'terms' ? 'true' : null, snLg_privacy: (s.legalTab || 'terms') === 'privacy' ? 'true' : null, snLg_disclaimer: (s.legalTab || 'terms') === 'disclaimer' ? 'true' : null, snLg_subbies: (s.legalTab || 'terms') === 'subbies' ? 'true' : null, snLg_comms: (s.legalTab || 'terms') === 'comms' ? 'true' : null, snLg_website: (s.legalTab || 'terms') === 'website' ? 'true' : null,
