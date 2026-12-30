@@ -30,18 +30,20 @@ function book() {
     }
   };
   ctx.__threads = [];
+  let nMsg = 0;
   const thread = (id, subject, list) => {
-    const t = { getId: () => id, getFirstMessageSubject: () => subject, getMessages: () => msgs, replies: [] };
-    const msg = m => ({ getFrom: () => m.from, getTo: () => m.to || 'hello@wequote.com.au', getCc: () => '', getDate: () => m.at || new Date(Date.now() - 3600e3), getPlainBody: () => m.text, getAttachments: () => (m.files || []).map(n => ({ getName: () => n })),
+    const t = { getId: () => id, getFirstMessageSubject: () => subject, getMessages: () => msgs, getLastMessageDate: () => msgs[msgs.length - 1].getDate(), replies: [] };
+    const msg = m => ({ getFrom: () => m.from, getTo: () => m.to || 'hello@wequote.com.au', getCc: () => m.cc || '', getReplyTo: () => m.replyTo || '', getId: () => m.id || (m.id = 'M' + (++nMsg)), getThread: () => t, getDate: () => m.at || new Date(Date.now() - 3600e3), getPlainBody: () => m.text, getAttachments: () => (m.files || []).map(n => ({ getName: () => n })),
       reply(text, opts) { t.replies.push({ to: m.from, text, opts }); msgs.push(msg({ from: 'WeQuote <hello@wequote.com.au>', to: m.from, text, at: new Date() })); } });
     const msgs = list.map(msg);
     t.add = m => msgs.push(msg(m));
     ctx.__threads.push(t);
     return t;
   };
+  ctx.__newThread = (to, subject, text, opts) => { ctx.__mail.push({ to, subject, body: text, opts }); return thread('N' + ctx.__threads.length, subject, [{ from: 'WeQuote <hello@wequote.com.au>', to, text, at: new Date() }]).getMessages()[0]; };
   ctx.__gmail = q => ctx.__threads.filter(t => t.getMessages().some(m => {
     const to = q.match(/to:([^\s}]+)/g) || [], from = q.match(/from:([^\s}]+)/g) || [];
-    return to.some(x => m.getTo().includes(x.slice(3))) || from.some(x => m.getFrom().includes(x.slice(5)));
+    return to.some(x => (m.getTo() + ',' + m.getCc()).includes(x.slice(3))) || from.some(x => m.getFrom().includes(x.slice(5)));
   }));
   return { sheets, ctx, thread, pkg: (id, h, v) => { cp.slice(4).find(r => r[0] === id)[col(h)] = v; }, pkgGet: (id, h) => cp.slice(4).find(r => r[0] === id)[col(h)] };
 }

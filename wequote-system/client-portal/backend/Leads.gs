@@ -81,6 +81,12 @@ function lead_(body) {
     } catch (err) {
       console.error('Lead not saved to the Sheet: ' + (err && err.stack || err));
     }
+    try { // also a task in the portal's Requests inbox, once that is set up
+      if (saved) requestFromLead_({ id: id, quote: body.form === 'quote', name: name, company: company, email: email, phone: phone, details: details, folder: folder ? folder.getUrl() : '',
+        trades: leadLine_(body.trades, 1500), due: leadLine_(body.due, 10), price: leadLine_(body.price, 60) });
+    } catch (err) {
+      console.error('Lead not added to Requests: ' + (err && err.stack || err));
+    }
 
     let mailed = false;
     try {
