@@ -74,7 +74,7 @@ function portalRoute_(body) {
     case 'p.ops':       return opsData_(body);      // Ops.gs: team tabs from the live Sheet
     case 'p.invoice':   return invoiceOp_(body);    // Billing.gs
     case 'p.discount':  return discountOp_(body);
-    case 'p.ticket':    return ticketOp_(body);
+    case 'p.ticket':    return ticketOp_(body);     // Requests.gs
     default:            return { ok: false, error: 'Unknown action' };
   }
 }
@@ -416,8 +416,9 @@ function updateAction_(row, a, by) {
 
 function actionOp_(body) {
   const me = who_(body.token);
-  const job = findJob_(me, body.jobNo);
-  const jobNo = str_(job['Job no.']);
+  // business tasks and new requests have no project yet: the team can still move them along
+  const loose = me.role === 'team' && body.op === 'update' && !str_(body.jobNo);
+  const jobNo = loose ? '' : str_(findJob_(me, body.jobNo)['Job no.']);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -744,7 +745,7 @@ function applyOne_(p, jobNo, me) {
 /* ------------------------------------------------------------------ Gmail quote status */
 
 function emailOf_(s) {
-  const m = String(s || '').match(/<([^>]+)>/);
+  const m = String(s || '').match(/<([^<>]+)>\s*$/); // the last one: a display name can hold a fake <address>
   return normEmail_(m ? m[1] : s);
 }
 function emailsIn_(s) {

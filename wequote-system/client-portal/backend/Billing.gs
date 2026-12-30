@@ -1,9 +1,9 @@
 /**
- * WeQuote Portal: invoicing workflow, discounts and the customer inbox (team only).
+ * WeQuote Portal: invoicing workflow and discounts (team only).
  * Same Apps Script project as Code.gs, Portal.gs and Ops.gs, and uses their helpers.
  *
  * Workflow: package Delivered -> "To invoice" -> draft (check, discount) -> sent as a PDF -> reminders -> paid.
- * Nothing leaves without a press in the portal: no invoice, reminder or reply is ever sent by a timer.
+ * Nothing leaves without a press in the portal: no invoice or reminder is ever sent by a timer.
  *
  * Set up once: run billingSetup(), then add Script properties (Project Settings):
  *   INVOICE_BANK   bank details printed on invoices, one line each, separated by |   (invoices can't be sent without it)
@@ -24,27 +24,13 @@ const BILLING = {
   ]
 };
 
-const INBOX = {
-  ADDRESSES: ['hello@wequote.com.au', 'accounts@wequote.com.au', 'quotes@wequote.com.au'],
-  LOOKBACK_DAYS: 30,
-  MAX_THREADS: 100,
-  SKIP: /(^|[._+-])(no-?reply|do-?not-?reply|mailer-daemon|postmaster|notifications?|newsletter)([._+-]|@)/i,
-  STATUSES: ['Open', 'Waiting on us', 'Waiting on client', 'Resolved'],
-  OWNERS: ['Tam', 'Claude', 'Helper']
-};
-
 const OWN_AMOUNT = 'OWN'; // Discount ID for a dollar amount typed on one invoice, not a saved discount
-const BTABS = { DISCOUNTS: 'F_Discounts', INBOX: 'G_Inbox' };
+const BTABS = { DISCOUNTS: 'F_Discounts' };
 const BTAB_SPECS = {
   F_Discounts: {
     title: 'F. Discounts',
     note: 'One row per discount, managed in the portal (Invoicing > Discounts). Set Active to N to stop one. Uses are counted from F_Invoices.',
     headers: ['Discount ID', 'Name', 'Type', 'Value', 'Builder ID', 'Min trades', 'Starts', 'Ends', 'Max uses', 'Active (Y/N)', 'Created', 'Created by']
-  },
-  G_Inbox: {
-    title: 'G. Customer inbox (from Gmail)',
-    note: 'One row per email conversation with a customer, refreshed every 10 minutes by syncInbox(). Status and Owner are set in the portal. The emails themselves stay in Gmail.',
-    headers: ['Ticket ID', 'Thread ID', 'Name', 'Email', 'Builder ID', 'Sent to', 'Subject', 'Preview', 'Opened', 'Last message', 'Last from', 'Status', 'Owner', 'Priority', 'Invoice no.', 'Gmail link']
   }
 };
 
@@ -66,14 +52,11 @@ function billingSetup() {
   BILLING.INVOICE_COLS.filter(function (c) { return !have[c]; }).forEach(function (c) {
     inv.getRange(CONFIG.HEADER_ROW, inv.getLastColumn() + 1).setValue(c).setFontWeight('bold');
   });
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncInbox') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('syncInbox').timeBased().everyMinutes(10).create();
-  syncInbox();
 }
 
 function billingReady_() {
   const inv = ss_().getSheetByName('F_Invoices');
-  if (!inv || !ss_().getSheetByName(BTABS.DISCOUNTS) || !ss_().getSheetByName(BTABS.INBOX)) return false;
+  if (!inv || !ss_().getSheetByName(BTABS.DISCOUNTS)) return false;
   const have = headerIndex_(inv).idx;
   return BILLING.INVOICE_COLS.every(function (c) { return have[c]; });
 }
@@ -334,128 +317,8 @@ function invoiceVoid_(body) {
   return { ok: true };
 }
 
-/* ------------------------------------------------------------------ Customer inbox */
-
-/** Every address we know for a client: { email: Builder ID }. */
-function clientEmails_() {
-  const out = {};
-  const add = function (v, org) { if (org) emailsIn_(v).forEach(function (e) { if (e.split('@')[1] !== PORTAL.TEAM_DOMAIN) out[e] = org; }); };
-  readTab_('A_Builders').forEach(function (b) { add(b['Email'], str_(b['Builder ID'])); });
-  readTab_('Contacts').forEach(function (c) { if (!/sub|supp/i.test(str_(c['Type']))) add(c['Email (as published)'], str_(c['Org ID'])); });
-  readTab_(TABS.USERS).forEach(function (u) { add(u['Email'], str_(u['Builder ID'])); });
-  return out;
-}
-
-/**
- * Time trigger, every 10 minutes. Lists conversations sent to hello@, accounts@ or quotes@, plus emails to tam@ from
- * addresses already on a client's record. Tam's other mail is never read. RFQ threads with subbies stay in G_Mail.
- * Email text is stored as plain text only and nothing in it is acted on.
- */
-function syncInbox() {
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(1000)) return;
-  try {
-    const clients = clientEmails_(), have = {};
-    readTab_(BTABS.INBOX).forEach(function (r) { have[str_(r['Thread ID'])] = r; });
-    const pkgIds = readTab_('C_Packages').map(function (p) { return str_(p['Package ID']).toUpperCase(); }).filter(String);
-    const subs = {};
-    readTab_('B_Subcontractors').forEach(function (s) { emailsIn_(s['Email']).forEach(function (e) { subs[e] = true; }); });
-    const seen = {};
-    const search = function (q) { return GmailApp.search(q + ' newer_than:' + INBOX.LOOKBACK_DAYS + 'd -in:spam -in:trash', 0, INBOX.MAX_THREADS); };
-    let threads = search('{' + INBOX.ADDRESSES.map(function (a) { return 'to:' + a; }).join(' ') + '}');
-    // only clients we have actually dealt with, a few addresses per search
-    const active = {};
-    readTab_('C_Jobs').forEach(function (j) { active[str_(j['Builder ID'])] = true; });
-    const known = Object.keys(clients).filter(function (e) { return active[clients[e]]; });
-    for (let i = 0; i < known.length; i += 20) threads = threads.concat(search('{' + known.slice(i, i + 20).map(function (e) { return 'from:' + e; }).join(' ') + '}'));
-    threads.forEach(function (t) {
-      const id = t.getId();
-      if (seen[id]) return;
-      seen[id] = true;
-      const msgs = t.getMessages(), subject = t.getFirstMessageSubject();
-      const theirs = msgs.filter(function (m) { return emailOf_(m.getFrom()).split('@')[1] !== PORTAL.TEAM_DOMAIN; });
-      if (!theirs.length) return;
-      const first = theirs[0], from = emailOf_(first.getFrom()), org = clients[from] || '';
-      if (INBOX.SKIP.test(from)) return;
-      const up = subject.toUpperCase();
-      if (!org && (subs[from] || pkgIds.some(function (p) { return up.indexOf(p) >= 0; }))) return;
-      const last = msgs[msgs.length - 1], lastIn = theirs[theirs.length - 1], ours = last !== lastIn;
-      const rcpt = emailsIn_(first.getTo() + ',' + (first.getCc ? first.getCc() : ''));
-      const box = INBOX.ADDRESSES.find(function (a) { return rcpt.indexOf(a) >= 0; }) || CONFIG.NOTIFY_EMAIL;
-      const old = have[id], when = last.getDate();
-      const base = { 'Last message': when, 'Last from': ours ? 'WeQuote' : 'Customer', 'Preview': clean_(mailText_(lastIn).replace(/\s+/g, ' ').slice(0, 200)) };
-      if (old) {
-        if (isDate_(old['Last message']) && toDate_(old['Last message']).getTime() >= when.getTime()) return;
-        base['Status'] = ours ? 'Waiting on client' : 'Open'; // a new reply reopens a resolved conversation
-        setCells_(BTABS.INBOX, old._row, base);
-        return;
-      }
-      const inv = (subject + ' ' + base['Preview']).match(/\bINV-\d{4,}\b/i);
-      appendRow_(BTABS.INBOX, Object.assign(base, { 'Ticket ID': nextId_(BTABS.INBOX, 'Ticket ID', 'SUP-'), 'Thread ID': id, 'Name': clean_(String(first.getFrom()).replace(/<.*$/, '').replace(/"/g, '').trim().slice(0, 80) || from),
-        'Email': clean_(from), 'Builder ID': org, 'Sent to': box, 'Subject': clean_(subject.slice(0, 200)) || '(no subject)', 'Opened': first.getDate(),
-        'Status': ours ? 'Waiting on client' : 'Open', 'Owner': 'Tam', 'Priority': /refund|complain|dispute|urgent|overdue/i.test(subject) ? 'High' : 'Normal',
-        'Invoice no.': inv ? inv[0].toUpperCase() : '', 'Gmail link': 'https://mail.google.com/mail/u/0/#all/' + id }));
-    });
-    PropertiesService.getScriptProperties().setProperty('INBOX_SYNCED', new Date().toISOString());
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/** Message text without the quoted history underneath it. */
-function mailText_(m) { return String(m.getPlainBody() || '').replace(/\r/g, '').split(/\n>|\nOn [^\n]+(\n[^\n]+)?wrote:|\n-{2,} ?Original Message/)[0].trim(); }
-
-function inboxTickets_() {
-  return readTab_(BTABS.INBOX).filter(function (r) { return str_(r['Ticket ID']); }).map(function (r) {
-    const at = function (v) { return isDate_(v) ? toDate_(v).toISOString() : ''; };
-    return { id: str_(r['Ticket ID']), client: str_(r['Builder ID']), who: str_(r['Name']), email: str_(r['Email']), ch: 'Email', box: str_(r['Sent to']), subj: str_(r['Subject']), preview: str_(r['Preview']),
-      opened: at(r['Opened']), last: at(r['Last message']), lastFrom: str_(r['Last from']), status: INBOX.STATUSES.indexOf(str_(r['Status'])) >= 0 ? str_(r['Status']) : 'Open',
-      owner: str_(r['Owner']) || 'Tam', pri: str_(r['Priority']) || 'Normal', inv: str_(r['Invoice no.']), link: str_(r['Gmail link']), mail: true };
-  }).sort(function (a, b) { return a.last < b.last ? 1 : -1; });
-}
-
-function ticketOp_(body) {
-  const me = who_(body.token);
-  teamOnly_(me);
-  if (!billingReady_()) throw clientError_('Run billingSetup() in Apps Script first.');
-  const row = readTab_(BTABS.INBOX).find(function (r) { return str_(r['Ticket ID']) && str_(r['Ticket ID']) === str_(body.id); });
-  if (!row) throw clientError_('That conversation no longer exists.');
-  if (body.op === 'set') {
-    const v = {};
-    if (INBOX.STATUSES.indexOf(body.status) >= 0) v['Status'] = body.status;
-    if (INBOX.OWNERS.indexOf(body.owner) >= 0) v['Owner'] = body.owner;
-    setCells_(BTABS.INBOX, row._row, v);
-    return { ok: true };
-  }
-  const thread = GmailApp.getThreadById(str_(row['Thread ID']));
-  if (!thread) throw clientError_('That email is no longer in Gmail.');
-  const msgs = thread.getMessages();
-  const mine = function (m) { return emailOf_(m.getFrom()).split('@')[1] === PORTAL.TEAM_DOMAIN; };
-  if (body.op === 'open') {
-    return { ok: true, msgs: msgs.slice(-20).map(function (m) {
-      return { us: mine(m), who: String(m.getFrom()).replace(/<.*$/, '').replace(/"/g, '').trim() || emailOf_(m.getFrom()), at: m.getDate().toISOString(), text: mailText_(m).slice(0, 5000),
-        files: m.getAttachments({ includeInlineImages: false }).map(function (a) { return a.getName(); }).slice(0, 20) };
-    }) };
-  }
-  if (body.op === 'reply') {
-    const text = String(body.text || '').trim().slice(0, 5000);
-    if (!text) throw clientError_('Write a reply first.');
-    return locked_(function () {
-      const lastIn = msgs.filter(function (m) { return !mine(m); }).pop();
-      if (!lastIn) throw clientError_('There is no customer email to reply to.');
-      const opts = { name: CONFIG.SENDER_NAME }, box = str_(row['Sent to']);
-      if (GmailApp.getAliases().map(normEmail_).indexOf(box) >= 0) opts.from = box; // answer from the address they wrote to
-      lastIn.reply(text, opts);
-      setCells_(BTABS.INBOX, row._row, { 'Status': 'Waiting on client', 'Last from': 'WeQuote', 'Last message': new Date() });
-      return { ok: true };
-    });
-  }
-  throw clientError_('Unknown action');
-}
-
 /** Extra data for p.ops. Empty until billingSetup() has run, and the portal then says what to do. */
 function billingData_() {
   if (!billingReady_()) return null;
-  return { live: billingLive_(), bank: bankLines_().length > 0, inboxAt: PropertiesService.getScriptProperties().getProperty('INBOX_SYNCED') || '',
-    discounts: discountRows_().map(function (d) { delete d._row; return d; }), tickets: inboxTickets_() };
+  return { live: billingLive_(), bank: bankLines_().length > 0, discounts: discountRows_().map(function (d) { delete d._row; return d; }) };
 }

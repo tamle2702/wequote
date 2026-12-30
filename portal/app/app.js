@@ -696,7 +696,7 @@
     const m = h.match(/^p\/([^/]+)(?:\/t\/(.+))?$/);
     if (m) return { job: m[1], trade: m[2] || '', tab: 'projects' };
     if (h === 'projects') return { job: '', trade: '', tab: 'projects' };
-    if (window.WQOps && window.WQOps.has(h)) return { job: '', trade: '', tab: h };
+    if (window.WQOps && window.WQOps.has(h.split('/')[0])) return { job: '', trade: '', tab: h.split('/')[0] }; // e.g. support/SUP-0001 opens one request
     return { job: '', trade: '', tab: team() ? 'summary' : '' };
   }
   async function reloadProject() {

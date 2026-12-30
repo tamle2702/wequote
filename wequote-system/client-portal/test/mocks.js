@@ -11,7 +11,7 @@ const assert = require('assert');
 
 const code = fs.readFileSync(path.join(__dirname, '../backend/Code.gs'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '../backend/Portal.gs'), 'utf8') + '\n' +
-  ['Ops.gs', 'Billing.gs', 'Leads.gs'].map(f => fs.readFileSync(path.join(__dirname, '../backend', f), 'utf8')).join('\n');
+  ['Ops.gs', 'Billing.gs', 'Requests.gs', 'Leads.gs'].map(f => fs.readFileSync(path.join(__dirname, '../backend', f), 'utf8')).join('\n');
 
 /* ---------- mock Sheet ---------- */
 function makeSheet(name, headers, rows) {
@@ -161,7 +161,7 @@ function makeContext(sheets) {
       newBlob: (bytes, type, name) => ({ bytes, type, name, getAs(t) { this.type = t; return this; }, setName(n) { this.name = n; return this; } }),
       formatDate: (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
     },
-    GmailApp: { sendEmail: (to, subject, body, opts) => mail.push({ to, subject, body, opts }), getAliases: () => ['quotes@wequote.com.au', 'hello@wequote.com.au', 'accounts@wequote.com.au'], getThreadById: id => (ctx.__threads || []).find(t => t.getId() === id) || null, search: (q) => (ctx.__gmail ? ctx.__gmail(q) : []) },
+    GmailApp: { sendEmail: (to, subject, body, opts) => mail.push({ to, subject, body, opts }), createDraft: (to, subject, body, opts) => ({ send: () => ctx.__newThread(to, subject, body, opts) }), getAliases: () => ['quotes@wequote.com.au', 'hello@wequote.com.au', 'accounts@wequote.com.au'], getThreadById: id => (ctx.__threads || []).find(t => t.getId() === id) || null, search: (q) => (ctx.__gmail ? ctx.__gmail(q) : []) },
     UrlFetchApp: { fetch: (url, o) => { if (ctx.__fetch) return ctx.__fetch(url, o); ctx.__claude.push(JSON.parse(o.payload)); return ctx.__claudeReply(JSON.parse(o.payload)); } },
     DriveApp: (() => {
       const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, getUrl: () => 'https://drive.google.com/drive/folders/FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, getName() { return name; }, getLastUpdated: () => new Date('2026-12-07T05:25:00Z'), getFolders() { const l = Object.values(this.kids); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, createFile(blob) { files.push(blob); return { getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
@@ -172,7 +172,7 @@ function makeContext(sheets) {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
   };
   vm.createContext(ctx);
-  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,syncInbox};', ctx);
+  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox};', ctx);
   ctx.__mail = mail; ctx.__props = props; ctx.__cache = cache;
   ctx.__claude = [];
   ctx.__claudeReply = () => ({ getResponseCode: () => 500, getContentText: () => 'no key' });

@@ -1,7 +1,7 @@
-// Tests for backend/Billing.gs: invoices, discounts and the customer inbox. Usage: node test/billing-test.js
+// Tests for backend/Billing.gs: invoices and discounts. Usage: node test/billing-test.js
 'use strict';
 const { call, signIn, assert } = require('./mocks');
-const { book, DAY } = require('./billing-book');
+const { book } = require('./billing-book');
 const results = [];
 const test = (name, fn) => { try { fn(); results.push(['PASS', name]); } catch (e) { results.push(['FAIL', name + ' :: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')]); } };
 
@@ -27,7 +27,7 @@ test('billingSetup adds the tabs and columns, and can run twice', () => {
 });
 test('clients and strangers are refused', () => {
   const client = signIn(ctx, 'estimator@demobuilder.example');
-  ['p.invoice', 'p.discount', 'p.ticket'].forEach(a => {
+  ['p.invoice', 'p.discount'].forEach(a => {
     assert.strictEqual(call(ctx, { action: a, token: client, op: 'create' }).code, 'FORBIDDEN');
     assert.ok(!call(ctx, { action: a, token: 'z'.repeat(64), op: 'create' }).ok);
   });
@@ -118,36 +118,6 @@ test('cancelling a draft frees the work and the number is not reused', () => {
   assert.ok(!D.invoices.some(i => i.id === id) && D.toInvoice.some(t => t.pkg === 'WQ-DEMO-0001-FLOOR'));
   assert.strictEqual(ok(go('p.invoice', { op: 'create', packages: ['WQ-DEMO-0001-FLOOR'] })).id, 'INV-0003');
 });
-test('customer emails become tickets; subbies, robots and private mail do not', () => {
-  B.thread('T1', 'Question about INV-0001', [{ from: '"Sam E" <accounts@demobuilder.example>', to: 'accounts@wequote.com.au', text: '=HYPERLINK("x") please resend\n\nOn Mon, WeQuote wrote:\n> old text' }]);
-  B.thread('T2', 'New tender', [{ from: 'new@somebody.example', to: 'Hello <hello@wequote.com.au>', text: 'Can you price this?' }]);
-  B.thread('T3', 'Quote WQ-DEMO-0001-PAINT', [{ from: 'x@unknown.example', to: 'quotes@wequote.com.au', text: 'price attached' }]);
-  B.thread('T4', 'Re: work', [{ from: 'sub1@painters.example', to: 'quotes@wequote.com.au', text: 'hi' }]);
-  B.thread('T5', 'Your receipt', [{ from: 'no-reply@shop.example', to: 'hello@wequote.com.au', text: 'x' }]);
-  B.thread('T6', 'Dinner', [{ from: 'friend@home.example', to: 'tam@wequote.com.au', text: 'private' }]);
-  B.thread('T7', 'Quick one', [{ from: 'accounts@demobuilder.example', to: 'tam@wequote.com.au', text: 'direct to Tam' }]);
-  A.syncInbox(); A.syncInbox();
-  const t = ok(go('p.ops', {})).data.tickets;
-  assert.deepStrictEqual(t.map(x => x.subj).sort(), ['New tender', 'Question about INV-0001', 'Quick one']);
-  const q = t.find(x => x.inv);
-  assert.strictEqual(q.inv, 'INV-0001'); assert.strictEqual(q.client, 'CUS-9001'); assert.ok(q.preview.startsWith("'=") && !q.preview.includes('old text'));
-});
-test('open, reply from the address they wrote to, and a new email reopens it', () => {
-  const id = ok(go('p.ops', {})).data.tickets.find(x => x.inv).id, th = ctx.__threads[0];
-  assert.strictEqual(ok(go('p.ticket', { op: 'open', id })).msgs.length, 1);
-  assert.ok(!go('p.ticket', { op: 'reply', id, text: '  ' }).ok);
-  ok(go('p.ticket', { op: 'reply', id, text: 'On its way.' }));
-  assert.strictEqual(th.replies.length, 1); assert.strictEqual(th.replies[0].opts.from, 'accounts@wequote.com.au');
-  const get = () => ok(go('p.ops', {})).data.tickets.find(x => x.id === id);
-  assert.strictEqual(get().status, 'Waiting on client');
-  ok(go('p.ticket', { op: 'set', id, status: 'Resolved', owner: 'Nobody' }));
-  assert.deepStrictEqual([get().status, get().owner], ['Resolved', 'Tam']);
-  A.syncInbox(); assert.strictEqual(get().status, 'Resolved');
-  th.add({ from: 'accounts@demobuilder.example', to: 'accounts@wequote.com.au', text: 'One more thing', at: new Date(Date.now() + DAY / 24) });
-  A.syncInbox(); assert.strictEqual(get().status, 'Open');
-  assert.ok(!go('p.ticket', { op: 'open', id: '' }).ok);
-});
-
 results.forEach(r => console.log(r[0], r[1]));
 const failed = results.filter(r => r[0] === 'FAIL').length;
 console.log(`\n${results.length - failed}/${results.length} passed`);
