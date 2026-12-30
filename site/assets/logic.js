@@ -91,7 +91,7 @@ class Component extends DCLogic {
     try { window.addEventListener('scroll', this.onScroll, { passive: true }); } catch (e) {}
   }
   componentWillUnmount() { clearTimeout(this.payT); clearTimeout(this.acT); clearTimeout(this.acT2); clearTimeout(this.acChatT); clearInterval(this.acRecI); clearTimeout(this.introTimer); clearTimeout(this.chatIdle); try { window.removeEventListener('scroll', this.onScroll); } catch (e) {} }
-  toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo(0, 0); } catch (e) {} }
+  toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) {} }
   homeVals() {
     const s = this.state, logo = this.props.logo ?? 'Wordmark bubble', slogan = this.props.slogan ?? 'WeQuote. You build.';
     const comp = [
@@ -144,7 +144,12 @@ class Component extends DCLogic {
       qText: q[0], qBy: q[1], qWords: qWords, qByDelay: (0.75 + qWords.length * 0.07 + 0.25).toFixed(2) + 's', qWeek: 'WK ' + wk,
       skipIntro: () => { clearTimeout(this.introTimer); this.setState({ showIntro: false }); },
       isLogoStack: logo === 'Three-quote stack', isLogoBubble: logo === 'Wordmark bubble', isLogoQ: logo === 'Q speech bubble',
-      isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr', isQuote: s.screen === 'quote', notQuote: s.screen !== 'quote',
+      isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|legal)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',
+      snCls: 'sn' + (/^(home|trades|about|values|contact|legal)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),
+      snClose: () => this.setState({ menuOpen: false }), snHome: () => (s.screen === 'home' ? this.setState({ menuOpen: false }) : this.toScreen('home', { menuOpen: false })),
+      snOn_home: s.screen === 'home' ? 'page' : null, snOn_trades: s.screen === 'trades' ? 'page' : null, snOn_about: s.screen === 'about' ? 'page' : null, snOn_values: s.screen === 'values' ? 'page' : null, snOn_contact: s.screen === 'contact' ? 'page' : null,
+      snLg_terms: (s.legalTab || 'terms') === 'terms' ? 'true' : null, snLg_privacy: (s.legalTab || 'terms') === 'privacy' ? 'true' : null, snLg_disclaimer: (s.legalTab || 'terms') === 'disclaimer' ? 'true' : null, snLg_subbies: (s.legalTab || 'terms') === 'subbies' ? 'true' : null, snLg_comms: (s.legalTab || 'terms') === 'comms' ? 'true' : null, snLg_website: (s.legalTab || 'terms') === 'website' ? 'true' : null,
+       isQuote: s.screen === 'quote', notQuote: s.screen !== 'quote',
       goHome: () => this.toScreen('home'), goQuote: () => this.toScreen('quote', { step: 0 }),
       pickFit: pick(['PAINT']), pickClean: pick(['CLEAN']), pickCon: pick(['CONREC']),
       compare: compare, isLev: lev, showRaw: () => this.setState({ view: 'raw' }), showLev: () => this.setState({ view: 'lev' }),
@@ -225,7 +230,7 @@ class Component extends DCLogic {
       goLComms: () => this.toScreen('legal', { legalTab: 'comms', menuOpen: false }), lgIs_comms: (s.legalTab || 'terms') === 'comms', lgBg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#E8262C' : '#FFFFFF', lgFg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#FFFFFF' : '#121212',
       goLWebsite: () => this.toScreen('legal', { legalTab: 'website', menuOpen: false }), lgIs_website: (s.legalTab || 'terms') === 'website', lgBg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#E8262C' : '#FFFFFF', lgFg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#FFFFFF' : '#121212',
       goHow: () => this.goSec('how'), goPricing: () => this.goSec('pricing'), goFaq: () => this.goSec('faq'),
-      menuOpen: !!s.menuOpen, menuIcon: s.menuOpen ? '✕' : '☰', toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
+      menuOpen: !!s.menuOpen, menuIcon: '☰', toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
       cTopic: s.cTopic || "A tender I'm pricing", cName: s.cName || '', cCo: s.cCo || '', cEmail: s.cEmail || '', cPhone: s.cPhone || '', cMsg: s.cMsg || '', cOpt: !!s.cOpt,
       setCTopic: set('cTopic'), setCName: set('cName'), setCCo: set('cCo'), setCEmail: set('cEmail'), setCPhone: set('cPhone'), setCMsg: set('cMsg'),
       toggleCOpt: () => this.setState({ cOpt: !s.cOpt }),

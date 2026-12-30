@@ -90,6 +90,11 @@ rep("runningTotal: this.money(running),", "runningTotal: this.money(running + (s
 rep('''aria-label="Chat with WeQuote"><svg width="26" height="22" viewBox="0 0 300 118" aria-hidden="true"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="#FFFFFF"/></svg>Chat with WeQuote</button>''',
     '''aria-label="Chat with WeQuote"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5h16a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-9.2L6 21.6v-4.1H4A1.5 1.5 0 0 1 2.500 16V5A1.500 1.500 0 0 1 4 3.500Z" fill="none" stroke="#fff" stroke-width="1.700" stroke-linejoin="round"/></svg></button>''')
 
+# 8b. side panel: one map of the site down the left (side_panel.py + side_panel.css)
+ns = {}
+exec(compile(rd('side_panel.py'), 'side_panel.py', 'exec'), ns)
+ns['add'](s, rep, rd('side_panel.css'))
+
 # 9. client dashboard: same calm look as the team portal (styles are at the end of pages_v9.css)
 a = s.index('<!-- ACCOUNT -->'); b = s.index('<div class="acToast"', a); acct = s[a:b]
 for o, w in {'font-weight: 800': 'font-weight: 500', 'font-weight: 700': 'font-weight: 500', 'font-weight: 600': 'font-weight: 400', 'letter-spacing: .05em': 'letter-spacing: 0',

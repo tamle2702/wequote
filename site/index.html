@@ -963,6 +963,51 @@ footer.ft8{background:#121212 !important}
 @media(max-width:420px){.mHead nav{gap:0 !important}.mHead .acLogBtn{padding:0 8px !important}}
 @media(max-width:900px){.acAuthL .acPts{display:none}}
 </style>
+<style>
+/* ---------- side panel (side_panel.py) ---------- */
+:root{--snw:248px}
+.sn{position:fixed;left:0;top:0;bottom:0;z-index:60;box-sizing:border-box;width:min(330px,86vw);display:flex;flex-direction:column;background:#fff;color:#121212;font-family:'Host Grotesk',system-ui,sans-serif;visibility:hidden;transform:translateX(-101%);transition:transform .4s cubic-bezier(.2,.75,.2,1),visibility 0s .4s}
+.sn.snOpen{visibility:visible;transform:none;transition:transform .4s cubic-bezier(.2,.75,.2,1),visibility 0s}
+.sn button{font-family:inherit;cursor:pointer}.sn :focus-visible,.snPill:focus-visible{outline:3px solid #E8262C;outline-offset:-3px}
+.snTop{flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 8px 10px 24px}
+.snLogo{background:none;border:0;padding:0}.snLogo svg{width:112px;height:auto;display:block}
+.snX{background:none;border:0;width:48px;height:48px;font-size:20px;color:#121212}
+.snNav{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 0 16px}
+.snNav ul{list-style:none;margin:0;padding:0}
+.snNav button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;border-left:3px solid transparent;color:#121212;letter-spacing:-.01em;line-height:1.25;transition:color .15s,background-color .15s}
+.snP{font-size:18px;font-weight:500;min-height:48px;padding:8px 20px 8px 21px}
+.snSub{padding-bottom:8px !important}.snSub button{font-size:16.5px;color:#5E5E5A;min-height:44px;padding:6px 20px 6px 35px}.snSub small{font-size:14px;color:#767672}
+.snNav button:hover{color:#C81A20;background:#F5F5F2}
+.snSub button[aria-current],.snSub button[aria-pressed=true]{color:#C81A20;font-weight:500;border-left-color:#E8262C}.snP[aria-current]{color:#C81A20}
+.snEnd{flex:none;border-top:1px solid #E2E2DE;padding:16px 20px 18px}.snEnd .b9{width:100%;min-height:50px;padding:0 16px}
+.snMore{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px}.snMore button{background:none;border:0;padding:0;min-height:44px;font-size:15px;color:#5E5E5A}.snMore button:hover{color:#C81A20}
+.snScrim{position:fixed;inset:0;z-index:59;background:rgba(18,18,18,.5);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+/* phones and tablets, home page: where you are, and the way to everywhere else */
+.snPill{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:12px;min-height:48px;max-width:calc(100vw - 28px);padding:0 18px 0 16px;border:0;border-radius:4px;background:#121212;color:#fff;font:500 16px 'Host Grotesk',system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.28);opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .25s,transform .25s,visibility 0s .25s}
+.snPill i{flex:none;width:18px;height:12px;background:linear-gradient(currentColor,currentColor) 0 0/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 50%/70% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 100%/100% 2px no-repeat}
+html.sn-pill .snPill{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s}
+@media(max-width:1279px){
+html.sn-lock{overflow:hidden}html.sn-lock .snScrim{opacity:1;visibility:visible;transition:opacity .3s}html.sn-lock .wqc-fab{visibility:hidden}
+}
+@media(min-width:1280px){
+.snX,.snPill,.snScrim,.snTeam{display:none !important}
+.sn:not(.snSide){display:none}
+.sn{width:var(--snw);z-index:30;border-right:1px solid #E2E2DE}
+.snTop{padding:20px 20px 14px 24px}.snP{font-size:16.5px;min-height:38px;padding-top:6px;padding-bottom:6px}.snSub button{font-size:15px;min-height:34px;padding-top:5px;padding-bottom:5px}
+/* the panel takes the place of the top bar on every page except the home page film, the price form and the dashboard */
+header.wqSn{display:none}
+.wqSn ~ .snSide{visibility:visible;transform:none;transition:none}
+html.sn-in .wqFloat ~ .snSide{visibility:visible;transform:none;transition:transform .5s cubic-bezier(.2,.75,.2,1)}
+html.sn-in header.wqFloat{transform:translateY(-101%) !important;visibility:hidden;transition:transform .45s,visibility 0s .45s}
+.snSide ~ section,.snSide ~ .n9 > :not(.h9){margin-left:var(--snw)}
+.snSide ~ .n9 .lvLab{left:16px;font-size:clamp(13px,1.02vw,18px)}.snSide ~ .n9 .lvLabH{width:calc(23.5% - 20px)}  /* the sheet is narrower beside the panel */
+.wqSn ~ section .tCats,.wqSn ~ section .lgTabs{display:none}  /* the panel lists the same choices */
+.wqSn ~ section .pgFootLinks:first-child{padding-left:0}
+}
+@media(min-width:1600px){:root{--snw:280px}.snP{font-size:17.5px;min-height:42px}.snSub button{font-size:16px;min-height:37px}}
+@media(prefers-reduced-motion:reduce){.sn,.snPill,.snScrim{transition:none !important}}
+@media print{.sn,.snPill{display:none}}
+</style>
 <style>#wq-loading{min-height:100vh}#wq-loading>*{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}</style>
 </head>
 <body>
@@ -979,5 +1024,6 @@ footer.ft8{background:#121212 !important}
 <script src="assets/logic.js"></script>
 <script>WQRuntime.mount(window.WQComponent, window.WQ_TPL, window.WQ_PROPS, document.getElementById('app'));</script>
 <script src="assets/wq-v9.js"></script>
+<script src="assets/wq-nav.js"></script>
 </body>
 </html>
