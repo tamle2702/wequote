@@ -83,7 +83,7 @@ class Component extends DCLogic {
     try {
       if (!window.WQLeads.live() && /[?&]demo=client/.test(location.search)) setTimeout(() => { try { this.setState({ showIntro: false }); this.acctVals().acTryDemo(); } catch (e) {} }, 60);
       else if (location.hash === '#special') setTimeout(() => this.toScreen('special', { showIntro: false }), 60);
-      else if (location.hash === '#login') setTimeout(() => this.toScreen('contact', { showIntro: false }), 60);
+      else if (location.hash === '#login') setTimeout(() => this.toScreen('signin', { showIntro: false }), 60);
     } catch (e) {}
     this.introTimer = setTimeout(() => this.setState({ showIntro: false }), 3650);
     try { if (sessionStorage.getItem('wq9')) { clearTimeout(this.introTimer); this.setState({ showIntro: false }); } sessionStorage.setItem('wq9', '1'); } catch (e) {}
@@ -145,7 +145,12 @@ class Component extends DCLogic {
       qText: q[0], qBy: q[1], qWords: qWords, qByDelay: (0.75 + qWords.length * 0.07 + 0.25).toFixed(2) + 's', qWeek: 'WK ' + wk,
       skipIntro: () => { clearTimeout(this.introTimer); this.setState({ showIntro: false }); },
       isLogoStack: logo === 'Three-quote stack', isLogoBubble: logo === 'Wordmark bubble', isLogoQ: logo === 'Q speech bubble',
-      isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr', isQuote: s.screen === 'quote', notQuote: s.screen !== 'quote',
+      isHome: s.screen === 'home', isSignin: s.screen === 'signin', goSignIn: () => this.toScreen('signin', { menuOpen: false }), siTest: !window.WQLeads.live(), goTestAcct: () => { if (!window.WQLeads.live()) this.toScreen('acct', { menuOpen: false, acView: s.acUser ? 'dash' : 'signin', acErr: '', acProj: null, acTrade: null }); }, hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|special|legal|signin)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',
+      snCls: 'sn' + (/^(home|trades|about|values|contact|special|legal|signin)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),
+      snClose: () => this.setState({ menuOpen: false }), snHome: () => (s.screen === 'home' ? this.setState({ menuOpen: false }) : this.toScreen('home', { menuOpen: false })),
+      snOn_home: s.screen === 'home' ? 'page' : null, snOn_trades: s.screen === 'trades' ? 'page' : null, snOn_special: s.screen === 'special' ? 'page' : null, snOn_about: s.screen === 'about' ? 'page' : null, snOn_values: s.screen === 'values' ? 'page' : null, snOn_contact: s.screen === 'contact' ? 'page' : null,
+      snLg_terms: (s.legalTab || 'terms') === 'terms' ? 'true' : null, snLg_privacy: (s.legalTab || 'terms') === 'privacy' ? 'true' : null, snLg_disclaimer: (s.legalTab || 'terms') === 'disclaimer' ? 'true' : null, snLg_subbies: (s.legalTab || 'terms') === 'subbies' ? 'true' : null, snLg_comms: (s.legalTab || 'terms') === 'comms' ? 'true' : null, snLg_website: (s.legalTab || 'terms') === 'website' ? 'true' : null,
+       isQuote: s.screen === 'quote', notQuote: s.screen !== 'quote',
       goHome: () => this.toScreen('home'), goQuote: () => this.toScreen('quote', { step: 0 }),
       pickFit: pick(['PAINT']), pickClean: pick(['CLEAN']), pickCon: pick(['CONREC']),
       compare: compare, isLev: lev, showRaw: () => this.setState({ view: 'raw' }), showLev: () => this.setState({ view: 'lev' }),
@@ -252,7 +257,7 @@ class Component extends DCLogic {
       goLComms: () => this.toScreen('legal', { legalTab: 'comms', menuOpen: false }), lgIs_comms: (s.legalTab || 'terms') === 'comms', lgBg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#E8262C' : '#FFFFFF', lgFg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#FFFFFF' : '#121212',
       goLWebsite: () => this.toScreen('legal', { legalTab: 'website', menuOpen: false }), lgIs_website: (s.legalTab || 'terms') === 'website', lgBg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#E8262C' : '#FFFFFF', lgFg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#FFFFFF' : '#121212',
       goHow: () => this.goSec('how'), goPricing: () => this.goSec('pricing'), goFaq: () => this.goSec('faq'),
-      menuOpen: !!s.menuOpen, menuIcon: s.menuOpen ? '✕' : '☰', toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
+      menuOpen: !!s.menuOpen, menuIcon: '☰', toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
       cTopic: s.cTopic || "A tender I'm pricing", cName: s.cName || '', cCo: s.cCo || '', cEmail: s.cEmail || '', cPhone: s.cPhone || '', cMsg: s.cMsg || '', cOpt: !!s.cOpt,
       setCTopic: set('cTopic'), setCName: set('cName'), setCCo: set('cCo'), setCEmail: set('cEmail'), setCPhone: set('cPhone'), setCMsg: set('cMsg'),
       toggleCOpt: () => this.setState({ cOpt: !s.cOpt }),

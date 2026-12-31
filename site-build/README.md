@@ -30,6 +30,19 @@ real record IDs, API keys and private folders. It fails if anything looks privat
   downloads the sources to /tmp and cuts the films again. Keep every media file under 24 MB; the build checks it.
 - The opening line shows once per visit. V8's film files and script stay in `site-build/media/` and `wq-motion.js`, unused.
 
+## Side panel (map of the site)
+- Words and order: `website-demo/v9/source/side_panel.py` (`HOME` = stops on the home page, `PAGES`, `LEGAL`). Styles: `side_panel.css`.
+  Marking the current section, jumping and the phone drawer: `site-build/wq-nav.js`.
+- 1280 px and wider: fixed on the left of every page; on the home page it slides in after the film. Narrower: a drawer opened by the
+  menu button, or by the button at the bottom left of the home page that shows the section you're in.
+- To add a stop on the home page, add `('Label', '#section-id')` to `HOME` and rebuild. Not on the price form, payments or dashboard.
+- Never edit `site/` or `V9.dc.html` by hand: the next rebuild replaces them. If two branches both changed them, merge the sources
+  and rebuild instead of merging those files line by line.
+
+## Sign in on the live site
+"Sign in" (top bar, side panel, footer) opens a page made by `live_patch.py`, section 1b: the team goes on to `/portal/`; builders are told
+online tracking isn't open yet. The demo client dashboard stays out of reach on the live addresses.
+
 ## How the two dashboards link
 - Builder logs in on the website (header "Log in"). The portal's builder door now points there, so a client has one login.
 - WeQuote staff use `/portal/` (footer link "WeQuote team" on the website).

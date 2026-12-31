@@ -3,8 +3,10 @@
 Usage: python3 -I website-demo/v9/source/live_patch.py website-demo/v9/V9.dc.html OUT.dc.html   (site-build/build_v8.py runs it)
 
 - Quote form and contact form send through site-build/wq-leads.js to the Apps Script backend (Leads.gs).
-- Client sign-in, online payment and website chat are out of reach on the public site until they're real. Their screens stay in
-  V9.dc.html; ?demo=client still opens the client dashboard on previews, never on the live addresses.
+- "Sign in" opens a plain page: the team goes on to /portal/, builders are told online tracking isn't open yet (section 1b).
+  Previews also show a button there that opens the demo client dashboard. It's never shown on the live addresses.
+- The demo client dashboard, online payment and website chat are out of reach on the public site until they're real. Their screens
+  stay in V9.dc.html; ?demo=client still opens the client dashboard on previews, never on the live addresses.
 - Wording that promised those things is changed to match what happens now.
 Anchor patches; fails loudly if an anchor is missing or the count is off."""
 import re, sys
@@ -28,16 +30,33 @@ def rx(pat, new, least=1):
         sys.exit('live_patch: pattern found %d times (want %d+): %s' % (n, least, pat[:110]))
 
 # ---- 1. demo-only doors
-rx(r'<button class="btn acLogBtn".*?</button>', '')
-rep('<button onClick="{{ acNavBtn }}">{{ acNavLabel }}</button>', '')
 rx(r'<button onClick="\{\{ goPay \}\}">Pay an invoice</button>', '', 2)
-rx(r'<button onClick="\{\{ goAcct \}\}">Client sign in</button>', '', 2)
 rep(' Got a WeQuote reference? <button class="pgLink" onClick="{{ goPay }}">Pay online</button>', '')
 rx(r'<sc-if value="\{\{ canPayPreview \}\}".*?</sc-if>', '')
 rep('<sc-if value="{{ chatClosedFab }}" hint-placeholder-val="{{ true }}">', '<sc-if value="{{ never }}" hint-placeholder-val="{{ false }}">')
 rep("      chatOpen: !!s.chatOpen, chatClosedFab: !s.chatOpen,", "      never: false, chatOpen: false, chatClosedFab: false,")
 rep("if (/[?&]demo=client/.test(location.search))", "if (!window.WQLeads.live() && /[?&]demo=client/.test(location.search))")
-rep("setTimeout(() => this.toScreen('acct', { showIntro: false, acView: 'signin', acErr: '' }), 60);", "setTimeout(() => this.toScreen('contact', { showIntro: false }), 60);")
+rep("setTimeout(() => this.toScreen('acct', { showIntro: false, acView: 'signin', acErr: '' }), 60);", "setTimeout(() => this.toScreen('signin', { showIntro: false }), 60);")
+
+# ---- 1b. sign in: one page that is true today. When client sign-in is real, delete this section and point goSignIn at the dashboard.
+rx(r'<button class="btn acLogBtn".*?</button>', '<button class="btn acLogBtn" onClick="{{ goSignIn }}">Sign in</button>')
+rep('<button class="b9 snSign" onClick="{{ acNavBtn }}">{{ acNavLabel }}</button>', '<button class="b9 snSign" onClick="{{ goSignIn }}">Sign in</button>')
+rx(r'<button onClick="\{\{ goAcct \}\}">Client sign in</button>', '<button onClick="{{ goSignIn }}">Sign in</button>', 2)
+i = s.index('<sc-if value="{{ isContact }}"'); i = s.index('<section class="ftIn9">', i); foot = s[i:s.index('</section>', i) + 10]
+rep('<sc-if value="{{ isLegal }}" hint-placeholder-val="{{ false }}"><section class="pgBan">', '''<sc-if value="{{ isSignin }}" hint-placeholder-val="{{ false }}"><section class="pgBan"><div class="pgIn" style="position: relative"><h1 class="h pgH1">Sign in.</h1></div></section>
+<section class="pgIn pgSec si9"><div class="siC"><h2>Builders</h2><p>Online job tracking isn’t open yet. Until it is, we send your updates by email.</p><p>Need an update on a job? Send us a message and we’ll reply ''' + REPLY + '''.</p><button class="b9 siB" onClick="{{ goContact }}">Send a message</button>
+<sc-if value="{{ siTest }}" hint-placeholder-val="{{ false }}"><div class="siT"><b>Preview only</b><p>Test the client portal with made-up jobs. Visitors to wequote.com.au don’t see this.</p><button class="b9 b9Red" onClick="{{ goTestAcct }}">Open the client portal</button></div></sc-if></div>
+<div class="siC"><h2>WeQuote team</h2><p>For staff with a @wequote.com.au Google account.</p><button class="b9 b9Red" onClick="{{ goTeam }}">Team sign in</button></div></section>''' + foot + '''</sc-if>
+<sc-if value="{{ isLegal }}" hint-placeholder-val="{{ false }}"><section class="pgBan">''')
+rep("isHome: s.screen === 'home',", "isHome: s.screen === 'home', isSignin: s.screen === 'signin', goSignIn: () => this.toScreen('signin', { menuOpen: false }), "
+    "siTest: !window.WQLeads.live(), goTestAcct: () => { if (!window.WQLeads.live()) this.toScreen('acct', { menuOpen: false, acView: s.acUser ? 'dash' : 'signin', acErr: '', acProj: null, acTrade: null }); },")  # previews only
+rep('</helmet>', '''<style>
+.si9{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:40px clamp(32px,5vw,84px);padding-bottom:clamp(80px,10vw,150px) !important;font-family:'Host Grotesk',system-ui,sans-serif}
+.siC{border-top:1px solid #121212;padding-top:22px;display:flex;flex-direction:column;align-items:flex-start}.siC h2{font-size:28px;font-weight:500;letter-spacing:-.04em;margin:0 0 12px}.siC p{margin:0 0 12px;font-size:18px;line-height:1.45;color:#4C4C49;max-width:28em}
+.siT{margin-top:34px;padding:20px 22px 22px;background:#F1F1EE;border-radius:4px}.siT b{font-weight:500;display:block;margin-bottom:6px}.siT p{margin:0}
+.siC button{font-family:inherit;margin-top:12px}.siB{background:#fff;color:#121212;box-shadow:inset 0 0 0 1px #B0B0AB}.siB:hover{background:#121212;color:#fff}
+</style>
+</helmet>''')
 
 # ---- 2. demo labels
 rx(r'<div style="[^"]*">DEMO · nothing is sent</div>', '', 2)

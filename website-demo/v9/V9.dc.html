@@ -1010,6 +1010,54 @@ button.cdCard:hover{transform:translateY(-5px);box-shadow:0 44px 70px -34px rgba
 .cd .acLineBig{grid-template-columns:repeat(6,minmax(0,1fr))}.cd .acStop{padding-right:0}.cd .acStopL,.cd .acStopS{display:none}.cd .acStop:has(.acDot.now) .acStopL{display:block;white-space:nowrap}.cd .acStop.s4 .acStopL,.cd .acStop.s5 .acStopL{direction:rtl}
 .cdLog .acBub{grid-template-columns:minmax(0,1fr)}.cdLog .acBub>*{grid-column:1 !important;grid-row:auto !important}.cdLog .acBubM{order:-1}.cdLog .acBubL{order:-2}.cdLog .acBub{grid-template-rows:none}
 .cdPage .acCols,.cdPage .acBuy{grid-template-columns:minmax(0,1fr)}.cdFoot a{margin-left:0}.cd .acG2,.cd .acOpts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+/* ---------- side panel (side_panel.py) ---------- */
+:root{--snw:248px}
+.sn{position:fixed;left:0;top:0;bottom:0;z-index:60;box-sizing:border-box;width:min(330px,86vw);display:flex;flex-direction:column;background:#fff;color:#121212;font-family:'Host Grotesk',system-ui,sans-serif;visibility:hidden;transform:translateX(-101%);transition:transform .4s cubic-bezier(.2,.75,.2,1),visibility 0s .4s}
+.sn.snOpen{visibility:visible;transform:none;transition:transform .4s cubic-bezier(.2,.75,.2,1),visibility 0s}
+.sn button{font-family:inherit;cursor:pointer}.sn :focus-visible,.snPill:focus-visible{outline:3px solid #E8262C;outline-offset:-3px}
+.snTop{flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 8px 10px 24px}
+.snLogo{background:none;border:0;padding:0}.snLogo svg{width:112px;height:auto;display:block}
+.snX{background:none;border:0;width:48px;height:48px;font-size:20px;color:#121212}
+.snNav{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 0 16px}
+.snNav ul{list-style:none;margin:0;padding:0}
+.snNav button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;border-left:3px solid transparent;color:#121212;letter-spacing:-.01em;line-height:1.25;transition:color .15s,background-color .15s}
+.snP{font-size:18px;font-weight:500;min-height:48px;padding:8px 20px 8px 21px}
+.snSub{padding-bottom:8px !important}.snSub button{font-size:16.5px;color:#5E5E5A;min-height:44px;padding:6px 20px 6px 35px}.snSub small{font-size:14px;color:#767672}
+.snNav button:hover{color:#C81A20;background:#F5F5F2}
+.snSub button[aria-current],.snSub button[aria-pressed=true]{color:#C81A20;font-weight:500;border-left-color:#E8262C}.snP[aria-current]{color:#C81A20}
+.snEnd{flex:none;border-top:1px solid #E2E2DE;padding:16px 20px 18px}.snEnd .b9{width:100%;min-height:50px;padding:0 16px}
+.snEnd .snSign{margin-top:8px;background:#fff;color:#121212;box-shadow:inset 0 0 0 1px #B0B0AB}.snEnd .snSign:hover{background:#121212;color:#fff}
+.snMore{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:6px}.snMore button{background:none;border:0;padding:0;min-height:44px;font-size:15px;color:#5E5E5A}.snMore button:hover{color:#C81A20}
+.snScrim{position:fixed;inset:0;z-index:59;background:rgba(18,18,18,.5);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+/* phones and tablets, home page: where you are, and the way to everywhere else */
+.snPill{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:45;display:flex;align-items:center;gap:12px;min-height:48px;max-width:calc(100vw - 28px);padding:0 18px 0 16px;border:0;border-radius:4px;background:#121212;color:#fff;font:500 16px 'Host Grotesk',system-ui,sans-serif;letter-spacing:-.01em;cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.28);opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .25s,transform .25s,visibility 0s .25s}
+.snPill i{flex:none;width:18px;height:12px;background:linear-gradient(currentColor,currentColor) 0 0/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 50%/70% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 100%/100% 2px no-repeat}
+html.sn-pill .snPill{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s}
+@media(max-width:389px){header.wqHdr .mHead{padding-left:14px !important;padding-right:4px !important}header.wqHdr .mHead > button svg{width:98px !important}header.wqHdr .btn{padding:0 13px !important;font-size:15px !important}header.wqHdr .acLogBtn{padding:0 8px !important}}
+@media(max-width:359px){header.wqHdr .acLogBtn{display:none}}  /* no room: it's in the drawer */
+@media(max-width:1279px){
+html.sn-lock{overflow:hidden}html.sn-lock .snScrim{opacity:1;visibility:visible;transition:opacity .3s}html.sn-lock .wqc-fab{visibility:hidden}
+}
+@media(min-width:1280px){
+.snX,.snPill,.snScrim,.snMore{display:none !important}
+.sn:not(.snSide){display:none}
+.sn{width:var(--snw);z-index:30;border-right:1px solid #E2E2DE}
+.snTop{padding:20px 20px 14px 24px}.snP{font-size:16.5px;min-height:38px;padding-top:6px;padding-bottom:6px}.snSub button{font-size:15px;min-height:34px;padding-top:5px;padding-bottom:5px}
+/* the panel takes the place of the top bar on every page except the home page film, the price form and the dashboard */
+header.wqSn{display:none}
+.wqSn ~ .snSide{visibility:visible;transform:none;transition:none}
+html.sn-in .wqFloat ~ .snSide{visibility:visible;transform:none;transition:transform .5s cubic-bezier(.2,.75,.2,1)}
+html.sn-in header.wqFloat{transform:translateY(-101%) !important;visibility:hidden;transition:transform .45s,visibility 0s .45s}
+.snSide ~ section,.snSide ~ .n9 > :not(.h9){margin-left:var(--snw)}
+.snSide ~ .n9 .lvLab{left:16px;font-size:clamp(13px,1.02vw,18px)}.snSide ~ .n9 .lvLabH{width:calc(23.5% - 20px)}  /* the sheet is narrower beside the panel */
+.wqSn ~ section .tCats,.wqSn ~ section .lgTabs{display:none}  /* the panel lists the same choices */
+.wqSn ~ section .pgFootLinks:first-child{padding-left:0}
+}
+@media(min-width:1600px){:root{--snw:280px}.snP{font-size:17.5px;min-height:42px}.snSub button{font-size:16px;min-height:37px}}
+@media(prefers-reduced-motion:reduce){.sn,.snPill,.snScrim{transition:none !important}}
+@media print{.sn,.snPill{display:none}}
 
 /* special request page + the ways into it */
 .as9{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;justify-content:space-between;border-top:1px solid #121212;border-bottom:1px solid #121212;padding:clamp(26px,3vw,44px) 0;margin-top:clamp(44px,5vw,80px)}
@@ -1051,13 +1099,23 @@ button.cdCard:hover{transform:translateY(-5px);box-shadow:0 44px 70px -34px rgba
 
 <sc-if value="{{ isQuote }}" hint-placeholder-val="{{ false }}"><nav style="display: flex; align-items: center; gap: 6px"><button class="ghost" onClick="{{ goHome }}">← Back to site</button></nav></sc-if>
 </div>
-<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div class="mMenu">
-<button onClick="{{ goHomeTop }}">Home</button><sc-if value="{{ acSignedIn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goAcct }}">Dashboard</button></sc-if><button onClick="{{ goHow }}">How it works</button><button onClick="{{ goTrades }}">Trades</button><button onClick="{{ goPricing }}">Pricing</button>
-<button onClick="{{ goAbout }}">Who we are</button><button onClick="{{ goValues }}">Our values</button>
-<button onClick="{{ goContact }}">Contact</button><button onClick="{{ goSpecial }}">Special request</button><button onClick="{{ goFaq }}">FAQ</button><button onClick="{{ goTeam }}">WeQuote team</button><button onClick="{{ goPay }}">Pay an invoice</button><button onClick="{{ acNavBtn }}">{{ acNavLabel }}</button>
-</div></sc-if>
 <sc-if value="{{ isQuote }}" hint-placeholder-val="{{ false }}"><div style="height: 6px; background: #FFE3E2"><div class="bar" style="height: 6px; background: #E8262C; width: {{ progress }}"></div></div></sc-if>
 </header>
+<sc-if value="{{ notQuote }}" hint-placeholder-val="{{ false }}">
+<div class="snScrim" onClick="{{ snClose }}"></div>
+<aside class="{{ snCls }}" id="sidePanel" aria-label="Site menu">
+<div class="snTop"><button class="snLogo" onClick="{{ goHomeTop }}" aria-label="WeQuote home"><svg width="135" height="53" viewBox="0 0 300 118" role="img" aria-label="WeQuote"><path d="M24 0H276A24 24 0 0 1 300 24V70A24 24 0 0 1 276 94H70L44 116L48 94H24A24 24 0 0 1 0 70V24A24 24 0 0 1 24 0Z" fill="#E8262C"/><text x="150" y="66" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="56" letter-spacing="-2" fill="#FFFFFF"><tspan font-weight="500">We</tspan>Quote</text></svg></button><button class="snX" onClick="{{ snClose }}" aria-label="Close menu">✕</button></div>
+<nav class="snNav" aria-label="Pages and sections"><ul>
+<li><button class="snP" aria-current="{{ snOn_home }}" onClick="{{ goHomeTop }}">Home</button><sc-if value="{{ snStops }}" hint-placeholder-val="{{ false }}"><ul class="snSub"><li><button data-sn=".lg9" onClick="{{ snHome }}">The daily chase</button></li><li><button data-sn=".lv9" onClick="{{ snHome }}">Three quotes, one sheet</button></li><li><button data-sn="#how" onClick="{{ snHome }}">How it works</button></li><li><button data-sn="#pricing" onClick="{{ snHome }}">Trades and prices</button></li><li><button data-sn=".pr9" onClick="{{ snHome }}">What we promise</button></li><li><button data-sn="#faq" onClick="{{ snHome }}">Common questions</button></li></ul></sc-if></li>
+<li><button class="snP" aria-current="{{ snOn_trades }}" onClick="{{ goTrades }}">All 55 trades</button><sc-if value="{{ isTradesPg }}" hint-placeholder-val="{{ false }}"><ul class="snSub"><sc-for list="{{ tpCats }}" as="c" hint-placeholder-count="10"><li><button data-sn=".trBar" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}"><span>{{ c.name }}</span><small>{{ c.n }}</small></button></li></sc-for></ul></sc-if></li>
+<li><button class="snP" aria-current="{{ snOn_special }}" onClick="{{ goSpecial }}">Special request</button></li><li><button class="snP" aria-current="{{ snOn_about }}" onClick="{{ goAbout }}">Who we are</button></li><li><button class="snP" aria-current="{{ snOn_values }}" onClick="{{ goValues }}">Our values</button></li><li><button class="snP" aria-current="{{ snOn_contact }}" onClick="{{ goContact }}">Contact</button></li>
+<sc-if value="{{ isLegal }}" hint-placeholder-val="{{ false }}"><li><button class="snP" aria-current="page" onClick="{{ goLTerms }}">Legal</button><ul class="snSub"><li><button aria-current="{{ snLg_terms }}" onClick="{{ goLTerms }}">Terms of service</button></li><li><button aria-current="{{ snLg_privacy }}" onClick="{{ goLPrivacy }}">Privacy policy</button></li><li><button aria-current="{{ snLg_disclaimer }}" onClick="{{ goLDisclaimer }}">Quote disclaimer</button></li><li><button aria-current="{{ snLg_subbies }}" onClick="{{ goLSubbies }}">For subcontractors</button></li><li><button aria-current="{{ snLg_comms }}" onClick="{{ goLComms }}">Emails, calls &amp; AI</button></li><li><button aria-current="{{ snLg_website }}" onClick="{{ goLWebsite }}">Website terms</button></li></ul></li></sc-if>
+</ul></nav>
+<div class="snEnd"><button class="b9 b9Red" onClick="{{ goQuote }}">Get a price</button><button class="b9 snSign" onClick="{{ acNavBtn }}">{{ acNavLabel }}</button><div class="snMore">
+<sc-if value="{{ acSignedIn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goAcct }}">Dashboard</button></sc-if><button class="snTeam" onClick="{{ goTeam }}">WeQuote team</button><button onClick="{{ goPay }}">Pay an invoice</button></div></div>
+</aside>
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}"><button class="snPill" onClick="{{ toggleMenu }}" aria-controls="sidePanel" aria-expanded="{{ menuOpen }}"><i aria-hidden="true"></i><span>Jump to a section</span></button></sc-if>
+</sc-if>
 <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
 <!-- HOME (V9, 28 Dec 2026). Generated by website-demo/v9/source/home_gen.py; motion in site-build/wq-v9.js. -->
 <div class="n9">
@@ -2286,7 +2344,12 @@ class Component extends DCLogic {
       qText: q[0], qBy: q[1], qWords: qWords, qByDelay: (0.75 + qWords.length * 0.07 + 0.25).toFixed(2) + 's', qWeek: 'WK ' + wk,
       skipIntro: () => { clearTimeout(this.introTimer); this.setState({ showIntro: false }); },
       isLogoStack: logo === 'Three-quote stack', isLogoBubble: logo === 'Wordmark bubble', isLogoQ: logo === 'Q speech bubble',
-      isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr', isQuote: s.screen === 'quote', notQuote: s.screen !== 'quote',
+      isHome: s.screen === 'home', hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|special|legal|signin)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',
+      snCls: 'sn' + (/^(home|trades|about|values|contact|special|legal|signin)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),
+      snClose: () => this.setState({ menuOpen: false }), snHome: () => (s.screen === 'home' ? this.setState({ menuOpen: false }) : this.toScreen('home', { menuOpen: false })),
+      snOn_home: s.screen === 'home' ? 'page' : null, snOn_trades: s.screen === 'trades' ? 'page' : null, snOn_special: s.screen === 'special' ? 'page' : null, snOn_about: s.screen === 'about' ? 'page' : null, snOn_values: s.screen === 'values' ? 'page' : null, snOn_contact: s.screen === 'contact' ? 'page' : null,
+      snLg_terms: (s.legalTab || 'terms') === 'terms' ? 'true' : null, snLg_privacy: (s.legalTab || 'terms') === 'privacy' ? 'true' : null, snLg_disclaimer: (s.legalTab || 'terms') === 'disclaimer' ? 'true' : null, snLg_subbies: (s.legalTab || 'terms') === 'subbies' ? 'true' : null, snLg_comms: (s.legalTab || 'terms') === 'comms' ? 'true' : null, snLg_website: (s.legalTab || 'terms') === 'website' ? 'true' : null,
+       isQuote: s.screen === 'quote', notQuote: s.screen !== 'quote',
       goHome: () => this.toScreen('home'), goQuote: () => this.toScreen('quote', { step: 0 }),
       pickFit: pick(['PAINT']), pickClean: pick(['CLEAN']), pickCon: pick(['CONREC']),
       compare: compare, isLev: lev, showRaw: () => this.setState({ view: 'raw' }), showLev: () => this.setState({ view: 'lev' }),
@@ -2393,7 +2456,7 @@ class Component extends DCLogic {
       goLComms: () => this.toScreen('legal', { legalTab: 'comms', menuOpen: false }), lgIs_comms: (s.legalTab || 'terms') === 'comms', lgBg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#E8262C' : '#FFFFFF', lgFg_comms: (s.screen === 'legal' && (s.legalTab || 'terms') === 'comms') ? '#FFFFFF' : '#121212',
       goLWebsite: () => this.toScreen('legal', { legalTab: 'website', menuOpen: false }), lgIs_website: (s.legalTab || 'terms') === 'website', lgBg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#E8262C' : '#FFFFFF', lgFg_website: (s.screen === 'legal' && (s.legalTab || 'terms') === 'website') ? '#FFFFFF' : '#121212',
       goHow: () => this.goSec('how'), goPricing: () => this.goSec('pricing'), goFaq: () => this.goSec('faq'),
-      menuOpen: !!s.menuOpen, menuIcon: s.menuOpen ? '✕' : '☰', toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
+      menuOpen: !!s.menuOpen, menuIcon: '☰', toggleMenu: () => this.setState({ menuOpen: !s.menuOpen }),
       cTopic: s.cTopic || "A tender I'm pricing", cName: s.cName || '', cCo: s.cCo || '', cEmail: s.cEmail || '', cPhone: s.cPhone || '', cMsg: s.cMsg || '', cOpt: !!s.cOpt,
       setCTopic: set('cTopic'), setCName: set('cName'), setCCo: set('cCo'), setCEmail: set('cEmail'), setCPhone: set('cPhone'), setCMsg: set('cMsg'),
       toggleCOpt: () => this.setState({ cOpt: !s.cOpt }),
