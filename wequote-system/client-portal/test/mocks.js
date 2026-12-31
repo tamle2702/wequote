@@ -11,7 +11,7 @@ const assert = require('assert');
 
 const code = fs.readFileSync(path.join(__dirname, '../backend/Code.gs'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '../backend/Portal.gs'), 'utf8') + '\n' +
-  ['Ops.gs', 'Billing.gs', 'Requests.gs', 'Leads.gs'].map(f => fs.readFileSync(path.join(__dirname, '../backend', f), 'utf8')).join('\n');
+  ['Quotes.gs', 'Ops.gs', 'Billing.gs', 'Requests.gs', 'Leads.gs'].map(f => fs.readFileSync(path.join(__dirname, '../backend', f), 'utf8')).join('\n');
 
 /* ---------- mock Sheet ---------- */
 function makeSheet(name, headers, rows) {

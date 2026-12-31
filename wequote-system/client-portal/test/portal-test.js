@@ -341,6 +341,34 @@ test('contacts: add, edit and move a person, team only', () => {
   assert.ok(!op('addCompany', { item: { name: 'Bad', type: 'Subcontractor', trade: '=HACK()' } }).ok);
   assert.ok(op('saveCompany', { id: c.id, item: { phone: '03 5550 1445', email: '', area: 'West' } }).ok); assert.strictEqual(ctx.__api.readTab_('B_Subcontractors').find(r => r['Sub ID'] === c.id)['Regions served'], 'West');
 });
+test('quotes and recommendation: check, approve, send', () => {
+  const PK = 'WQ-DEMO-0001-PAINT', J = 'WQ-DEMO-0001', api = (action, o, tk) => call(ctx, Object.assign({ action, token: tk || team, jobNo: J, packageId: PK }, o));
+  const paint = tk => call(ctx, { action: 'p.project', token: tk || team, jobNo: J }).project.trades.find(x => x.id === PK), rec = (op, o, tk) => api('p.recommend', Object.assign({ op }, o), tk);
+  assert.strictEqual(paint().quotes.filter(q => q.amt).length, 2); assert.strictEqual(paint(client).quotes, undefined, 'clients never see quotes'); assert.strictEqual(paint(client).rec, undefined);
+  const it = { amt: 18450, gap: 1850, full: 'N', incl: 'Walls', excl: 'Skirting' };
+  assert.ok(!api('p.quote', { rfqId: 'RFQ-1', item: it }, client).ok); assert.ok(!api('p.quote', { rfqId: 'RFQ-X', item: it }).ok); assert.ok(!api('p.quote', { rfqId: 'RFQ-1', item: { amt: 'x' } }).ok);
+  const r1 = api('p.quote', { rfqId: 'RFQ-1', item: it }); assert.ok(r1.ok, JSON.stringify(r1));
+  assert.ok(api('p.quote', { rfqId: 'RFQ-1', item: it }).ok); // saving twice edits the same line
+  const q = paint().quotes.filter(x => x.rfqId === 'RFQ-1'); assert.strictEqual(q.length, 1); assert.strictEqual(q[0].adj, 20300); assert.strictEqual(q[0].incl, 'Walls'); assert.strictEqual(q[0].full, 'N');
+  // a quote phoned in: logged as received
+  assert.ok(api('p.quote', { rfqId: 'RFQ-5', item: { amt: 25000, full: 'Y' } }).ok); assert.strictEqual(ctx.__api.readTab_('D_RFQ_Log').find(r => r['RFQ ID'] === 'RFQ-5')['Status'], 'Quote received');
+  const pick = { sub: 'Bravo Coatings', why: 'Lowest with the full scope', terms: 'After-hours rate' };
+  assert.ok(!rec('approve', pick, client).ok); assert.ok(!rec('approve', { sub: 'Nobody', why: 'x' }).ok); assert.ok(!rec('send', { message: 'x' }).ok, 'nothing to send yet');
+  assert.ok(rec('save', pick).ok); assert.strictEqual(paint().rec.status, 'Waiting for approval'); assert.ok(!rec('send', { message: 'x' }).ok, 'not approved');
+  // someone else on the team can prepare it, never approve or send it
+  ctx.__props.set('APPROVERS', 'boss@wequote.com.au');
+  ['approve', 'send', 'undo', 'back'].forEach(op => assert.strictEqual(rec(op, Object.assign({ message: 'x' }, pick)).code, 'FORBIDDEN')); assert.ok(rec('save', pick).ok); ctx.__props.delete('APPROVERS');
+  assert.ok(rec('approve', pick).ok); assert.strictEqual(paint().rec.status, 'Approved');
+  // a price that changes after approval blocks the send
+  api('p.quote', { rfqId: 'RFQ-2', item: { amt: 19900, full: 'Y' } }); assert.ok(/changed since/.test(rec('send', { message: 'x' }).error)); assert.ok(rec('approve', pick).ok);
+  // test mode: a copy to Tam, nothing marked
+  const n = ctx.__mail.length, t = rec('send', { message: 'Hi Sam' }); assert.ok(t.ok && t.test, JSON.stringify(t));
+  assert.strictEqual(ctx.__mail[n].to, 'tam@wequote.com.au'); assert.ok(/^\[TEST\]/.test(ctx.__mail[n].subject)); assert.strictEqual(paint().rec.status, 'Approved'); assert.notStrictEqual(paint().status, 'Delivered');
+  ctx.__props.set('RECS_LIVE', 'Y');
+  const s = rec('send', { message: 'Hi Sam' }); assert.ok(s.ok && !s.test, JSON.stringify(s)); assert.ok(/demobuilder\.example$/.test(ctx.__mail[ctx.__mail.length - 1].to));
+  assert.strictEqual(paint().rec.status, 'Sent'); assert.strictEqual(paint().status, 'Delivered'); assert.ok(!rec('send', { message: 'again' }).ok, 'never twice'); assert.strictEqual(ctx.__mail.length, n + 2);
+  assert.ok(!/Bravo|19,?900/.test(JSON.stringify(paint(client))), 'client app shows the update, not our notes');
+});
 test('unknown and forged fields do nothing special', () => {
   assert.strictEqual(call(ctx, { action: 'p.projects', token: 'y'.repeat(64), __me: { role: 'team' } }).code, 'AUTH');
   assert.ok(!call(ctx, { action: 'p.nothing', token: team }).ok);

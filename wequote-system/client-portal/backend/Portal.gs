@@ -66,6 +66,8 @@ function portalRoute_(body) {
     case 'p.projects':  return projects_(body);
     case 'p.project':   return project_(body);
     case 'p.action':    return actionOp_(body);
+    case 'p.quote':    return quoteOp_(body);      // Quotes.gs: price, inclusions, exclusions
+    case 'p.recommend': return recommendOp_(body); // Quotes.gs: prepare, approve, send
     case 'p.contact':  return contactOp_(body);    // Ops.gs: add, edit or move a contact
     case 'p.subcall':   return subCall_(body);      // team: log a call to an invited subbie
     case 'p.chat':      return chatPost_(body);
@@ -310,7 +312,10 @@ function projects_(body) {
 function project_(body) {
   const me = who_(body.token);
   const out = projectFor_(me, body.jobNo);
-  if (me.role === 'team') addSubContacts_(out.project); // added here, not in projectFor_, so the assistant never gets subbie phone numbers
+  if (me.role === 'team') { // added here, not in projectFor_, so the assistant never gets subbie phone numbers or the recommendation
+    addSubContacts_(out.project);
+    addQuotes_(out.project, me);
+  }
   return out;
 }
 

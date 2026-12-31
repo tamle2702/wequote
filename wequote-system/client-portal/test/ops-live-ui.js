@@ -22,7 +22,7 @@ sheets.F_Expenses = makeSheet('F_Expenses', ['Date', 'Category', 'Supplier', 'De
 sheets.M_Leads = makeSheet('M_Leads', ['Lead ID', 'Date', 'Form', 'Name', 'Company', 'Role', 'Status', 'Next action', 'Next action date', 'Source'], [
   { 'Lead ID': 'LEAD-0001', 'Form': 'Quote request', 'Name': 'Robin', 'Company': 'Lead Co (test)', 'Status': 'New', 'Next action': 'Reply today', 'Source': 'Website' }
 ]);
-sheets.E_Levelling = makeSheet('E_Levelling', ['Line ID', 'Package ID', 'Subcontractor', 'Quoted ex-GST', 'Recommend (Y)'], []);
+sheets.E_Levelling = makeSheet('E_Levelling', ['Line ID', 'Package ID', 'Sub ID', 'Subcontractor', 'Quoted ex-GST', 'Exclusions / qualifications', 'Gap adjustment ex-GST', 'Scope complete?', 'Recommend (Y)'], []);
 const ctx = makeContext(sheets);
 addPortalTabs(sheets, ctx);
 ctx.__api.portalSetup();
@@ -90,6 +90,18 @@ const srv = http.createServer((req, res) => {
   const moved = ctx.__api.readTab_('Contacts').find(r => r['Contact ID'] === 'CON-9001');
   results.push([moved['Org ID'] === 'CUS-9002' && moved['Email (as published)'] === 'sam@otherbuilder.example' ? 'PASS' : 'FAIL', 'moving a person saves to the Sheet']);
   results.push([/moved from Demo Builder Pty Ltd to Other Builder Pty Ltd/.test(moved['Notes'] || '') || !('Notes' in moved) ? 'PASS' : 'FAIL', 'move noted in the Sheet']);
+  sheets.A_Builders.getRange(5, sheets.A_Builders.grid[3].indexOf('Email') + 1).setValue('office@demobuilder.example');
+  // trade page: enter a quote, approve the recommendation, send it in test mode
+  await page.goto('http://127.0.0.1:8798/index.html#/p/WQ-DEMO-0001/t/WQ-DEMO-0001-PAINT');
+  await page.reload(); await page.waitForSelector('.qsec [data-qedit]');
+  await page.click('[data-qedit="RFQ-2"]'); await page.fill('#qdlg [name=amt]', '19350'); await page.fill('#qdlg [name=incl]', 'Walls'); await page.selectOption('#qdlg [name=full]', 'Y'); await page.click('#qdlg form .btn');
+  await page.waitForSelector('#qdlg', { state: 'detached' });
+  const ql = ctx.__api.readTab_('E_Levelling').find(r => r['Package ID'] === 'WQ-DEMO-0001-PAINT') || {};
+  results.push([ql['Quoted ex-GST'] === 19350 && ql['Inclusions'] === 'Walls' ? 'PASS' : 'FAIL', 'quote details saved to the Sheet']);
+  await page.waitForSelector('.qdec h3:has-text("Bravo Coatings")'); await page.click('[data-qdo=approve]'); await page.waitForSelector('[data-qmsg]');
+  const mails = ctx.__mail.length; await page.click('[data-qdo=send]'); await page.waitForTimeout(900);
+  const last = ctx.__mail[ctx.__mail.length - 1];
+  results.push([ctx.__mail.length === mails + 1 && last.to === 'tam@wequote.com.au' && /^\[TEST\]/.test(last.subject) && /Bravo Coatings/.test(last.body) ? 'PASS' : 'FAIL', 'approved recommendation goes to Tam only, in test mode']);
   // demo rows must be gone in live mode
   await page.goto('http://127.0.0.1:8798/index.html#/invoicing');
   await page.reload();

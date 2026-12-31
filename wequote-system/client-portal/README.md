@@ -93,6 +93,15 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 
 `backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.
 
+### Quotes and recommendation (`backend/Quotes.gs`)
+
+Team only. The trade page lists every quote in (price, included, left out, cost to add what's missing) from `E_Levelling` and `D_RFQ_Log`, suggests the lowest like-for-like price that has nothing left to check, and keeps the decision in `P_Recommend` (made on first use). `Quotes.gs` goes in with `Portal.gs`: `Portal.gs` calls it.
+
+- Saving a quote writes input columns only, and adds an `Inclusions` column to `E_Levelling` if there isn't one.
+- `APPROVERS` (Script property, comma list): who can approve and send. Default tam@wequote.com.au.
+- `RECS_LIVE` = Y: "Send" emails the client, posts a Delivered update and marks the package Delivered. Until then it only emails Tam a [TEST] copy.
+- A quote that changes after approval blocks the send until it's approved again.
+
 ## Website forms (Leads.gs)
 
 The website's quote form and contact form post to the same web app (actions `lead` and `leadFile`, no login). Each one adds a row to

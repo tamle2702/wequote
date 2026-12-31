@@ -146,6 +146,7 @@
         return out;
       }
       case 'p.logout': return {};
+      case 'p.quote': case 'p.recommend': return window.WQQuotes.demo(action, b, P(), V.me);
       case 'p.subcall': {
         const r = P().trades.find(t => t.id === b.packageId).rfqs.find(x => x.id === b.rfqId), day = now().slice(0, 10);
         r.notes = ['Call ' + new Date().toLocaleDateString('en-AU') + ', ' + V.me.name + ': ' + b.outcome + (b.note ? '. ' + b.note : ''), r.notes].filter(Boolean).join('\n');
@@ -493,11 +494,13 @@
   }
   function tradeRow(t) {
     const flags = [];
+    const qs = team() && t.quotes && window.WQQuotes ? window.WQQuotes.summary(t) : null;
+    if (qs && qs.flag) flags.push(`<span class="flag red">${esc(qs.flag)}</span>`);
     if (t.approvals) flags.push(`<span class="flag red">${t.approvals} to approve</span>`);
     if (t.openActions) flags.push(`<span class="flag">${t.openActions} open</span>`);
     if (t.mail && t.mail.threads) flags.push(`<span class="flag blue" title="Gmail: replied / quote attached / forwarded">✉ ${t.mail.replied} replied · ${t.mail.quotes} quotes · ${t.mail.forwarded} fwd</span>`);
     return `<button class="trade" data-t="${esc(t.id)}">
-      <div><div class="tn">${esc(t.trade)}</div><div class="tm">${t.invited ? t.received + ' of ' + t.invited + ' quotes in' : 'Not out yet'}${t.quotesDue ? ' · due ' + fmt(t.quotesDue) : ''}</div></div>
+      <div><div class="tn">${esc(t.trade)}</div><div class="tm">${t.invited ? t.received + ' of ' + t.invited + ' quotes in' : 'Not out yet'}${t.quotesDue ? ' · due ' + fmt(t.quotesDue) : ''}</div>${qs ? `<div class="tq">${esc(qs.text)}</div>` : ''}</div>
       <div>${stepper(t.phase)}</div>
       <div class="flags" style="justify-content:flex-end;display:flex;gap:5px;flex-wrap:wrap">${flags.join('')}</div></button>`;
   }
@@ -761,6 +764,7 @@
         <section class="card"><div class="row"><h3 style="margin:0">Where ${esc(t.trade.toLowerCase())} is at</h3><span class="sp"></span>${team() && t.status ? '<span class="flag">Sheet status: ' + esc(t.status) + '</span>' : ''}</div>
           ${stepper(t.phase, true)}${gateChips(t)}
           ${t.quotesDue ? '<div class="small muted" style="margin-top:8px">Subbie quotes due ' + fmt(t.quotesDue) + (t.delivered ? ' · delivered ' + fmt(t.delivered) : '') + '</div>' : ''}</section>
+        ${team() && window.WQQuotes ? window.WQQuotes.section(t, P) : ''}
         <section class="card"><h3>Actions for ${esc(t.trade.toLowerCase())}</h3>${actionsTable(P.actions, t.id)}</section>
         ${emailTable(t)}
         ${rfqTable(t)}
@@ -769,6 +773,7 @@
     bindShell();
     bindActions(rerender);
     bindSubs(t);
+    if (team() && window.WQQuotes) window.WQQuotes.bind(app, t, P, { api, toast, reload: reloadProject, rerender });
     bindChat(t.id, rerender);
   }
 
