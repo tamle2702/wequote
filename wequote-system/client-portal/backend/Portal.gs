@@ -66,6 +66,7 @@ function portalRoute_(body) {
     case 'p.projects':  return projects_(body);
     case 'p.project':   return project_(body);
     case 'p.action':    return actionOp_(body);
+    case 'p.subchat':  return subchatOp_(body);   // Subchat.gs: email and text with one subbie
     case 'p.quoteFile': return quoteFile_(body);   // Quotes.gs: the file the subbie emailed
     case 'p.quote':    return quoteOp_(body);      // Quotes.gs: price, inclusions, exclusions
     case 'p.recommend': return recommendOp_(body); // Quotes.gs: prepare, approve, send
@@ -316,6 +317,7 @@ function project_(body) {
   if (me.role === 'team') { // added here, not in projectFor_, so the assistant never gets subbie phone numbers or the recommendation
     addSubContacts_(out.project);
     addQuotes_(out.project, me);
+    addTalk_(out.project);
   }
   return out;
 }
@@ -915,6 +917,7 @@ function syncMail() {
   } finally {
     lock.releaseLock();
   }
+  try { pullTexts_(); } catch (e) { console.error('Texts not refreshed: ' + e.message); }
 }
 
 /* ------------------------------------------------------------------ Setup */

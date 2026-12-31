@@ -209,7 +209,7 @@ test('daily Claude cap stops further questions', () => {
 });
 
 test('Gmail sync: replied, quote attached, question, forwarded to client', () => {
-  const msg = (from, to, date, files, body) => ({ getFrom: () => from, getTo: () => to, getCc: () => '', getDate: () => date,
+  const msg = (from, to, date, files, body) => ({ getFrom: () => from, getTo: () => to, getCc: () => '', getReplyTo: () => '', getDate: () => date,
     getAttachments: () => (files || []).map(n => ({ getName: () => n, getSize: () => 9, getBytes: () => Buffer.from(n) })), getPlainBody: () => body || 'Thanks' });
   const th = (id, subject, msgs) => ({ getId: () => id, getFirstMessageSubject: () => subject, getMessages: () => msgs });
   ctx.__gmail = (q) => (q.indexOf('WQ-DEMO-0001-PAINT') > -1 ? [
@@ -375,6 +375,35 @@ test('quotes and recommendation: check, approve, send', () => {
   const s = rec('send', { message: 'Hi Sam' }); assert.ok(s.ok && !s.test, JSON.stringify(s)); assert.ok(/demobuilder\.example$/.test(ctx.__mail[ctx.__mail.length - 1].to));
   assert.strictEqual(paint().rec.status, 'Sent'); assert.strictEqual(paint().status, 'Delivered'); assert.ok(!rec('send', { message: 'again' }).ok, 'never twice'); assert.strictEqual(ctx.__mail.length, n + 2);
   assert.ok(!/Bravo|19,?900/.test(JSON.stringify(paint(client))), 'client app shows the update, not our notes');
+});
+test('subbie chat: email and text, team only, test mode, replies filed, opt-out honoured', () => {
+  const J = 'WQ-DEMO-0001', PK = 'WQ-DEMO-0001-PAINT', chat = (o, tk) => call(ctx, Object.assign({ action: 'p.subchat', token: tk || team, jobNo: J, packageId: PK, rfqId: 'RFQ-3', op: 'open' }, o));
+  const m8 = v => ctx.__api.mobile_(v); assert.deepStrictEqual(['0412 345 678', '+61 412 345 678', '61412345678', '412345678', '03 9555 1234', '', '0412 345 6789'].map(m8), ['61412345678', '61412345678', '61412345678', '61412345678', '', '', '']);
+  const sub = () => ctx.__api.readTab_('B_Subcontractors').find(x => x['Sub ID'] === 'SUB-3'), proj = tk => call(ctx, { action: 'p.project', token: tk || team, jobNo: J }).project, r3 = () => proj().trades.find(t => t.id === PK).rfqs.find(r => r.id === 'RFQ-3');
+  ctx.__threads = ctx.__gmail(PK); const keep = ctx.__fetch, n = ctx.__mail.length, K = i => 'key-test-' + i;
+  assert.ok(!chat({}, client).ok); assert.ok(!chat({ rfqId: 'RFQ-X' }).ok); assert.ok(!JSON.stringify(proj(client)).includes('talk'));
+  let c = chat(); assert.ok(c.ok, JSON.stringify(c)); assert.strictEqual(c.msgs.length, 2); assert.ok(c.msgs[1].text === 'Do we do old ceilings?' && !c.msgs[1].us && c.msgs[0].us);
+  assert.ok(r3().talk.asked && !r3().talk.us);
+  // test mode: only Tam hears about it. No text option without a number.
+  let r = chat({ op: 'send', channel: 'Email', text: 'Just the new board, thanks', key: K(1) }); assert.ok(r.ok && r.test, JSON.stringify(r)); assert.strictEqual(ctx.__mail[n].to, 'tam@wequote.com.au'); assert.ok(/^\[TEST\]/.test(ctx.__mail[n].subject));
+  assert.ok(/isn.t set up/.test(chat({ op: 'send', channel: 'Text', text: 'Hi', key: K(2) }).error)); assert.ok(!chat({ op: 'send', channel: 'Email', text: ' ', key: K(3) }).ok); assert.ok(!chat({ op: 'send', channel: 'Email', text: 'x' }).ok, 'needs a key');
+  assert.ok(/not to be contacted/.test(chat({ op: 'send', rfqId: 'RFQ-4', channel: 'Email', text: 'x', key: K(4) }).error)); assert.strictEqual(chat({ rfqId: 'RFQ-4' }).email, '');
+  // live
+  ctx.__props.set('SMS_USER', 'u'); ctx.__props.set('SMS_PASS', 'p'); ctx.__props.set('SMS_FROM', '61480000000');
+  const sent = []; let inbox = [];
+  ctx.__fetch = (url, o) => { assert.ok(url.startsWith('https://api.mobilemessage.com.au/v1/')); if (o.method === 'post') { const b = JSON.parse(o.payload).messages[0]; sent.push(Object.assign({ idem: o.headers['Idempotency-Key'] }, b)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ results: [{ status: 'success', message_id: 'OUT' + sent.length }] }) }; } return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ results: inbox }) }; };
+  r = chat({ op: 'send', channel: 'Text', text: 'Hi', key: K(5) }); assert.ok(r.ok && r.test); assert.strictEqual(sent.length, 0, 'test mode sends no text');
+  ctx.__props.set('SUBCHAT_LIVE', 'Y');
+  const phone = m8(sub()['Phone']); assert.ok(phone);
+  r = chat({ op: 'send', channel: 'Text', text: 'Just the new board', key: K(6) }); assert.ok(r.ok && !r.test, JSON.stringify(r)); chat({ op: 'send', channel: 'Text', text: 'Just the new board', key: K(6) });
+  assert.strictEqual(sent.length, 1, 'a retry never sends twice'); assert.strictEqual(sent[0].to, phone); assert.ok(/, WeQuote$/.test(sent[0].message)); assert.strictEqual(sent[0].custom_ref, PK + '|RFQ-3');
+  inbox = [{ message_id: 'IN1', from: phone, message: '=1+1 can do Friday?', type: 'inbound', received_at: '2026-12-31 01:00:00', original_custom_ref: PK + '|RFQ-3' }, { message_id: 'IN0', from: '61499999999', message: 'who is this', type: 'inbound', received_at: '2026-12-31 00:59:00' }];
+  ctx.__cache.clear ? ctx.__cache.clear() : 0; const mails = ctx.__mail.length;
+  c = chat(); const last = c.msgs.filter(m => m.ch === 'Text'); assert.strictEqual(last.length, 2, JSON.stringify(c.msgs)); assert.ok(last.some(m => !m.us && m.text === '=1+1 can do Friday?')); assert.strictEqual(ctx.__mail.length, mails + 1, 'Tam hears about an unknown number');
+  ctx.__cache.clear ? ctx.__cache.clear() : 0; assert.strictEqual(chat().msgs.length, c.msgs.length, 'each reply filed once'); assert.strictEqual(r3().talk.ch, 'Text');
+  inbox = [{ message_id: 'IN2', from: phone, message: 'STOP', type: 'unsubscribe', received_at: '2026-12-31 02:00:00' }]; ctx.__cache.clear ? ctx.__cache.clear() : 0; chat();
+  assert.strictEqual(sub()['Do not contact'], 'Y'); assert.ok(!chat({ op: 'send', channel: 'Text', text: 'x', key: K(7) }).ok); assert.strictEqual(sent.length, 1);
+  ctx.__fetch = keep; ['SMS_USER', 'SMS_PASS', 'SMS_FROM', 'SUBCHAT_LIVE'].forEach(k => ctx.__props.delete(k));
 });
 test('unknown and forged fields do nothing special', () => {
   assert.strictEqual(call(ctx, { action: 'p.projects', token: 'y'.repeat(64), __me: { role: 'team' } }).code, 'AUTH');

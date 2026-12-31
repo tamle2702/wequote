@@ -93,6 +93,14 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 
 `backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.
 
+### Chats with subbies (`backend/Subchat.gs`)
+
+Email and text with one subbie on one trade. Email is read from Gmail when the chat opens (threads found through `G_Mail`). Texts use the Mobile Message API and are stored in `P_Texts`; replies are fetched while a chat is open and at each Gmail sync.
+
+- `SUBCHAT_LIVE` = Y sends for real. Until then every message goes to Tam only, marked [TEST].
+- `SMS_USER`, `SMS_PASS`, `SMS_FROM` (the number we text from). Without them there is no text option. Enter them in Script properties, never in the code.
+- A subbie marked Do not contact can't be messaged. A text of STOP sets that mark by itself.
+
 ### Quotes and recommendation (`backend/Quotes.gs`)
 
 Team only. The trade page lists every quote in (price, included, left out, cost to add what's missing) from `E_Levelling` and `D_RFQ_Log`, suggests the lowest like-for-like price that has nothing left to check, and keeps the decision in `P_Recommend` (made on first use). `Quotes.gs` goes in with `Portal.gs`: `Portal.gs` calls it.

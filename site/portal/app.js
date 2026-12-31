@@ -141,11 +141,13 @@
       case 'p.me': return { me: V.me };
       case 'p.projects': return V.projects;
       case 'p.project': {
+        if (role === 'team' && V.project[b.jobNo]) window.WQSubchat.demoSeed(V.project[b.jobNo].project, V.me);
         const out = JSON.parse(JSON.stringify(V.project[b.jobNo] || (() => { throw new Error('Project not found.'); })()));
         V.project[b.jobNo].project.webNew = 0; const sm = summaryOf(V, b.jobNo); if (sm) sm.webNew = 0;
         return out;
       }
       case 'p.logout': return {};
+      case 'p.subchat': return window.WQSubchat.demo(b, P(), V.me);
       case 'p.quote': case 'p.quoteFile': case 'p.recommend': return window.WQQuotes.demo(action, b, P(), V.me);
       case 'p.subcall': {
         const r = P().trades.find(t => t.id === b.packageId).rfqs.find(x => x.id === b.rfqId), day = now().slice(0, 10);
@@ -496,6 +498,8 @@
     const flags = [];
     const qs = team() && t.quotes && window.WQQuotes ? window.WQQuotes.summary(t) : null;
     if (qs && qs.flag) flags.push(`<span class="flag red">${esc(qs.flag)}</span>`);
+    const ans = team() && t.rfqs ? window.WQSubchat.toAnswer(t) : 0;
+    if (ans) flags.push(`<span class="flag red">${ans} ${ans === 1 ? 'subbie' : 'subbies'} to answer</span>`);
     if (t.approvals) flags.push(`<span class="flag red">${t.approvals} to approve</span>`);
     if (t.openActions) flags.push(`<span class="flag">${t.openActions} open</span>`);
     if (t.mail && t.mail.threads) flags.push(`<span class="flag blue" title="Gmail: replied / quote attached / forwarded">✉ ${t.mail.replied} replied · ${t.mail.quotes} quotes · ${t.mail.forwarded} fwd</span>`);
@@ -646,23 +650,6 @@
     });
   }
 
-  function emailTable(t) {
-    if (!t.mailRows) return '';
-    return `<section class="card"><div class="row"><h3 style="margin:0">Quote emails (Gmail)</h3><span class="sp"></span><span class="tiny">${S.project.mailSynced ? 'Synced ' + fmtTime(S.project.mailSynced) : 'Not synced yet'}</span></div>
-      <div class="tscroll" style="margin-top:8px"><table class="tbl"><thead><tr><th>Subcontractor</th><th>RFQ sent</th><th>Replied</th><th>Quote attached</th><th>Forwarded to client</th><th>Last</th><th></th></tr></thead><tbody>
-      ${t.mailRows.map(r => `<tr><td>${subName(t, r.sub)}${r.question ? '<div class="flag amber" style="display:inline-block;margin-top:3px">Asked a question</div>' : ''}</td>
-        <td>${fmt(r.rfqSent) || '<span class="no">–</span>'}</td><td>${r.replied ? '<span class="ok">✓ ' + fmt(r.replied) + '</span>' : '<span class="no">No reply</span>'}</td>
-        <td>${r.quote ? '<span class="ok">✓ ' + fmt(r.quote) + '</span><div class="tiny">' + esc(r.files) + '</div>' : '<span class="no">–</span>'}</td>
-        <td>${r.forwarded ? '<span class="ok">✓ ' + fmt(r.forwarded) + '</span>' : r.quote ? '<span class="flag red">Not yet</span>' : '<span class="no">–</span>'}</td>
-        <td class="tiny">${fmt(r.last)}<br>${esc(r.lastFrom)}</td><td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener" class="small">Open in Gmail</a>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No emails with this trade\'s package ID in the subject yet.</td></tr>'}
-      </tbody></table></div></section>`;
-  }
-  function rfqTable(t) {
-    if (!t.rfqs) return '';
-    return `<section class="card"><h3>Subcontractors invited</h3><div class="tscroll"><table class="tbl"><thead><tr><th>Subbie</th><th>Call</th><th>Status</th><th>Sent</th><th>Due</th><th>Responded</th><th>Quote ex-GST</th><th>Chase today</th></tr></thead><tbody>
-      ${t.rfqs.map(r => `<tr><td>${subName(t, r.sub, r)}</td><td class="nowrap">${callCell(r)}</td><td>${esc(r.status)}</td><td>${fmt(r.sent)}</td><td>${fmt(r.due)}</td><td>${fmt(r.responded)}</td><td>${r.quote ? '$' + Number(r.quote).toLocaleString('en-AU') : ''}</td><td class="small">${esc(r.chase)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No RFQs logged.</td></tr>'}
-      </tbody></table></div></section>`;
-  }
 
   /* ------- subbie card: who they are, call or email them, log how it went (team only; live data comes from Portal.gs) */
   const telHref = ph => 'tel:' + String(ph).replace(/[^\d+]/g, '').replace(/^0/, '+61');
@@ -764,16 +751,15 @@
         <section class="card"><div class="row"><h3 style="margin:0">Where ${esc(t.trade.toLowerCase())} is at</h3><span class="sp"></span>${team() && t.status ? '<span class="flag">Sheet status: ' + esc(t.status) + '</span>' : ''}</div>
           ${stepper(t.phase, true)}${gateChips(t)}
           ${t.quotesDue ? '<div class="small muted" style="margin-top:8px">Subbie quotes due ' + fmt(t.quotesDue) + (t.delivered ? ' · delivered ' + fmt(t.delivered) : '') + '</div>' : ''}</section>
-        ${team() && window.WQQuotes ? window.WQQuotes.section(t, P) : ''}
+        ${team() && t.rfqs ? window.WQSubchat.section(t, { name: (t, r) => subName(t, r.sub, r), call: r => r.contact && !r.contact.missing ? callCell(r) : '', analyse: window.WQQuotes.section(t, P) }) : ''}
         <section class="card"><h3>Actions for ${esc(t.trade.toLowerCase())}</h3>${actionsTable(P.actions, t.id)}</section>
-        ${emailTable(t)}
-        ${rfqTable(t)}
         <section class="card"><h3>Activity</h3><ul class="tl">${(t.timeline || []).map(e => `<li><span class="d">${fmt(e.at)}</span><span>${esc(e.text)}</span></li>`).join('') || '<li><span></span><span class="muted">Nothing yet.</span></li>'}</ul></section>
       </div>${chatPanel(t.id)}</div>`);
     bindShell();
     bindActions(rerender);
     bindSubs(t);
     if (team() && window.WQQuotes) window.WQQuotes.bind(app, t, P, { api, toast, reload: reloadProject, rerender });
+    if (team() && t.rfqs) window.WQSubchat.bind(app, t, P, { api, toast, reload: reloadProject, rerender, download: (b, t, sub, name) => { b.dataset.qget = name; b.dataset.sub = sub; return window.WQQuotes.download(b, { api, toast }, P, t); } });
     bindChat(t.id, rerender);
   }
 

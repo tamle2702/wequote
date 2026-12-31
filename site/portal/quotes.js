@@ -156,10 +156,10 @@
   function section(t, P) {
     if (!t.quotes) return '';                                   // older backend: the page works as before
     const r = ranked(t), none = t.quotes.filter(q => !q.amt), w = waiting(t);
-    return `<section class="card qsec"><h3>Quotes and recommendation</h3>${steps(t)}${decision(t, P)}
+    return `<div class="qsec">${steps(t)}${decision(t, P)}
       ${r.length > 1 ? `<div class="qrepb"><div><b>Comparison report</b><span>Prices, terms and what to check, with ${r.length === 2 ? 'both' : 'all ' + r.length} quotes attached in one PDF.</span></div><button type="button" class="btn ghost" data-qrep>Make the report</button></div>` : r.length ? '<p class="qnote">You can make a comparison report once a second quote is in.</p>' : ''}
       ${t.quotes.length ? `<div class="qlist">${r.concat(none).map((q, i) => quoteRow(q, t, i)).join('')}</div>` : `<p class="muted">${t.invited ? 'No quotes in yet.' : 'This trade hasn\'t gone out to subbies yet.'}</p>`}
-      ${w.length && (t.rec || {}).status !== 'Sent' ? `<p class="qwait"><b>No price yet:</b> ${w.map(x => `<button type="button" class="sublink plain" data-qedit="${esc(x.id)}" title="Enter their price">${esc(x.sub)}</button>`).join(', ')}. Press a name to enter a price that came by phone or text.</p>` : ''}</section>`;
+      ${w.length && (t.rec || {}).status !== 'Sent' ? `<p class="qwait"><b>No price yet:</b> ${w.map(x => `<button type="button" class="sublink plain" data-qedit="${esc(x.id)}" title="Enter their price">${esc(x.sub)}</button>`).join(', ')}. Press a name to enter a price that came by phone or text.</p>` : ''}</div>`;
   }
 
   function editor(t, rfqId, run, P, ctx, name) {
@@ -261,5 +261,5 @@
     else if (b.op === 'send') { Object.assign(r, { status: 'Sent', message: b.message, to: p.person.name, sentAt: today }); t.phase = 4; t.delivered = today; t.status = 'Delivered'; return { to: p.person.name + ' (sample, nothing was emailed)' }; }
     return {};
   }
-  window.WQQuotes = { section, bind, summary, demo };
+  window.WQQuotes = { section, bind, summary, demo, download };
 })();
