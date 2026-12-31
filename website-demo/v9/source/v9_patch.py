@@ -33,7 +33,7 @@ def corner(m):
     return m.group(0) if '%' in v or re.fullmatch(r'[0-6]px', v) or ' ' in v else m.group(1) + '4px'
 s = re.sub(r'(border-radius:\s*)([^;}"!{]+)', corner, s)
 rep('<section style="background: #E8262C; color: #FFFFFF">', '<section class="ftIn9">', 7)
-rep('</helmet>', '<style>\n' + rd('home_v9.css') + rd('pages_v9.css') + '</style>\n</helmet>')
+rep('</helmet>', '<style>\n' + rd('home_v9.css') + rd('pages_v9.css') + rd('client_dash.css') + '</style>\n</helmet>')
 
 # 3. one typeface (Host Grotesk). Plus Jakarta Sans stays for the logo; the other two are the subbies' own quotes.
 s, n = re.subn(r'<link href="https://fonts\.googleapis\.com/css2[^"]*" rel="stylesheet">',
@@ -113,6 +113,24 @@ rep("['Needs your OK', '#E8262C', '#FFFFFF']", "['Needs your OK', 'transparent',
 rep("['Done', '#E3F4E8', '#1C7C3C']; if (t.urgent) return ['Urgent · flagged', '#121212', '#FFFFFF']; return [PH[t.phase], '#F5F5F2', '#8A2A27']", "['Done', 'transparent', '#1F7A4D']; if (t.urgent) return ['Urgent, flagged', 'transparent', '#C81A20']; return [PH[t.phase], 'transparent', '#5E5E5A']")
 rep("bg: x[1] ? '#E3F4E8' : '#F6EEEE', fg: x[1] ? '#1C7C3C' : '#6A6A66'", "bg: 'transparent', fg: x[1] ? '#1F7A4D' : '#6A6A66'")
 rep("fg: x[2], bg: i === 1 && x[0]", "fg: i === 1 && x[0] ? '#E8262C' : '#121212', bg: i === 1 && x[0]")
+
+# 10. client dashboard, second pass: its own top bar, what needs you first, quotes as slips (client_dash.py + client_dash.css)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import client_dash
+a = s.index('<!-- ACCOUNT -->'); b = s.index('<!-- PAYMENTS -->', a)
+s = s[:a] + client_dash.build(s[a:b]) + s[b:]
+rep("    const isNew = !!s.acNew;\n    return Object.assign(foldVals, {", client_dash.VALUES + "    const isNew = !!s.acNew;\n    return Object.assign(foldVals, cd, {")
+rep("Report and original quotes are below and in your inbox.", "The report and original quotes are on this page and in your inbox.")
+rep("ln: i < T.phase ? '#121212' : '#DCDCD8', bg: past", "ln: past ? '#121212' : '#DCDCD8', bg: past")
+rep("(f.link ? '🔗 ' : '📎 ') + f.name", "f.name"); rep("(a.link ? '🔗 ' : '📎 ') + a.name", "a.name"); rep("'🎙️ Voice note'", "'Voice note'")
+rep("  acSample() {\n    const ps = this.acSample0();", client_dash.DATES + "  acSample() {\n    const ps = this.acShift(this.acSample0());")
+rep("acReceipts: [{ what: 'Office fit-out, Level 3 · services · 2 trades'", "acReceipts: this.acShift([{ what: 'Office fit-out, Level 3 · services · 2 trades'")
+rep("date: 'Mon 23 Nov 2026', amt: '$295.00' }] });", "date: 'Mon 23 Nov 2026', amt: '$295.00' }]) });")
+
+# 11. special requests: anything that isn't on the trade list (special.py)
+import special
+s = special.build(s, sys.exit)
+rep('</style>\n</helmet>', special.CSS + '</style>\n</helmet>')
 
 os.makedirs(os.path.dirname(os.path.abspath(sys.argv[2])), exist_ok=True)
 open(sys.argv[2], 'w', encoding='utf-8').write(s)

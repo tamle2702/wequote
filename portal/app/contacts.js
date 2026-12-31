@@ -8,7 +8,9 @@
   'use strict';
   let H = null;                       // helpers from ops.js, set on each render
   const DB = () => H.DB();
-  let cSel = '', cQ = '', cType = 'All', cKind = 'People', cTrade = '', cSort = 'name', cDir = 1, cEdit = false, cAdd = false, cCall = null;
+  let cSel = '', cQ = '', cType = 'All', cKind = 'Companies', cTrade = '', cSort = 'name', cDir = 1, cCall = null, cMore = 40, cDue = false;
+  const DX = () => window.WQCoDocs.use(H);
+  const cOpen = {};                   // companies showing all of their people
 
   /* ---------------------------------------------------------------- sample data (fictional) */
   const P = (id, name, co, title, type, mob, off, email, x) => Object.assign({ id, kind: 'Person', name, co, title, type, mob, off, email, trades: [], quals: '', area: '', src: '', hs: '', last: '', about: [], log: [] }, x || {});
@@ -52,7 +54,7 @@
       P('CON-9114', 'Avery Jones', 'CON-9013', 'Branch Manager', 'Supplier', '0491 571 433', '03 5550 7710', 'avery@limahire.example', { src: 'Our supplier (sample)', last: a(-30) })
     ];
   }
-  function list() { const d = DB(); if (!d.contacts) { d.contacts = seed(); H.save(); } return d.contacts; }
+  function list() { const d = DB(); if (!d.contacts) d.contacts = seed(); if (!LIVE() && !d.docsV) { d.docsV = 1; DX().seed(d.contacts); H.save(); } return d.contacts; }
   const byId = id => list().find(c => c.id === id);
   const coName = c => c.kind === 'Company' ? '' : (byId(c.co) || {}).name || '';
   const people = co => list().filter(c => c.co === co.id);
@@ -94,68 +96,145 @@
   /* ---------------------------------------------------------------- list */
   const TYPES = ['All', 'Client', 'Subcontractor', 'Supplier'];
   const TYPE_L = { All: 'All', Client: 'Clients', Subcontractor: 'Subcontractors', Supplier: 'Suppliers' };
-  const SORTS = [['name', 'Name'], ['co', 'Company'], ['title', 'Title / position'], ['type', 'Client / subbie / supplier'], ['trade', 'Qualified on'], ['mob', 'Mobile'], ['off', 'Office phone'], ['email', 'Email'], ['last', 'Last contact']];
-  const keyOf = (c, k) => k === 'co' ? coName(c) || c.name : k === 'trade' ? (c.trades[0] || 'zzz') : k === 'last' ? c.last || '' : (c[k] || '');
+  const SORTS = [['name', 'Name'], ['last', 'Last contact']];
+  const LIVE = () => H.live && H.live.on();
   const typeCls = t => t === 'Client' ? 'blue' : t === 'Subcontractor' ? 'green' : 'amber';
   const initials = n => n.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   function callA(c, which, cls) {
     const ph = c[which]; if (!ph) return '<span class="tiny">–</span>';
-    return `<a class="ctcall ${cls || ''}" href="${H.esc(H.callHref({ ph, hs: c.hs }))}" data-ccall="${c.id}|${which}" title="Call ${H.esc(ph)}">📞 <span>${H.esc(ph)}</span></a>`;
+    return `<a class="ctcall ${cls || ''}" href="${H.esc(H.callHref({ ph, hs: c.hs }))}" data-ccall="${c.id}|${which}" title="Call ${H.esc(ph)}"><span>${H.esc(ph)}</span></a>`;
   }
-  function filtered() {
-    const q = cQ.trim().toLowerCase();
-    return list().filter(c => (cKind === 'All' || (cKind === 'People' ? c.kind === 'Person' : c.kind === 'Company')) && (cType === 'All' || c.type === cType) && (!cTrade || c.trades.includes(cTrade)) &&
-      (!q || [c.name, coName(c), c.title, c.email, c.mob, c.off, c.quals, c.area, c.trades.join(' ')].join(' ').toLowerCase().includes(q)))
-      .sort((a, b) => { const x = String(keyOf(a, cSort)).toLowerCase(), y = String(keyOf(b, cSort)).toLowerCase(); return (cSort === 'last' ? (x < y ? 1 : x > y ? -1 : 0) : (x < y ? -1 : x > y ? 1 : 0)) * cDir || a.name.localeCompare(b.name); });
+  const has = (c, q) => [c.abn, c.name, c.title, c.email, c.mob, c.off, c.quals, c.area, c.trades.join(' ')].join(' ').toLowerCase().includes(q) || (/^[\d +]{3,}$/.test(q) && [c.mob, c.off].some(p => (p || '').replace(/\D/g, '').includes(q.replace(/\D/g, ''))));
+  const bySort = (a, b) => cSort === 'last' && (a.last || '') !== (b.last || '') ? ((a.last || '') < (b.last || '') ? 1 : -1) : a.name.localeCompare(b.name);
+  const okType = c => (cType === 'All' || c.type === cType);
+  const okTrade = (c, co) => !cTrade || c.trades.includes(cTrade) || !!(co && co.trades.includes(cTrade));
+  /* companies, each with its people. A search that hits the company shows everyone there; one that hits a person shows just them. */
+  function grouped() {
+    const q = cQ.trim().toLowerCase(), by = {}, out = [];
+    list().forEach(c => { if (c.kind === 'Person') (by[c.co && byId2[c.co] ? c.co : ''] = by[c.co && byId2[c.co] ? c.co : ''] || []).push(c); });
+    list().forEach(c => {
+      if (c.kind !== 'Company' || !okType(c) || (cDue && !DX().flag(c))) return;
+      const all = (by[c.id] || []).sort((a, b) => a.name.localeCompare(b.name));
+      if (cTrade && !okTrade(c) && !all.some(p => okTrade(p))) return;
+      if (!q || has(c, q)) out.push({ c, ppl: all, all: all.length });
+      else { const hit = all.filter(p => has(p, q)); if (hit.length) out.push({ c, ppl: hit, all: all.length, hit: true }); }
+    });
+    out.sort((a, b) => (q ? 0 : (b.all > 0) - (a.all > 0)) || bySort(a.c, b.c)); // companies where we know someone come first
+    const loose = (by[''] || []).filter(p => okType(p) && okTrade(p) && (!q || has(p, q))).sort(bySort);
+    if (loose.length && !cDue) out.push({ c: null, ppl: loose, all: loose.length });
+    return out;
   }
+  let byId2 = {};
   function listView() {
-    const all = list(), ppl = all.filter(c => c.kind === 'Person');
-    const trades = [...new Set(all.flatMap(c => c.trades))].sort();
-    const rows = filtered();
-    const th = (k, l, cls) => `<th class="${cls || ''}"><button type="button" class="ctsort ${cSort === k ? 'on' : ''}" data-csort="${k}">${l}${cSort === k ? (cDir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`;
-    const cfg = H.callCfg();
-    return H.head('Contacts', 'Clients, subcontractors and suppliers in one place. Search, sort, tap to call, and open anyone for the full picture.', H.sample + ` <span class="flag ${cfg.portalId ? 'green' : ''}">HubSpot: ${cfg.portalId ? 'connected' : 'not connected (demo)'}</span>`) +
-      H.kpis([H.kpi(ppl.length, 'People', '', all.length - ppl.length + ' companies'), H.kpi(all.filter(c => c.type === 'Client').length, 'Clients', '', 'people and companies'), H.kpi(all.filter(c => c.type === 'Subcontractor').length, 'Subcontractors', '', trades.length + ' trades covered'), H.kpi(all.filter(c => c.type === 'Supplier').length, 'Suppliers', '', ''), H.kpi(ppl.filter(c => c.about.length).length, 'With "About them" notes', '', 'from calls, approved by you')]) +
-      `<section class="ocard ctbar">
-        <div class="ctrow"><input class="inp" id="ctq" type="search" placeholder="Search name, company, phone, email, trade…" value="${H.esc(cQ)}" autocomplete="off">
-          <button type="button" class="btn sm" data-cadd>+ Add contact</button><button type="button" class="btn ghost sm" data-cexp>Export for HubSpot (CSV)</button></div>
-        <div class="ctrow"><div class="chips">${TYPES.map(t => `<button type="button" class="chip ${cType === t ? 'on' : ''}" data-ctype="${t}">${TYPE_L[t]}<span class="c">${t === 'All' ? all.length : all.filter(c => c.type === t).length}</span></button>`).join('')}</div>
-          <div class="seg">${['People', 'Companies', 'All'].map(k => `<button type="button" class="${cKind === k ? 'on' : ''}" data-ckind="${k}">${k}</button>`).join('')}</div>
-          <select class="inp sm ctsel" id="cttrade"><option value="">All trades</option>${trades.map(t => `<option ${cTrade === t ? 'selected' : ''}>${H.esc(t)}</option>`).join('')}</select>
-          <select class="inp sm ctsel" id="ctsortsel">${SORTS.map(([k, l]) => `<option value="${k}" ${cSort === k ? 'selected' : ''}>Sort: ${l}</option>`).join('')}</select>
-          <button type="button" class="btn ghost sm" data-cdir title="Reverse order">${cDir > 0 ? 'A→Z' : 'Z→A'}</button></div>
-        ${cAdd ? addForm() : ''}
-      </section>` +
-      `<div class="tscroll"><table class="tbl otbl cttbl"><thead><tr>${th('name', 'Name')}${th('type', 'Type')}${th('title', 'Title', 'cth')}${th('mob', 'Mobile')}${th('off', 'Office', 'cth')}${th('email', 'Email', 'cth')}${th('trade', 'Qualified on')}${th('last', 'Last contact', 'cth')}</tr></thead><tbody>
-      ${rows.map(c => `<tr class="ctr" data-copen="${c.id}" tabindex="0"><td><div class="ctname"><span class="ctav ${c.kind === 'Company' ? 'co' : ''}">${H.esc(initials(c.name))}</span><div><b>${H.esc(c.name)}</b><small>${H.esc(c.kind === 'Company' ? people(c).length + ' people · ' + (c.area || '') : coName(c) || c.area)}</small></div></div></td>
-        <td>${H.pill(c.type, typeCls(c.type))}</td><td class="cth">${H.esc(c.title || (c.kind === 'Company' ? 'Company' : ''))}</td><td>${callA(c, 'mob')}</td><td class="cth">${callA(c, 'off')}</td>
-        <td class="cth">${c.email ? `<a href="mailto:${H.esc(c.email)}" data-cmail="${c.id}">${H.esc(c.email)}</a>` : ''}</td><td>${c.trades.map(t => `<span class="cttr">${H.esc(t)}</span>`).join('') || `<span class="tiny">${H.esc(c.type === 'Supplier' ? c.quals : '')}</span>`}</td><td class="cth tiny">${c.last ? H.rel(c.last) : ''}</td></tr>`).join('') || `<tr><td colspan="8" class="empty">No contacts match. Clear the search or filters.</td></tr>`}
-      </tbody></table></div>
-      <p class="tiny">Showing ${rows.length} of ${all.length}. Calls open ${H.esc(H.CALL_APPS[cfg.app] || 'your phone app')}${cfg.app === 'hubspot' && !cfg.portalId ? ' once connected; until then your phone app' : ''}. Live: this list is the Operations Sheet "Contacts" tab, synced both ways with HubSpot contacts and companies. Every contact keeps its source and consent basis (Spam Act and Privacy Act).</p>`;
+    const all = list(), ppl = all.filter(c => c.kind === 'Person'), cos = all.filter(c => c.kind === 'Company');
+    byId2 = {}; cos.forEach(c => { byId2[c.id] = c; });
+    const trades = [...new Set(all.flatMap(c => c.trades))].sort(), groups = cKind === 'Companies', due = cos.filter(c => DX().flag(c)).length;
+    if (!due) cDue = false;
+    const flat = groups ? [] : ppl.filter(c => okType(c) && okTrade(c, byId2[c.co]) && (!cQ.trim() || has(c, cQ.trim().toLowerCase()) || coName(c).toLowerCase().includes(cQ.trim().toLowerCase()))).sort(bySort);
+    const gs = groups ? grouped() : [], total = groups ? gs.length : flat.length, nP = groups ? gs.reduce((n, g) => n + g.ppl.length, 0) : 0;
+    const more = total > cMore ? `<button type="button" class="btn ghost cgmore" data-cmore>Show ${Math.min(40, total - cMore)} more</button>` : '';
+    return H.head('Contacts', 'Every company, with the people who work there underneath.', `<button type="button" class="btn" data-cadd="Person">Add person</button> <button type="button" class="btn ghost" data-cadd="Company">Add company</button>`) + AX().html(null) +
+      `<section class="cgbar"><input class="inp" id="ctq" type="search" placeholder="Search a company, person, phone, email or trade" aria-label="Search contacts" value="${H.esc(cQ)}" autocomplete="off">
+        <div class="ctrow"><div class="seg">${[['Companies', 'By company'], ['People', 'People only']].map(([k, l]) => `<button type="button" class="${cKind === k ? 'on' : ''}" data-ckind="${k}" aria-pressed="${cKind === k}">${l}</button>`).join('')}</div>
+          <div class="chips">${TYPES.map(t => `<button type="button" class="chip ${cType === t ? 'on' : ''}" data-ctype="${t}">${TYPE_L[t]}<span class="c">${(groups ? cos : ppl).filter(c => t === 'All' || c.type === t).length}</span></button>`).join('')}${groups && due ? `<button type="button" class="chip ${cDue ? 'on' : ''}" data-cdue aria-pressed="${cDue}">Insurance due<span class="c">${due}</span></button>` : ''}</div>
+          <select class="inp ctsel" id="cttrade" aria-label="Trade"><option value="">All trades</option>${trades.map(t => `<option ${cTrade === t ? 'selected' : ''}>${H.esc(t)}</option>`).join('')}</select>
+          <select class="inp ctsel" id="ctsortsel" aria-label="Sort by">${SORTS.map(([k, l]) => `<option value="${k}" ${cSort === k ? 'selected' : ''}>Sort by ${l.toLowerCase()}</option>`).join('')}</select></div>
+        <p class="cgcount" aria-live="polite">${groups ? `${gs.filter(g => g.c).length} ${gs.filter(g => g.c).length === 1 ? 'company' : 'companies'}, ${nP} ${nP === 1 ? 'person' : 'people'}` : `${total} ${total === 1 ? 'person' : 'people'}`}</p></section>` +
+      (groups ? `<div class="cgs">${gs.slice(0, cMore).map(groupRow).join('')}</div>` : `<ul class="cgp flat">${flat.slice(0, cMore).map(p => personRow(p, true)).join('')}</ul>`) +
+      (total ? more : '<p class="empty">No contacts match. Clear the search or the filters.</p>') +
+      `<p class="tiny cgfoot">Every contact keeps where we got it and whether they agreed to hear from us. <button type="button" class="sublink plain" data-cexp>Export people for HubSpot (CSV)</button></p>`;
   }
-  function addForm() {
-    const cos = list().filter(c => c.kind === 'Company');
-    return `<form class="ctadd" data-caddf><div class="ctgrid">
-      <label>Name<input class="inp" name="name" required></label>
-      <label>Person or company<select class="inp" name="kind"><option>Person</option><option>Company</option></select></label>
-      <label>Type<select class="inp" name="type"><option>Client</option><option>Subcontractor</option><option>Supplier</option></select></label>
-      <label>Company<select class="inp" name="co"><option value="">(none)</option>${cos.map(c => `<option value="${c.id}">${H.esc(c.name)}</option>`).join('')}</select></label>
-      <label>Title / position<input class="inp" name="title"></label>
-      <label>Mobile<input class="inp" name="mob" inputmode="tel"></label>
-      <label>Office phone<input class="inp" name="off" inputmode="tel"></label>
-      <label>Email<input class="inp" name="email" type="email"></label>
-      <label>Qualified on (trades, comma separated)<input class="inp" name="trades" placeholder="e.g. Painting, Plasterboard"></label>
-      <label>Source and consent<input class="inp" name="src" placeholder="e.g. Met at site; agreed to receive RFQs" required></label>
-    </div><div class="row" style="gap:6px"><button class="btn sm">Save contact</button><button type="button" class="btn ghost sm" data-caddx>Cancel</button></div></form>`;
+  const mark = t => { const q = cQ.trim(), i = q ? String(t).toLowerCase().indexOf(q.toLowerCase()) : -1; return i < 0 ? H.esc(t) : H.esc(t.slice(0, i)) + '<mark>' + H.esc(t.slice(i, i + q.length)) + '</mark>' + H.esc(t.slice(i + q.length)); };
+  const reach = c => { const ph = c.mob ? 'mob' : 'off'; return `<span class="cgph">${c[ph] ? `<a href="${H.esc(H.callHref({ ph: c[ph], hs: c.hs }))}" data-ccall="${c.id}|${ph}" aria-label="Call ${H.esc(c.name)} on ${H.esc(c[ph])}">${mark(c[ph])}</a>` : ''}</span><span class="cgem">${c.email ? `<a href="mailto:${H.esc(c.email)}" data-cmail="${c.id}">${mark(c.email)}</a>` : ''}</span>`; };
+  function groupRow(g) {
+    const c = g.c, open = !c || g.hit || cOpen[c.id] || g.ppl.length <= 5, show = open ? g.ppl : g.ppl.slice(0, 4);
+    const meta = c && [c.type, c.trades.join(', '), c.area].filter(Boolean).join(', '), fl = c && DX().flag(c);
+    return `<section class="cg"${c ? ` aria-label="${H.esc(c.name)}"` : ''}>
+      <div class="cgh">${c ? `<button type="button" class="cgn" data-copen="${c.id}">${mark(c.name)}</button><span class="cgm">${mark(meta)}${fl ? `<b class="cgfl">${H.esc(fl)}</b>` : ''}</span>${reach(c)}<button type="button" class="cgadd" data-cadd="Person" data-cco="${c.id}" aria-label="Add a person at ${H.esc(c.name)}">Add person</button>`
+        : '<b class="cgn">No company yet</b><span class="cgm">People who have left, or work for themselves</span>'}</div>
+      ${show.length ? `<ul class="cgp">${show.map(p => personRow(p)).join('')}</ul>` : ''}
+      ${!open ? `<button type="button" class="cgall" data-cgall="${c.id}">Show all ${g.ppl.length} people</button>` : g.hit && g.all > g.ppl.length ? `<p class="cgall">${g.ppl.length} of ${g.all} people here match</p>` : ''}</section>`;
+  }
+  const personRow = (p, co) => `<li><button type="button" class="cgpn" data-copen="${p.id}">${mark(p.name)}</button><span class="cgm">${mark([p.title, co ? coName(p) : ''].filter(Boolean).join(', '))}</span>${reach(p)}<button type="button" class="cgadd" data-cedit="${p.id}" aria-label="Edit ${H.esc(p.name)}">Edit</button></li>`;
+
+  /* ---------------------------------------------------------------- add, edit, move: one side form */
+  function editor(re, el, kind, c, coId) {
+    const old = document.getElementById('ctdlg'); if (old) old.remove();
+    const live = LIVE(), isCo = kind === 'Company', co = c ? byId(c.co) : byId(coId), cos = list().filter(x => x.kind === 'Company');
+    const f = (l, n, v, x) => `<label>${l}<input class="inp" name="${n}" value="${H.esc(v || '')}" ${x || ''}></label>`;
+    const types = (live && isCo ? ['Client', 'Subcontractor'] : ['Client', 'Subcontractor', 'Supplier']);
+    const codes = [...new Set(cos.filter(x => x.type === 'Subcontractor').map(x => x.trades[0]).filter(Boolean))].sort();
+    const d = document.createElement('dialog'); d.id = 'ctdlg'; d.className = 'sdlg'; d.setAttribute('aria-labelledby', 'cdh');
+    d.innerHTML = `<div class="sdtop"><div><h2 id="cdh">${c ? H.esc(c.name) : isCo ? 'Add a company' : 'Add a person'}</h2>${c ? '<p>Edit details</p>' : co ? `<p>at ${H.esc(co.name)}</p>` : ''}</div><button type="button" class="sdx" aria-label="Close">✕</button></div>
+      <form class="cdf">${isCo ? (c ? '' : f('Company name', 'name', '', 'required maxlength="120"')) : f('Name', 'name', c && c.name, 'required maxlength="120"') + f('Job title', 'title', c && c.title) +
+          `<label>Company<input class="inp" name="co" list="cdcos" autocomplete="off" value="${H.esc(co ? co.name : '')}" placeholder="Start typing a company"><datalist id="cdcos">${cos.map(x => `<option value="${H.esc(x.name)}"></option>`).join('')}</datalist></label>
+          <p class="cdmove" hidden></p>`}
+        ${c ? '' : `<label${co ? ' hidden' : ''}>Type<select class="inp" name="type">${types.map(t => `<option ${co && co.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`}
+        ${live || isCo ? f('Phone', 'phone', c && (c.mob || c.off), 'type="tel"') : f('Mobile', 'mob', c && c.mob, 'type="tel"') + f('Office phone', 'off', c && c.off, 'type="tel"')}
+        ${f('Email', 'email', c && c.email, 'type="email"')}
+        ${isCo ? f('ABN', 'abn', c && c.abn, 'inputmode="numeric" autocomplete="off" placeholder="11 digits"') : ''}
+        ${isCo ? f('Works in', 'area', c && c.area) + (c ? '' : `<label data-tr hidden>Trade<select class="inp" name="trade"><option value="">Not sure yet</option>${codes.map(t => `<option>${H.esc(t)}</option>`).join('')}</select></label>`) : ''}
+        ${c ? '' : f('Where did we get this contact, and are they happy to hear from us?', 'src', '', 'required placeholder="Met on site, said to email quotes"')}
+        <p class="sdwarn" role="alert" hidden></p><button class="btn">${c ? 'Save changes' : isCo ? 'Add company' : 'Add person'}</button></form>`;
+    document.body.appendChild(d);
+    const F = d.querySelector('form'), warn = m => { const w = d.querySelector('.sdwarn'); w.textContent = m; w.hidden = !m; }, val = n => F[n] ? F[n].value.trim() : '';
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('mousedown', e => { if (e.target === d) d.close(); });
+    d.querySelector('.sdx').onclick = () => d.close();
+    const pick = () => { const n = val('co').toLowerCase(); return n ? cos.find(x => x.name.toLowerCase() === n) || null : undefined; }; // null = typed but not in the list
+    let swapped = false;
+    F.oninput = () => warn('');
+    if (F.co && c) F.co.oninput = () => {
+      const to = pick(), m = d.querySelector('.cdmove'), moved = to !== null && (to ? to.id : '') !== (co ? co.id : '');
+      m.hidden = !moved;
+      if (moved) m.textContent = to ? `Moving from ${co ? co.name : 'no company'} to ${to.name}. Add their new work details below. The old ones stay in their history.` : `This takes them out of ${co ? co.name : 'their company'}. They stay in your contacts under No company yet.`;
+      if (moved && !swapped) { swapped = true; F.email.value = ''; if (F.off) F.off.value = ''; else if (!c.mob) F.phone.value = ''; }          // the old work email and desk phone no longer reach them
+      if (!moved && swapped) { swapped = false; F.email.value = c.email || ''; if (F.off) F.off.value = c.off || ''; else F.phone.value = c.mob || c.off || ''; }
+    };
+    if (F.type && isCo) { const t = () => { const l = d.querySelector('[data-tr]'); if (l) l.hidden = F.type.value !== 'Subcontractor'; }; F.type.onchange = t; t(); }
+    F.onsubmit = async e => {
+      e.preventDefault(); warn('');
+      const to = F.co ? pick() : undefined;
+      if (to === null) { warn('That company isn\'t in the list yet. Pick one from the list, or add the company first.'); F.co.focus(); return; }
+      if (isCo && !c && cos.some(x => x.name.toLowerCase() === val('name').toLowerCase())) { warn('That company is already in the list.'); return; }
+      const abn = val('abn'), abnNew = isCo && abn !== ((c && c.abn) || '');
+      if (abnNew && abn && !DX().abnOk(abn)) { warn('That ABN isn\'t right. Check the 11 digits.'); F.abn.focus(); return; }
+      const ph = val('phone'), isMob = /^(\+?61|0)4/.test(ph.replace(/[^\d+]/g, '')), split = F.phone ? { mob: isMob ? ph : '', off: isMob ? '' : ph } : { mob: val('mob'), off: val('off') };
+      const type = to ? to.type : c ? c.type : F.type.value, btn = F.querySelector('button.btn'); btn.disabled = true;
+      const next = Object.assign({ email: val('email'), last: c ? c.last : '' }, split, isCo ? { area: val('area'), abn: abn ? (abnNew ? DX().abnShow(abn) : abn) : '' } : { name: val('name'), title: val('title'), co: to ? to.id : '', type });
+      let r = {};
+      try {
+        if (live) r = await H.live.call('p.contact', { op: (c ? 'save' : 'add') + (isCo ? 'Company' : 'Person'), id: c ? c.id : '', item: { name: val('name'), title: next.title, co: next.co, type, phone: ph, email: next.email, area: next.area, abn: abnNew ? abn : undefined, trade: type === 'Subcontractor' ? val('trade') : '', src: val('src') } });
+      } catch (x) { btn.disabled = false; warn(x.message || 'Not saved. Please try again.'); return; }
+      let msg, t = c;
+      const say = x => t.log.push({ by: H.me ? H.me() : 'Tam', at: H.nowStamp(), type: 'note', text: x });
+      if (c) {
+        c.log = c.log || [];
+        const moved = !isCo && next.co !== (co ? c.co : '');
+        if (moved) {
+          const was = [c.title, c.email, c.off].filter(Boolean).join(', ');
+          if (live) c.note = [r.note, c.note].filter(Boolean).join('\n'); // kept in the Sheet, not in this browser
+          else say((to ? `Moved from ${co ? co.name : 'no company'} to ${to.name}.` : `Left ${co ? co.name : 'their company'}.`) + (was ? ' Was: ' + was + '.' : ''));
+        } else say('Details updated.');
+        Object.assign(c, next);
+        msg = moved ? (to ? `${c.name} is now at ${to.name}` : `${c.name} has no company now`) : 'Saved';
+        if (r.login) msg += '. They still have a client sign-in for the old company: turn it off in the P_Users tab.';
+      } else {
+        t = (isCo ? C : P)(r.id || 'CON-' + (list().reduce((m, x) => Math.max(m, +((x.id.match(/^CON-(\d+)$/) || [])[1] || 0)), 9200) + 1), val('name'), isCo ? type : next.co, isCo ? next.off || next.mob : next.title, isCo ? next.email : type);
+        Object.assign(t, next, { name: val('name'), type, src: val('src'), trades: isCo && type === 'Subcontractor' && val('trade') ? [val('trade')] : [] });
+        if (isCo) { t.off = ph; t.mob = ''; }
+        say('Contact added.'); list().push(t); cOpen[t.co || t.id] = true;
+        msg = `${t.name} added`;
+      }
+      H.save(); d.close(); re(msg);
+    };
+    d.showModal();
   }
 
   /* ---------------------------------------------------------------- detail */
-  function field(l, v, name, c) {
-    if (cEdit && name) return `<tr><th>${l}</th><td><input class="inp sm" name="${name}" value="${H.esc(name === 'trades' ? c.trades.join(', ') : c[name] || '')}"></td></tr>`;
-    return `<tr><th>${l}</th><td>${v || '<span class="tiny">–</span>'}</td></tr>`;
-  }
+  function field(l, v) { return `<tr><th>${l}</th><td>${v || '<span class="tiny">–</span>'}</td></tr>`; }
   function detail(c) {
-    const co = byId(c.co), cfg = H.callCfg(), isCo = c.kind === 'Company';
+    const co = byId(c.co), isCo = c.kind === 'Company';
     const d = DB(), links = [];
     if (c.type === 'Subcontractor') { const nm = (isCo ? c : co || {}).q; if (nm) d.quotes.forEach(q => q.quotes.forEach(x => { if (x.sub === nm) links.push(`<li><a href="#/quotes">${H.esc(q.trade)} · ${H.esc((d.jobs.find(j => j.id === q.job) || {}).name || q.job)}</a><span>${H.money(x.amt)}${q.rec === nm ? ' · recommended' : ''}</span></li>`); })); }
     if (c.type === 'Client') { const cus = (isCo ? c : co || {}).cus; if (cus) d.jobs.filter(j => j.client === cus).forEach(j => links.push(`<li><a href="#/p/${encodeURIComponent(j.id)}">${H.esc(j.name)}, ${H.esc(j.suburb)}</a><span>${H.esc(j.stage)}</span></li>`)); }
@@ -165,22 +244,22 @@
       <div class="cthead"><span class="ctav big ${isCo ? 'co' : ''}">${H.esc(initials(c.name))}</span><div class="cth-t"><h1>${H.esc(c.name)}</h1>
         <p>${H.esc(c.title || (isCo ? 'Company' : ''))}${co ? ` · <a href="#/contacts" data-copen="${co.id}">${H.esc(co.name)}</a>` : ''}</p>
         <div class="row" style="gap:6px;flex-wrap:wrap">${H.pill(c.type, typeCls(c.type))}${c.trades.map(t => `<span class="cttr">${H.esc(t)}</span>`).join('')}<span class="flag">${H.esc(c.id)}</span></div></div>
-        <div class="cth-a">${c.mob ? callA(c, 'mob', 'btn') : ''}${c.off ? callA(c, 'off', 'btn ghost') : ''}${c.email ? `<a class="btn ghost sm" href="mailto:${H.esc(c.email)}" data-cmail="${c.id}">✉️ Email</a>` : ''}<button type="button" class="btn ghost sm" data-cedit>${cEdit ? 'Cancel edit' : '✎ Edit'}</button></div></div>
-      ${cCall && cCall.id === c.id ? callPanel(c) : ''}
+        <div class="cth-a">${c.mob ? callA(c, 'mob', 'btn') : ''}${c.off ? callA(c, 'off', 'btn ghost') : ''}${c.email ? `<a class="btn ghost sm" href="mailto:${H.esc(c.email)}" data-cmail="${c.id}">Email</a>` : ''}<button type="button" class="btn ghost sm" data-cedit="${c.id}">Edit</button></div></div>
+      ${cCall && cCall.id === c.id ? callPanel(c) : ''}${AX().html(c)}
       <div class="ogrid2 ctgrid2"><div>
-        ${H.card('Details', `<form data-cform><table class="tbl ctkv"><tbody>
-          ${field('Client / subbie / supplier', H.esc(c.type))}${field('Title / position', H.esc(c.title), isCo ? '' : 'title', c)}${field('Company', co ? H.esc(co.name) : isCo ? H.esc(c.name) : '')}
-          ${field('Mobile', c.mob ? callA(c, 'mob') : '', 'mob', c)}${field('Office phone', c.off ? callA(c, 'off') : '', 'off', c)}${field('Email', c.email ? `<a href="mailto:${H.esc(c.email)}">${H.esc(c.email)}</a>` : '', 'email', c)}
-          ${field('Qualified on', c.trades.map(H.esc).join(', '), 'trades', c)}${field('Licences, tickets, specialties', H.esc(c.quals), 'quals', c)}${field('Areas', H.esc(c.area), 'area', c)}
-          ${field('Source and consent', H.esc(c.src), 'src', c)}${field('HubSpot record', c.hs ? H.esc(c.hs) : `<span class="tiny">Created on first sync${cfg.portalId ? '' : ' (HubSpot not connected yet)'}</span>`)}${field('Last contact', c.last ? H.fd(c.last) + ' · ' + H.rel(c.last) : '')}
-          </tbody></table>${cEdit ? '<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm">Save changes</button></div>' : ''}</form>`) +
-        (isCo ? H.card('People at ' + H.esc(c.name), `<ul class="ctppl">${people(c).map(p => `<li data-copen="${p.id}" tabindex="0"><span class="ctav">${H.esc(initials(p.name))}</span><div><b>${H.esc(p.name)}</b><small>${H.esc(p.title)}</small></div>${callA(p, 'mob')}</li>`).join('') || '<li class="empty">No people added yet.</li>'}</ul>`) : '') +
+        ${H.card('Details', `<table class="tbl ctkv"><tbody>
+          ${field('Client / subbie / supplier', H.esc(c.type))}${field('Title / position', H.esc(c.title))}${field('Company', co ? H.esc(co.name) : isCo ? H.esc(c.name) : '')}${isCo ? field('ABN', c.abn ? H.esc(c.abn) + (DX().abnOk(c.abn) ? ` <a href="https://abr.business.gov.au/ABN/View?abn=${c.abn.replace(/\D/g, '')}" target="_blank" rel="noopener">Check on ABN Lookup</a>` : '') : `<button type="button" class="sublink plain" data-cedit="${c.id}">Add ABN</button>`) : ''}
+          ${field('Mobile', c.mob ? callA(c, 'mob') : '')}${field('Office phone', c.off ? callA(c, 'off') : '')}${field('Email', c.email ? `<a href="mailto:${H.esc(c.email)}">${H.esc(c.email)}</a>` : '')}
+          ${field('Qualified on', c.trades.map(H.esc).join(', '))}${field('Licences, tickets, specialties', H.esc(c.quals))}${field('Areas', H.esc(c.area))}
+          ${field('Source and consent', H.esc(c.src))}${c.hs ? field('HubSpot record', H.esc(c.hs)) : ''}${c.note ? field('Notes', H.esc(c.note)) : ''}${field('Last contact', c.last ? H.fd(c.last) + ' · ' + H.rel(c.last) : '')}
+          </tbody></table>`) +
+        (isCo ? H.card('People at ' + H.esc(c.name), `<ul class="ctppl">${people(c).map(p => `<li data-copen="${p.id}" tabindex="0"><span class="ctav">${H.esc(initials(p.name))}</span><div><b>${H.esc(p.name)}</b><small>${H.esc(p.title)}</small></div>${callA(p, p.mob ? 'mob' : 'off')}</li>`).join('') || '<li class="empty">No people added yet.</li>'}</ul>`, `<button type="button" class="btn ghost sm" data-cadd="Person" data-cco="${c.id}">Add person</button>`) : '') +
         (links.length ? H.card(c.type === 'Client' ? 'Jobs' : 'Quotes on our jobs', `<ul class="ctlinks">${links.join('')}</ul>`) : '')}
       </div><div>
-        ${H.card('About them', `${facts.length ? groups.map(g => `<div class="ctfg"><div class="tiny b">${H.esc(g)}</div><ul class="ctfacts">${facts.map((f, i) => f.k === g ? `<li><span>${H.esc(f.v)}</span><small>${H.esc(f.src)}${f.by === 'Claude' ? ' · from call notes' : ''}</small><button type="button" class="ctx" data-cfdel="${i}" title="Remove this note">×</button></li>` : '').join('')}</ul></div>`).join('') : '<p class="tiny">Nothing yet. Log a call with a transcript and Claude suggests notes here: interests, how they like to work, when to reach them.</p>'}
+        ${isCo ? DX().card(c) : ''}${H.card('About them', `${facts.length ? groups.map(g => `<div class="ctfg"><div class="tiny b">${H.esc(g)}</div><ul class="ctfacts">${facts.map((f, i) => f.k === g ? `<li><span>${H.esc(f.v)}</span><small>${H.esc(f.src)}${f.by === 'Claude' ? ' · from call notes' : ''}</small><button type="button" class="ctx" data-cfdel="${i}" title="Remove this note">×</button></li>` : '').join('')}</ul></div>`).join('') : '<p class="tiny">Nothing yet. Log a call with a transcript and Claude suggests notes here: interests, how they like to work, when to reach them.</p>'}
           <form class="ctfadd" data-cfadd><select class="inp sm" name="k">${['Interests', 'Family & life', 'Communication', 'Availability', 'Work style', 'Business details'].map(k => `<option>${k}</option>`).join('')}</select><input class="inp sm" name="v" placeholder="Add a note about them" required><button class="btn ghost sm">Add</button></form>
           <p class="tiny">Only what helps the working relationship. Health, religion, politics, union membership, ethnicity, sexuality and criminal record are never saved (sensitive information under the Privacy Act), and anyone can ask to see or remove their notes.</p>`) +
-        H.card('Calls, comments and notes', `<form class="ctcom" data-ccom><textarea class="inp" name="t" rows="2" placeholder="Add a comment (visible to the WeQuote team only)" required></textarea><div class="row" style="gap:6px"><button class="btn sm">Post comment</button><button type="button" class="btn ghost sm" data-cnewcall>📝 Add call notes</button></div></form>
+        H.card('Calls, comments and notes', `<form class="ctcom" data-ccom><textarea class="inp" name="t" rows="2" placeholder="Add a comment (visible to the WeQuote team only)" required></textarea><div class="row" style="gap:6px"><button class="btn sm">Post comment</button><button type="button" class="btn ghost sm" data-cnewcall>Add call notes</button></div></form>
           <ul class="ctlog">${(c.log || []).slice().reverse().map(l => `<li class="${l.type}"><div><b>${H.esc(l.by)}</b><small>${H.esc(l.at)}</small></div><p>${H.esc(l.text)}</p></li>`).join('') || '<li class="empty">No activity yet.</li>'}</ul>`)}
       </div></div>`;
   }
@@ -210,29 +289,25 @@
   }
   function bind(el, re) {
     const q = s => el.querySelector(s), qa = s => el.querySelectorAll(s);
-    const open = id => { cSel = id; cEdit = false; cCall = null; re(); window.scrollTo(0, 0); };
+    const open = id => { cSel = id; cCall = null; re(); window.scrollTo(0, 0); };
     qa('[data-copen]').forEach(r => { r.onclick = e => { const t = e.target.closest('a,button,input,select,textarea,label'); if (t && t !== r) return; e.preventDefault(); e.stopPropagation(); open(r.dataset.copen); }; r.onkeydown = e => { if (e.key === 'Enter') open(r.dataset.copen); }; });
     qa('[data-ccall]').forEach(a => a.onclick = e => { e.stopPropagation(); const [id, w] = a.dataset.ccall.split('|'), c = byId(id); cSel = id; cCall = { id, ph: c[w], out: '', ok: false }; touch(c); H.save(); setTimeout(() => re(), 50); });
     qa('[data-cmail]').forEach(a => a.onclick = e => e.stopPropagation());
-    if (q('[data-cback]')) q('[data-cback]').onclick = e => { e.preventDefault(); cSel = ''; cCall = null; cEdit = false; re(); };
-    const s = q('#ctq'); if (s) s.oninput = () => { cQ = s.value; const p = s.selectionStart; re(); const n = el.querySelector('#ctq'); if (n) { n.focus(); n.setSelectionRange(p, p); } };
-    qa('[data-ctype]').forEach(b => b.onclick = () => { cType = b.dataset.ctype; re(); });
-    qa('[data-ckind]').forEach(b => b.onclick = () => { cKind = b.dataset.ckind; re(); });
-    qa('[data-csort]').forEach(b => b.onclick = () => { if (cSort === b.dataset.csort) cDir = -cDir; else { cSort = b.dataset.csort; cDir = 1; } re(); });
+    if (q('[data-cback]')) q('[data-cback]').onclick = e => { e.preventDefault(); cSel = ''; cCall = null; re(); };
+    const s = q('#ctq'); if (s) s.oninput = () => { cQ = s.value; cMore = 40; const p = s.selectionStart; re(); const n = el.querySelector('#ctq'); if (n) { n.focus(); n.setSelectionRange(p, p); } };
+    qa('[data-ctype]').forEach(b => b.onclick = () => { cType = b.dataset.ctype; cMore = 40; re(); });
+    qa('[data-ckind]').forEach(b => b.onclick = () => { cKind = b.dataset.ckind; cMore = 40; re(); });
     if (q('#ctsortsel')) q('#ctsortsel').onchange = e => { cSort = e.target.value; cDir = 1; re(); };
-    if (q('#cttrade')) q('#cttrade').onchange = e => { cTrade = e.target.value; re(); };
-    if (q('[data-cdir]')) q('[data-cdir]').onclick = () => { cDir = -cDir; re(); };
-    if (q('[data-cadd]')) q('[data-cadd]').onclick = () => { cAdd = !cAdd; re(); };
-    if (q('[data-caddx]')) q('[data-caddx]').onclick = () => { cAdd = false; re(); };
-    if (q('[data-caddf]')) q('[data-caddf]').onsubmit = e => { e.preventDefault(); const f = e.target, n = list().length + 9201;
-      const c = (f.kind.value === 'Company' ? C : P)('CON-' + n, f.name.value.trim(), f.co.value, f.title.value.trim(), f.type.value, f.mob.value.trim(), f.off.value.trim(), f.email.value.trim());
-      if (f.kind.value === 'Company') Object.assign(c, { type: f.type.value, off: f.off.value.trim(), email: f.email.value.trim(), mob: f.mob.value.trim(), co: '' });
-      Object.assign(c, { trades: f.trades.value.split(',').map(x => x.trim()).filter(Boolean), src: f.src.value.trim(), log: [{ by: 'Tam', at: H.nowStamp(), type: 'note', text: 'Contact added.' }] });
-      list().push(c); cAdd = false; H.save(); open(c.id); };
+    if (q('#cttrade')) q('#cttrade').onchange = e => { cTrade = e.target.value; cMore = 40; re(); };
+    AX().bind(el, cSel && byId(cSel), re);
+    if (q('[data-cdue]')) q('[data-cdue]').onclick = () => { cDue = !cDue; cMore = 40; re(); };
+    if (q('[data-cmore]')) q('[data-cmore]').onclick = () => { cMore += 40; re(); };
+    qa('[data-cgall]').forEach(b => b.onclick = () => { cOpen[b.dataset.cgall] = true; re(); });
+    qa('[data-cadd]').forEach(b => b.onclick = e => { e.stopPropagation(); editor(re, el, b.dataset.cadd, null, b.dataset.cco || ''); });
+    qa('[data-cedit]').forEach(b => b.onclick = e => { e.stopPropagation(); const x = byId(b.dataset.cedit); if (x) editor(re, el, x.kind, x); });
     if (q('[data-cexp]')) q('[data-cexp]').onclick = () => { try { const b = new Blob([csv()], { type: 'text/csv' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'wequote-contacts-hubspot.csv'; document.body.appendChild(a); a.click(); a.remove(); re('CSV ready: import it in HubSpot → Contacts → Import'); } catch (err) { re('Export is not available here'); } };
     const c = cSel && byId(cSel); if (!c) return;
-    if (q('[data-cedit]')) q('[data-cedit]').onclick = () => { cEdit = !cEdit; re(); };
-    if (q('[data-cform]')) q('[data-cform]').onsubmit = e => { e.preventDefault(); if (!cEdit) return; const f = e.target; ['title', 'mob', 'off', 'email', 'quals', 'area', 'src'].forEach(k => { if (f[k]) c[k] = f[k].value.trim(); }); if (f.trades) c.trades = f.trades.value.split(',').map(x => x.trim()).filter(Boolean); (c.log = c.log || []).push({ by: 'Tam', at: H.nowStamp(), type: 'note', text: 'Details updated.' }); cEdit = false; H.save(); re('Saved'); };
+    if (c.kind === 'Company') DX().bind(el, c, re);
     qa('[data-cfdel]').forEach(b => b.onclick = () => { const f = c.about.splice(+b.dataset.cfdel, 1)[0]; c.log.push({ by: 'Tam', at: H.nowStamp(), type: 'note', text: 'Removed note: ' + f.v }); H.save(); re('Note removed'); });
     if (q('[data-cfadd]')) q('[data-cfadd]').onsubmit = e => { e.preventDefault(); const f = e.target, v = f.v.value.trim(); if (SENSITIVE.test(v)) { re('Not saved: that looks like sensitive information'); return; } c.about.push({ k: f.k.value, v, src: 'Added ' + H.fds(H.TODAY), by: 'Tam' }); H.save(); re('Note added'); };
     if (q('[data-ccom]')) q('[data-ccom]').onsubmit = e => { e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return; c.log.push({ by: 'Tam', at: H.nowStamp(), type: 'note', text: t }); H.save(); re('Comment posted'); };
@@ -255,6 +330,10 @@
     qa('[data-cadis]').forEach(b => b.onclick = () => { R.acts[+b.dataset.cadis].st = 'dis'; re(); });
   }
 
+  const AX = () => window.WQAssist.use(H, {
+    list, open: (id, re) => { if (byId(id)) { cSel = id; cCall = null; re(); window.scrollTo(0, 0); } },
+    make: (kind, name, type, co) => { const id = 'CON-' + (list().reduce((m, x) => Math.max(m, +((x.id.match(/^CON-(\d+)$/) || [])[1] || 0)), 9200) + 1), t = (kind === 'Company' ? C : P)(id, name, kind === 'Company' ? type : co, '', '', type); Object.assign(t, { name, type, title: '', email: '', off: '', mob: '', src: 'Told to Claude in the sample portal', last: '', canAsk: true }); list().push(t); cOpen[co || id] = true; return t; }
+  });
   window.WQContacts = {
     view(ctx, helpers) { H = helpers; list(); const c = cSel && byId(cSel); return { html: c ? detail(c) : listView(), bind }; },
     open(id) { cSel = id; }

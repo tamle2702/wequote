@@ -66,6 +66,11 @@ test('a discount comes off a draft, once, and only where it is allowed', () => {
   const d1 = ok(go('p.ops', {})).data.discounts.find(d => d.id === 'DSC-0001');
   assert.deepStrictEqual([d1.used, d1.given], [1, 59]);
   ok(set('')); assert.strictEqual(inv('INV-0001')['Amount ex-GST'], 295);
+  const own = amount => go('p.invoice', { op: 'discount', id: 'INV-0001', discount: 'OWN', amount });
+  [0, -5, 'abc', undefined, 295.01].forEach(v => assert.ok(!own(v).ok, String(v)));
+  assert.strictEqual(inv('INV-0001')['Amount ex-GST'], 295);
+  ok(own(42.5)); assert.strictEqual(inv('INV-0001')['Amount ex-GST'], 252.5);
+  assert.strictEqual(ok(go('p.ops', {})).data.invoices[0].discAmt, 42.5);
   ok(set('DSC-0001'));
 });
 test('no bank details, no invoice; test mode only emails Tam and keeps the draft', () => {

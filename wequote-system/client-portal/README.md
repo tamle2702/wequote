@@ -93,6 +93,40 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 
 `backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.
 
+### Company documents (`backend/Docs.gs`)
+
+ABN, public liability, WorkCover and other documents per company. Records are in `P_CompanyDocs`, files in a private Drive folder (made on first use, id kept in `COMPANY_DOCS_FOLDER_ID`). A confirmed certificate updates the expiry, cover and WorkCover input cells on `B_Subcontractors`; the formulas there do the rest.
+
+- `DOCS_LIVE` = Y starts the reminders: 30 and 7 days before the expiry, the day after, then twice more two weeks apart. Weekdays 9 am to 4 pm, one email per company. Until then nothing goes out by itself and the Ask button sends Tam a [TEST] copy.
+- Only subbies we already deal with are asked (consent recorded, a document on file, or a quote request sent). Never anyone marked Do not contact.
+- Replies are matched by the `[SUB-0001-DOCS]` tag in the subject, saved as "To check", and count only after a person confirms the expiry. It runs after the Gmail sync, so there is no new trigger.
+- Updating a client (certificates attached) needs an approver and follows `RECS_LIVE`.
+
+### Contacts chat (`backend/Assist.gs`)
+
+Type, speak or attach a PDF or photo, and Claude adds or edits companies and people, moves someone, adds a note, records consent or files a certificate. Changes are saved at once, listed, and can be undone. It can't delete, email, or touch jobs and money. Log in `P_Assist`.
+
+- Needs `ANTHROPIC_API_KEY`; shares the daily limit with Ask Claude. Speech is turned into text by the browser (Chrome and Safari), so recordings can't be attached.
+
+### Chats with subbies (`backend/Subchat.gs`)
+
+Email and text with one subbie on one trade. Email is read from Gmail when the chat opens (threads found through `G_Mail`). Texts use the Mobile Message API and are stored in `P_Texts`; replies are fetched while a chat is open and at each Gmail sync.
+
+- `SUBCHAT_LIVE` = Y sends for real. Until then every message goes to Tam only, marked [TEST].
+- `SMS_USER`, `SMS_PASS`, `SMS_FROM` (the number we text from). Without them there is no text option. Enter them in Script properties, never in the code.
+- A subbie marked Do not contact can't be messaged. A text of STOP sets that mark by itself.
+
+### Quotes and recommendation (`backend/Quotes.gs`)
+
+Team only. The trade page lists every quote in (price, included, left out, cost to add what's missing) from `E_Levelling` and `D_RFQ_Log`, suggests the lowest like-for-like price that has nothing left to check, and keeps the decision in `P_Recommend` (made on first use). `Quotes.gs` goes in with `Portal.gs`: `Portal.gs` calls it.
+
+- `p.quoteFile` returns the file a subbie emailed (team only, quote file types only, their own messages only, up to 15 MB). It finds the thread through `G_Mail`, so the package ID has to be in the email subject.
+- `portal/app/report.js` builds the comparison PDF in the browser once two prices are in, with the subbies' PDFs attached behind it (`pdf-lib.min.js`, MIT). Word and Excel files, and locked PDFs, are named in the report instead of attached.
+- Saving a quote writes input columns only, and adds an `Inclusions` column to `E_Levelling` if there isn't one.
+- `APPROVERS` (Script property, comma list): who can approve and send. Default tam@wequote.com.au.
+- `RECS_LIVE` = Y: "Send" emails the client, posts a Delivered update and marks the package Delivered. Until then it only emails Tam a [TEST] copy.
+- A quote that changes after approval blocks the send until it's approved again.
+
 ## Website forms (Leads.gs)
 
 The website's quote form and contact form post to the same web app (actions `lead` and `leadFile`, no login). Each one adds a row to

@@ -11,7 +11,7 @@ const assert = require('assert');
 
 const code = fs.readFileSync(path.join(__dirname, '../backend/Code.gs'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '../backend/Portal.gs'), 'utf8') + '\n' +
-  ['Ops.gs', 'Billing.gs', 'Requests.gs', 'Leads.gs'].map(f => fs.readFileSync(path.join(__dirname, '../backend', f), 'utf8')).join('\n');
+  ['Docs.gs', 'Assist.gs', 'Subchat.gs', 'Quotes.gs', 'Ops.gs', 'Billing.gs', 'Requests.gs', 'Leads.gs'].map(f => fs.readFileSync(path.join(__dirname, '../backend', f), 'utf8')).join('\n');
 
 /* ---------- mock Sheet ---------- */
 function makeSheet(name, headers, rows) {
@@ -51,7 +51,7 @@ function makeSheet(name, headers, rows) {
       setBackground() { return this; }, setWrap() { return this; }, setDataValidation() { return this; }
     }),
     getMaxColumns: () => Math.max(...grid.map(r => (r || []).length)), insertColumnsAfter() {},
-    setFrozenRows() {}
+    setFrozenRows() {}, getMaxRows: () => 1000, insertRowsAfter() {}
   };
   return sh;
 }
@@ -62,7 +62,7 @@ const H = {
   A_Builders: ['Builder ID', 'Company name', 'Main contact', 'Email'],
   C_Jobs: ['Job no.', 'Builder ID', 'Builder name', 'Project name', 'Suburb', 'Builder estimator', 'Tender close date', 'Docs received date', 'Quotes due to builder', 'Docs folder link', 'Stage', 'Packages', 'Value ex-GST', 'Days until quotes due', 'Notes'],
   C_Packages: ['Package ID', 'Job no.', 'Builder ID', 'Trade code', 'Trade', 'Price type', 'RFQs sent date', 'Invites sent', 'Quotes received', 'Min quotes met', 'Delivered date', 'Turnaround days', 'Tam minutes', 'Status', 'Price override', 'Fee ex-GST', 'GST', 'Total inc GST', 'Invoice no.', 'Paid', 'Notes', 'RFQ due date', 'Scope sheets / spec refs', 'Supply / install responsibility', 'Clarifications / exclusions', 'Doc revisions issued', 'Deadline tier'],
-  B_Subcontractors: ['Sub ID', 'Company name', 'Email', 'Do not contact'],
+  B_Subcontractors: ['Sub ID', 'Company name', 'Email', 'Do not contact', 'Primary trade', 'Regions served', 'Contact name', 'Phone', 'Website', 'Address', 'Licence / registration no.', 'Contact basis', 'Notes', 'ABN', 'Consent status', 'Consent date / evidence', 'Public liability expiry', 'PL cover ($m)', 'WorkCover / WorkSafe Vic', 'Insurance status'],
   D_RFQ_Log: ['RFQ ID', 'Package ID', 'Sub ID', 'Subcontractor', 'Trade', 'Ready to invite?', 'Approved to send (Y)', 'Date sent', 'Quote due', 'Status', 'Response date', 'Quote ex-GST', 'Reminder 1 due', 'Reminder 1 sent', 'Reminder 2 due', 'Reminder 2 sent', 'Chase action today', 'Days to respond', 'Quote file / email link', 'Notes', 'Call 1 done', 'Call 2 done', 'Email 3 sent', 'Final email sent']
 };
 
@@ -94,7 +94,10 @@ function sampleBook() {
   ]);
   const subs = ['Alpha Painting', 'Bravo Coatings', 'Charlie Paint Co', 'Delta Decorators', 'Echo Painters'];
   const rfq = [];
-  add('B_Subcontractors', H.B_Subcontractors, subs.map((s, i) => ({ 'Sub ID': 'SUB-' + (i + 1), 'Company name': s, 'Email': 'sub' + (i + 1) + '@painters.example', 'Do not contact': i === 3 ? 'Y' : '' })));
+  add('B_Subcontractors', H.B_Subcontractors, subs.map((s, i) => ({ 'Sub ID': 'SUB-' + (i + 1), 'Company name': s, 'Email': 'sub' + (i + 1) + '@painters.example', 'Do not contact': i === 3 ? 'Y' : '',
+    'Primary trade': 'PAINT', 'Regions served': ['Inner east, CBD', 'All Melbourne', 'North and west', 'South east', 'Bayside'][i], 'Contact name': ['Chris Alvarez', 'Robin Hart', 'Charlie Moss', 'Dana Flint', ''][i],
+    'Phone': ['03 5550 1201', '0491 570 156', '0491 570 157', '0491 570 158', '03 5550 1388'][i], 'Website': s.toLowerCase().replace(/ /g, '') + '.example', 'Address': ['12 Sample St, Burnley VIC 3121', '', '4 Example Ct, Preston VIC 3072', '', '9 Demo Rd, Moorabbin VIC 3189'][i],
+    'Contact basis': 'Sample record' })));
   subs.forEach((s, i) => rfq.push({
     'RFQ ID': 'RFQ-' + (i + 1), 'Package ID': 'WQ-DEMO-0001-PAINT', 'Sub ID': 'SUB-' + (i + 1), 'Subcontractor': s, 'Date sent': d('01/12/2026'),
     'Status': i < 2 ? 'Quote received' : (i === 4 ? 'Declined' : 'Invited'), 'Response date': i < 2 ? d('0' + (4 + i) + '/12/2026') : (i === 4 ? d('03/12/2026') : ''),
@@ -157,22 +160,22 @@ function makeContext(sheets) {
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)),
       getUuid: () => crypto.randomUUID(),
-      base64Decode: s => Array.from(Buffer.from(s, 'base64')),
+      base64Encode: b => Buffer.from(b).toString('base64'), base64Decode: s => Array.from(Buffer.from(s, 'base64')),
       newBlob: (bytes, type, name) => ({ bytes, type, name, getAs(t) { this.type = t; return this; }, setName(n) { this.name = n; return this; } }),
       formatDate: (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
     },
     GmailApp: { sendEmail: (to, subject, body, opts) => mail.push({ to, subject, body, opts }), createDraft: (to, subject, body, opts) => ({ send: () => ctx.__newThread(to, subject, body, opts) }), getAliases: () => ['quotes@wequote.com.au', 'hello@wequote.com.au', 'accounts@wequote.com.au'], getThreadById: id => (ctx.__threads || []).find(t => t.getId() === id) || null, search: (q) => (ctx.__gmail ? ctx.__gmail(q) : []) },
     UrlFetchApp: { fetch: (url, o) => { if (ctx.__fetch) return ctx.__fetch(url, o); ctx.__claude.push(JSON.parse(o.payload)); return ctx.__claudeReply(JSON.parse(o.payload)); } },
     DriveApp: (() => {
-      const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, getUrl: () => 'https://drive.google.com/drive/folders/FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, getName() { return name; }, getLastUpdated: () => new Date('2026-12-07T05:25:00Z'), getFolders() { const l = Object.values(this.kids); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, createFile(blob) { files.push(blob); return { getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
+      const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, getUrl: () => 'https://drive.google.com/drive/folders/FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, getName() { return name; }, getLastUpdated: () => new Date('2026-12-07T05:25:00Z'), getFolders() { const l = Object.values(this.kids); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, createFile(blob) { files.push(blob); const n = files.length; return { getId: () => 'FILE' + n, getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
       const root = mkFolder('root');
-      return { files, root, createFolder: n => root.createFolder(n), getFolderById: () => root, getFileById: () => ({ getBlob: () => ({ blob: 1 }) }) };
+      return { files, root, createFolder: n => root.createFolder(n), getFolderById: () => root, getFileById: id => ({ getBlob: () => { const b = files[Number(String(id).replace('FILE', '')) - 1]; return b && /^FILE/.test(id) ? { name: b.name, getBytes: () => b.bytes, getContentType: () => b.type } : { blob: 1 }; } }) };
     })(),
     MailApp: { sendEmail: (to, subject, body, opts) => { if (ctx.__mailDown) throw new Error('mail down'); mail.push({ to, subject, body, opts }); } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
   };
   vm.createContext(ctx);
-  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox,nextWorkday_,isoDay_};', ctx);
+  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox,nextWorkday_,isoDay_,abn_,askDue_,askStage_,collectDocs_,workCoverOff_,fileList_,mobile_,pullTexts_};', ctx);
   ctx.__mail = mail; ctx.__props = props; ctx.__cache = cache;
   ctx.__claude = [];
   ctx.__claudeReply = () => ({ getResponseCode: () => 500, getContentText: () => 'no key' });

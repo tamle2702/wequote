@@ -41,10 +41,10 @@
     ];
     const Q = (job, code, invited, list, levelled, rec) => ({ id: job + '-' + code, job, code, trade: T[code], invited, quotes: list.map(([sub, amt, d, gaps]) => ({ sub, amt, d, gaps })), levelled, rec });
     const quotes = [
-      Q('WQ-DEMO-0001', 'PAINT', 5, [['Alpha Painting', 18400, 3, 1], ['Charlie Paint Co', 21950, 5, 0]], 'Waiting', ''),
+      Q('WQ-DEMO-0001', 'PAINT', 5, [['Alpha Painting', 18450, 3, 1], ['Bravo Coatings', 19350, 4, 0]], 'Waiting', ''),
       Q('WQ-DEMO-0001', 'PLAST', 6, [['Foxtrot Linings', 64200, 4, 2], ['Golf Ceilings', 59800, 3, 0], ['Echo Interiors', 71500, 6, 1], ['Bravo Coatings', 62900, 5, 3]], 'In progress', ''),
-      Q('WQ-DEMO-0001', 'FLOOR', 5, [['Hotel Floors', 23700, 2, 0], ['Echo Interiors', 26100, 4, 1], ['Mike Flooring', 21900, 6, 2]], 'In progress', ''),
-      Q('WQ-DEMO-0002', 'TILE', 5, [['India Tiling', 31800, 2, 0], ['November Tiles', 29400, 4, 1], ['Oscar Stone', 36200, 5, 0], ['Papa Tiling', 33100, 3, 2]], 'Done', 'November Tiles'),
+      Q('WQ-DEMO-0001', 'FLOOR', 5, [['Fox Flooring', 31200, 4, 0], ['Golf Floors', 28900, 5, 1], ['Hotel Vinyl', 32750, 6, 0], ['India Carpets', 33400, 7, 1]], 'In progress', ''),
+      Q('WQ-DEMO-0002', 'TILE', 5, [['Juliet Tiling', 31800, 5, 0], ['Kilo Tiles', 29400, 6, 0], ['Lima Tile Co', 33100, 7, 1]], 'Done', 'Kilo Tiles'),
       Q('WQ-DEMO-0002', 'JOIN', 4, [['Quebec Joinery', 48600, 5, 1], ['Romeo Cabinets', 44900, 3, 0], ['Sierra Joinery', 52300, 6, 0]], 'Done', 'Romeo Cabinets'),
       Q('WQ-DEMO-0004', 'PAINT', 4, [['Alpha Painting', 9200, 2, 0], ['Delta Paint', 8650, 2, 0], ['Charlie Paint Co', 10400, 7, 1]], 'Delivered', 'Delta Paint'),
       Q('WQ-DEMO-0004', 'CEIL', 4, [['Golf Ceilings', 15800, 4, 0], ['Tango Ceilings', 17900, 8, 2]], 'Delivered', 'Golf Ceilings'),
@@ -122,7 +122,7 @@
      Your own planner, notes and settings (week plan, comments, finance settings, milestones) stay in this browser. */
   const KEY_LIVE = 'wqp.ops.live.v1';
   const SHEET_KEYS = ['clients', 'jobs', 'quotes', 'invoices', 'toInvoice', 'expenses', 'leads', 'actions', 'contacts', 'discounts', 'tickets'];
-  const LIVE = { on: false, billing: null, requests: null, started: false, loading: false, at: '', err: '', missing: [], prospects: 0, api: null };
+  const LIVE = { on: false, docs: null, billing: null, requests: null, started: false, loading: false, at: '', err: '', missing: [], prospects: 0, api: null };
   function liveLocal() { try { return JSON.parse(localStorage.getItem(KEY_LIVE) || 'null') || {}; } catch (e) { return {}; } }
   function liveSave() {
     const o = { v: 1, ov: { actions: {}, contacts: {} } };
@@ -141,7 +141,7 @@
     const ids = {}; next.actions.forEach(a => { ids[a.id] = 1; });
     next.plan = (next.plan || []).filter(id => ids[id]);
     if (next.week) Object.keys(next.week).forEach(k => { next.week[k] = next.week[k].filter(id => ids[id]); });
-    DB = next; LIVE.on = true; LIVE.billing = r.billing || null; LIVE.requests = r.requests || null; LIVE.at = r.synced || ''; LIVE.missing = r.missing || []; LIVE.prospects = r.prospects || 0;
+    DB = next; LIVE.on = true; LIVE.billing = r.billing || null; LIVE.docs = r.docs || null; LIVE.requests = r.requests || null; LIVE.at = r.synced || ''; LIVE.missing = r.missing || []; LIVE.prospects = r.prospects || 0;
     sample = '<span class="osample live">Live · Operations Sheet</span>'; CH.sample = sample;
   }
   function goLive(ctx, force) {
@@ -309,7 +309,7 @@
         <td><div class="qcov"><span class="qcov-b"><i style="width:${Math.min(100, q.quotes.length / Math.max(1, q.invited) * 100)}%" class="${q.quotes.length >= 3 ? 'ok' : ''}"></i></span>${q.quotes.length}/${q.invited}</div></td>
         <td>${a.length ? money(lo) : '–'}</td><td>${a.length ? money(md) : '–'}</td><td>${a.length > 1 ? spread + '%' : '–'}</td><td>${dueTag(j.quotesDue)}</td>
         <td>${pill(q.levelled, q.levelled === 'Done' || q.levelled === 'Delivered' ? 'green' : q.levelled === 'Waiting' ? '' : 'blue')}</td></tr>
-        ${openQ[q.id] ? `<tr class="osub"><td colspan="8">${q.quotes.length ? table([['Subcontractor'], ['Price ex GST'], ['vs median'], ['Days to quote'], ['Scope gaps'], ['']], q.quotes.slice().sort((x, y) => x.amt - y.amt).map(x => `<tr><td>${esc(x.sub)}${q.rec === x.sub ? ' ' + pill('Recommended', 'green') : ''}</td><td>${money(x.amt)}</td><td>${md ? ((x.amt - md) / md * 100 > 0 ? '+' : '') + Math.round((x.amt - md) / md * 100) + '%' : ''}</td><td>${x.d}</td><td>${x.gaps ? pill(x.gaps + ' to check', 'amber') : pill('None', 'green')}</td><td class="tiny">${x.gaps ? 'Level before comparing' : ''}</td></tr>`), 'inner') : '<div class="empty">No quotes yet. Chasing runs automatically: emails day 2 and 4, calls day 5 and 6.</div>'}</td></tr>` : ''}`;
+        ${openQ[q.id] ? `<tr class="osub"><td colspan="8">${q.quotes.length ? table([['Subcontractor'], ['Price ex GST'], ['vs median'], ['Days to quote'], ['Scope gaps'], ['']], q.quotes.slice().sort((x, y) => x.amt - y.amt).map(x => `<tr><td>${esc(x.sub)}${q.rec === x.sub ? ' ' + pill('Recommended', 'green') : ''}</td><td>${money(x.amt)}</td><td>${md ? ((x.amt - md) / md * 100 > 0 ? '+' : '') + Math.round((x.amt - md) / md * 100) + '%' : ''}</td><td>${x.d}</td><td>${x.gaps ? pill(x.gaps + ' to check', 'amber') : pill('None', 'green')}</td><td class="tiny">${x.gaps ? 'Level before comparing' : ''}</td></tr>`), 'inner') : '<div class="empty">No quotes yet. Chasing runs automatically: emails day 2 and 4, calls day 5 and 6.</div>'}${LIVE.on || /-(0001-(PAINT|FLOOR)|0002-TILE)$/.test(q.id) ? `<p class="qgo"><a href="#/p/${encodeURIComponent(q.job)}/t/${encodeURIComponent(q.id)}">See what each one includes and decide</a></p>` : ''}</td></tr>` : ''}`;
     });
     return {
       html: head('Quotes', 'Every trade package: how many quotes are in, the price range and where levelling is at. Click a row for each subbie\'s quote.', sample) +
@@ -992,7 +992,7 @@
   }
   let lastCtx = null;
   const liveApi = {
-    on: () => LIVE.on, bill: () => LIVE.billing, req: () => LIVE.requests,
+    on: () => LIVE.on, bill: () => LIVE.billing, req: () => LIVE.requests, docs: () => LIVE.docs,
     call: (action, body) => LIVE.api(action, body).then(r => { if (!r || r.ok === false) throw new Error((r && r.error) || 'No answer from the backend'); return r; }),
     refresh: () => goLive(lastCtx, true)
   };

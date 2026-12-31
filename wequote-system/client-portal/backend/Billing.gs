@@ -24,6 +24,7 @@ const BILLING = {
   ]
 };
 
+const OWN_AMOUNT = 'OWN'; // Discount ID for a dollar amount typed on one invoice, not a saved discount
 const BTABS = { DISCOUNTS: 'F_Discounts' };
 const BTAB_SPECS = {
   F_Discounts: {
@@ -207,7 +208,12 @@ function invoiceDiscount_(body) {
   if (str_(row['Portal status']) !== 'Draft') throw clientError_('That invoice has already been sent.');
   const pk = invoicePackages_(body.id), fee = cents_(pk.reduce(function (s, p) { return s + num_(p['Fee ex-GST']); }, 0));
   let d = null;
-  if (str_(body.discount)) {
+  if (str_(body.discount) === OWN_AMOUNT) {
+    const amt = cents_(num_(body.amount));
+    if (!(amt > 0)) throw clientError_('Enter an amount above $0.');
+    if (amt > fee) throw clientError_('That\u2019s more than the ' + dollars_(fee) + ' on this invoice.');
+    d = { id: OWN_AMOUNT, type: 'Dollars', value: amt };
+  } else if (str_(body.discount)) {
     d = discountRows_().find(function (x) { return x.id === str_(body.discount); });
     if (d && str_(row['Discount ID']) === d.id) d.used--; // its own use doesn't count against it
     const why = discountBlock_(d, str_(row['Builder ID']), pk.length);
