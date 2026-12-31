@@ -146,7 +146,7 @@
         return out;
       }
       case 'p.logout': return {};
-      case 'p.quote': case 'p.recommend': return window.WQQuotes.demo(action, b, P(), V.me);
+      case 'p.quote': case 'p.quoteFile': case 'p.recommend': return window.WQQuotes.demo(action, b, P(), V.me);
       case 'p.subcall': {
         const r = P().trades.find(t => t.id === b.packageId).rfqs.find(x => x.id === b.rfqId), day = now().slice(0, 10);
         r.notes = ['Call ' + new Date().toLocaleDateString('en-AU') + ', ' + V.me.name + ': ' + b.outcome + (b.note ? '. ' + b.note : ''), r.notes].filter(Boolean).join('\n');

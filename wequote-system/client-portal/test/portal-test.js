@@ -210,7 +210,7 @@ test('daily Claude cap stops further questions', () => {
 
 test('Gmail sync: replied, quote attached, question, forwarded to client', () => {
   const msg = (from, to, date, files, body) => ({ getFrom: () => from, getTo: () => to, getCc: () => '', getDate: () => date,
-    getAttachments: () => (files || []).map(n => ({ getName: () => n })), getPlainBody: () => body || 'Thanks' });
+    getAttachments: () => (files || []).map(n => ({ getName: () => n, getSize: () => 9, getBytes: () => Buffer.from(n) })), getPlainBody: () => body || 'Thanks' });
   const th = (id, subject, msgs) => ({ getId: () => id, getFirstMessageSubject: () => subject, getMessages: () => msgs });
   ctx.__gmail = (q) => (q.indexOf('WQ-DEMO-0001-PAINT') > -1 ? [
     th('T1', 'RFQ WQ-DEMO-0001-PAINT Painting', [msg('Tam <tam@wequote.com.au>', 'sub1@painters.example', d('01/12/2026')), msg('Alpha <sub1@painters.example>', 'tam@wequote.com.au', d('04/12/2026'), ['Alpha quote.pdf'])]),
@@ -228,6 +228,13 @@ test('Gmail sync: replied, quote attached, question, forwarded to client', () =>
   assert.deepStrictEqual(paint.mail, { threads: 2, replied: 2, quotes: 1, forwarded: 1 });
   const pc = JSON.stringify(call(ctx, { action: 'p.project', token: client, jobNo: 'WQ-DEMO-0001' }));
   assert.ok(!pc.includes('mailRows') && !pc.includes('Alpha'));
+  // the quote file: the subbie's own attachment only, team only
+  const q = paint.quotes.find(x => x.sub === 'Alpha Painting'); assert.deepStrictEqual(q.files, ['Alpha quote.pdf']); assert.ok(/authuser=tam%40wequote\.com\.au#all\/T1$/.test(q.email));
+  ctx.__threads = ctx.__gmail('WQ-DEMO-0001-PAINT');
+  const file = (o, tk) => call(ctx, Object.assign({ action: 'p.quoteFile', token: tk || team, jobNo: 'WQ-DEMO-0001', packageId: 'WQ-DEMO-0001-PAINT', sub: 'Alpha Painting', name: 'Alpha quote.pdf' }, o));
+  const f = file(); assert.ok(f.ok, JSON.stringify(f)); assert.strictEqual(f.type, 'application/pdf'); assert.strictEqual(Buffer.from(f.data, 'base64').toString(), 'Alpha quote.pdf');
+  assert.ok(!file({}, client).ok); assert.ok(!file({ name: 'other.pdf' }).ok); assert.ok(!file({ name: 'x.html' }).ok); assert.ok(!file({ sub: 'Charlie Paint Co' }).ok, 'not under another subbie'); assert.ok(!file({ packageId: 'WQ-DEMO-0002-TILE' }).ok);
+  assert.strictEqual(JSON.stringify(ctx.__api.fileList_('Quote, rev B.pdf, Rates.xlsx')), '["Quote, rev B.pdf","Rates.xlsx"]');
   // re-sync replaces rows rather than appending
   ctx.__api.syncMail();
   assert.strictEqual(ctx.__api.readTab_('G_Mail').length, 2);

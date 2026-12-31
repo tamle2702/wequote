@@ -160,7 +160,7 @@ function makeContext(sheets) {
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (alg, s) => Array.from(crypto.createHash('sha256').update(s, 'utf8').digest()).map(b => (b > 127 ? b - 256 : b)),
       getUuid: () => crypto.randomUUID(),
-      base64Decode: s => Array.from(Buffer.from(s, 'base64')),
+      base64Encode: b => Buffer.from(b).toString('base64'), base64Decode: s => Array.from(Buffer.from(s, 'base64')),
       newBlob: (bytes, type, name) => ({ bytes, type, name, getAs(t) { this.type = t; return this; }, setName(n) { this.name = n; return this; } }),
       formatDate: (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
     },
@@ -175,7 +175,7 @@ function makeContext(sheets) {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
   };
   vm.createContext(ctx);
-  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox,nextWorkday_,isoDay_};', ctx);
+  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox,nextWorkday_,isoDay_,fileList_};', ctx);
   ctx.__mail = mail; ctx.__props = props; ctx.__cache = cache;
   ctx.__claude = [];
   ctx.__claudeReply = () => ({ getResponseCode: () => 500, getContentText: () => 'no key' });

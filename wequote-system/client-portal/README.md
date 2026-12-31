@@ -97,6 +97,8 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 
 Team only. The trade page lists every quote in (price, included, left out, cost to add what's missing) from `E_Levelling` and `D_RFQ_Log`, suggests the lowest like-for-like price that has nothing left to check, and keeps the decision in `P_Recommend` (made on first use). `Quotes.gs` goes in with `Portal.gs`: `Portal.gs` calls it.
 
+- `p.quoteFile` returns the file a subbie emailed (team only, quote file types only, their own messages only, up to 15 MB). It finds the thread through `G_Mail`, so the package ID has to be in the email subject.
+- `portal/app/report.js` builds the comparison PDF in the browser once two prices are in, with the subbies' PDFs attached behind it (`pdf-lib.min.js`, MIT). Word and Excel files, and locked PDFs, are named in the report instead of attached.
 - Saving a quote writes input columns only, and adds an `Inclusions` column to `E_Levelling` if there isn't one.
 - `APPROVERS` (Script property, comma list): who can approve and send. Default tam@wequote.com.au.
 - `RECS_LIVE` = Y: "Send" emails the client, posts a Delivered update and marks the package Delivered. Until then it only emails Tam a [TEST] copy.

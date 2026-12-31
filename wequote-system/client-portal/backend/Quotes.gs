@@ -56,14 +56,55 @@ function recView_(row) {
     okBy: str_(row['Approved by']), okAt: fmtDate_(row['Approved at']), message: str_(row['Message to client']), to: str_(row['Sent to']), sentAt: fmtDate_(row['Sent at']) } : null;
 }
 
+/* ------------------------------------------------------------------ The quote file, straight from the subbie's email */
+
+/** Opens in the mailbox that holds the email, whichever Google account is first in the browser. */
+function gmailLink_(m) {
+  const id = str_(m['Thread ID']);
+  return id ? 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(CONFIG.NOTIFY_EMAIL) + '#all/' + encodeURIComponent(id) : '';
+}
+function quoteMail_(mail, pkg, sub) {
+  return mail.filter(function (m) { return str_(m['Package ID']) === pkg && str_(m['Subcontractor']).toLowerCase() === String(sub).toLowerCase(); });
+}
+/** Names arrive as "a.pdf, b, c.xlsx": split only after a file ending, so a comma in a name survives. */
+function fileList_(v) { return str_(v).split(/(\.(?:pdf|xlsx?|docx?|csv)), /i).reduce(function (a, x, i) { if (i % 2) a[a.length - 1] += x; else if (x) a.push(x); return a; }, []); }
+
+const QUOTE_MIME = { pdf: 'application/pdf', csv: 'text/csv' }; // anything else is only ever saved, never opened
+
+/** One file a subbie sent for this package. Only their own messages are searched, and only quote file types. */
+function quoteFile_(body) {
+  const me = who_(body.token);
+  teamOnly_(me);
+  const pkg = checkPackage_(str_(findJob_(me, body.jobNo)['Job no.']), body.packageId), name = String(body.name || '');
+  if (!pkg || !PORTAL.QUOTE_FILE.test(name)) throw clientError_('That file is not available.');
+  const rows = quoteMail_(readTab_(PTABS.MAIL), pkg, str_(body.sub));
+  let hit = null;
+  rows.forEach(function (r) {
+    const t = GmailApp.getThreadById(str_(r['Thread ID']));
+    (t ? t.getMessages() : []).forEach(function (m) {
+      if (emailOf_(m.getFrom()).split('@')[1] === PORTAL.TEAM_DOMAIN) return;
+      m.getAttachments({ includeInlineImages: false }).forEach(function (a) { if (a.getName() === name) hit = a; }); // the newest one wins
+    });
+  });
+  if (!hit) throw clientError_('That file is no longer in the email.');
+  if (hit.getSize() > 15 * 1048576) throw clientError_('That file is too big to open here. Open the email instead.');
+  return { ok: true, name: name, type: QUOTE_MIME[name.split('.').pop().toLowerCase()] || 'application/octet-stream', data: Utilities.base64Encode(hit.getBytes()) };
+}
+
 /** Adds quotes and the recommendation to a project for the team. Clients never get here. */
 function addQuotes_(project, me) {
-  const data = { rfqs: readTab_('D_RFQ_Log'), lines: readTab_('E_Levelling') }, recs = readTab_(RECS.TAB);
+  const data = { rfqs: readTab_('D_RFQ_Log'), lines: readTab_('E_Levelling') }, recs = readTab_(RECS.TAB), mail = readTab_(PTABS.MAIL);
   project.canApprove = canApprove_(me);
   project.recsLive = recsLive_();
   project.recTo = recTo_(findJob_(me, project.jobNo));
   project.trades.forEach(function (t) {
     t.quotes = quotesOf_(t.id, data);
+    t.quotes.concat(t.rfqs || []).forEach(function (q) {
+      const rows = quoteMail_(mail, t.id, q.sub), best = rows.filter(function (m) { return str_(m['Attachment names']); })[0] || rows[0];
+      q.files = [];
+      rows.forEach(function (m) { fileList_(m['Attachment names']).forEach(function (n) { if (q.files.indexOf(n) < 0) q.files.push(n); }); });
+      q.email = best ? gmailLink_(best) : '';
+    });
     t.rec = recView_(recs.filter(function (r) { return str_(r['Package ID']) === t.id; })[0]);
   });
 }

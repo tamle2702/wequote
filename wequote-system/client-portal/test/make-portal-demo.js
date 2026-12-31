@@ -82,7 +82,9 @@ ctx.__api.syncMail();
 const out = { team: { me: call(ctx, { action: 'p.me', token: team }).me, projects: call(ctx, { action: 'p.projects', token: team }), project: {} },
   client: { me: call(ctx, { action: 'p.me', token: client }).me, projects: call(ctx, { action: 'p.projects', token: client }), project: {} } };
 ['WQ-DEMO-0001', 'WQ-DEMO-0002', 'WQ-DEMO-0003', 'WQ-SAMPLE-0001'].forEach(j => {
-  const t = call(ctx, { action: 'p.project', token: team, jobNo: j }); if (t.ok) out.team.project[j] = t;
+  const t = call(ctx, { action: 'p.project', token: team, jobNo: j });
+  if (t.ok) t.project.trades.forEach(x => (x.quotes || []).forEach(q => { if (!q.files.length && q.amt) { q.files = [q.sub + ' quote.pdf']; q.email = 'https://mail.google.com/'; } }));
+  if (t.ok) out.team.project[j] = t;
   const c = call(ctx, { action: 'p.project', token: client, jobNo: j }); if (c.ok) out.client.project[j] = c;
 });
 const s = JSON.stringify(out);

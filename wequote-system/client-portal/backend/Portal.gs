@@ -66,6 +66,7 @@ function portalRoute_(body) {
     case 'p.projects':  return projects_(body);
     case 'p.project':   return project_(body);
     case 'p.action':    return actionOp_(body);
+    case 'p.quoteFile': return quoteFile_(body);   // Quotes.gs: the file the subbie emailed
     case 'p.quote':    return quoteOp_(body);      // Quotes.gs: price, inclusions, exclusions
     case 'p.recommend': return recommendOp_(body); // Quotes.gs: prepare, approve, send
     case 'p.contact':  return contactOp_(body);    // Ops.gs: add, edit or move a contact
@@ -417,7 +418,7 @@ function projectFor_(me, jobNo) {
           sub: str_(m['Subcontractor']) || str_(m['Sub email']), subject: str_(m['Subject']), rfqSent: fmtDate_(m['RFQ sent']),
           replied: fmtDate_(m['Subbie replied']), quote: fmtDate_(m['Quote attached']), files: str_(m['Attachment names']),
           question: yes_(m['Question asked']), forwarded: fmtDate_(m['Forwarded to client']), last: fmtDate_(m['Last message']),
-          lastFrom: str_(m['Last from']), link: str_(m['Gmail link'])
+          lastFrom: str_(m['Last from']), link: gmailLink_(m)
         };
       });
       t.notes = str_(p['Notes']);
