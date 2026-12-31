@@ -146,6 +146,13 @@
         return out;
       }
       case 'p.logout': return {};
+      case 'p.subcall': {
+        const r = P().trades.find(t => t.id === b.packageId).rfqs.find(x => x.id === b.rfqId), day = now().slice(0, 10);
+        r.notes = ['Call ' + new Date().toLocaleDateString('en-AU') + ', ' + V.me.name + ': ' + b.outcome + (b.note ? '. ' + b.note : ''), r.notes].filter(Boolean).join('\n');
+        if (b.outcome !== 'Wrong number' && (r.calls = r.calls || []).length < 2) r.calls.push(day);
+        if (b.outcome === 'Not quoting' && r.status === 'Invited') { r.status = 'Declined'; r.responded = day; }
+        return {};
+      }
       case 'p.action': {
         const p = P();
         if (b.op === 'add') {
@@ -640,7 +647,7 @@
     if (!t.mailRows) return '';
     return `<section class="card"><div class="row"><h3 style="margin:0">Quote emails (Gmail)</h3><span class="sp"></span><span class="tiny">${S.project.mailSynced ? 'Synced ' + fmtTime(S.project.mailSynced) : 'Not synced yet'}</span></div>
       <div class="tscroll" style="margin-top:8px"><table class="tbl"><thead><tr><th>Subcontractor</th><th>RFQ sent</th><th>Replied</th><th>Quote attached</th><th>Forwarded to client</th><th>Last</th><th></th></tr></thead><tbody>
-      ${t.mailRows.map(r => `<tr><td><b>${esc(r.sub)}</b>${r.question ? '<div class="flag amber" style="display:inline-block;margin-top:3px">Asked a question</div>' : ''}</td>
+      ${t.mailRows.map(r => `<tr><td>${subName(t, r.sub)}${r.question ? '<div class="flag amber" style="display:inline-block;margin-top:3px">Asked a question</div>' : ''}</td>
         <td>${fmt(r.rfqSent) || '<span class="no">–</span>'}</td><td>${r.replied ? '<span class="ok">✓ ' + fmt(r.replied) + '</span>' : '<span class="no">No reply</span>'}</td>
         <td>${r.quote ? '<span class="ok">✓ ' + fmt(r.quote) + '</span><div class="tiny">' + esc(r.files) + '</div>' : '<span class="no">–</span>'}</td>
         <td>${r.forwarded ? '<span class="ok">✓ ' + fmt(r.forwarded) + '</span>' : r.quote ? '<span class="flag red">Not yet</span>' : '<span class="no">–</span>'}</td>
@@ -649,9 +656,71 @@
   }
   function rfqTable(t) {
     if (!t.rfqs) return '';
-    return `<section class="card"><h3>Subcontractors invited</h3><div class="tscroll"><table class="tbl"><thead><tr><th>Subbie</th><th>Status</th><th>Sent</th><th>Due</th><th>Responded</th><th>Quote ex-GST</th><th>Chase today</th></tr></thead><tbody>
-      ${t.rfqs.map(r => `<tr><td><b>${esc(r.sub)}</b></td><td>${esc(r.status)}</td><td>${fmt(r.sent)}</td><td>${fmt(r.due)}</td><td>${fmt(r.responded)}</td><td>${r.quote ? '$' + Number(r.quote).toLocaleString('en-AU') : ''}</td><td class="small">${esc(r.chase)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No RFQs logged.</td></tr>'}
+    return `<section class="card"><h3>Subcontractors invited</h3><div class="tscroll"><table class="tbl"><thead><tr><th>Subbie</th><th>Call</th><th>Status</th><th>Sent</th><th>Due</th><th>Responded</th><th>Quote ex-GST</th><th>Chase today</th></tr></thead><tbody>
+      ${t.rfqs.map(r => `<tr><td>${subName(t, r.sub, r)}</td><td class="nowrap">${callCell(r)}</td><td>${esc(r.status)}</td><td>${fmt(r.sent)}</td><td>${fmt(r.due)}</td><td>${fmt(r.responded)}</td><td>${r.quote ? '$' + Number(r.quote).toLocaleString('en-AU') : ''}</td><td class="small">${esc(r.chase)}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No RFQs logged.</td></tr>'}
       </tbody></table></div></section>`;
+  }
+
+  /* ------- subbie card: who they are, call or email them, log how it went (team only; live data comes from Portal.gs) */
+  const telHref = ph => 'tel:' + String(ph).replace(/[^\d+]/g, '').replace(/^0/, '+61');
+  const OUTCOMES = ['Quote coming', 'Answered', 'Left a message', 'No answer', 'Not quoting', 'Wrong number'];
+  function subName(t, name, r) {
+    r = r || (t.rfqs || []).find(x => x.sub === name);
+    return r && r.contact ? `<button type="button" class="sublink" data-sub="${esc(r.id)}">${esc(name)}</button>` : `<b>${esc(name)}</b>`;
+  }
+  function callCell(r) {
+    const c = r.contact; if (!c) return '';
+    if (c.dnc) return '<span class="flag red">Do not contact</span>';
+    const ph = c.phone || ((c.people || []).find(p => p.phone) || {}).phone;
+    return ph ? `<a class="btn ghost sm" href="${esc(telHref(ph))}" data-sub="${esc(r.id)}" aria-label="Call ${esc(r.sub)} on ${esc(ph)}">Call</a>` : `<button type="button" class="sublink plain" data-sub="${esc(r.id)}">No number</button>`;
+  }
+  function openSub(t, r) {
+    const c = r.contact, P = S.project, old = document.getElementById('subdlg'); if (old) old.remove();
+    const copy = (v, what) => `<button type="button" class="sdcopy" data-copy="${esc(v)}" aria-label="Copy ${what}">Copy</button>`;
+    const none = '<span class="muted">Not on file</span>';
+    const line = (k, v) => `<div><dt>${k}</dt><dd>${v || none}</dd></div>`;
+    const web = c.website && 'https://' + c.website.replace(/^https?:\/\//i, '');
+    const phone = ph => `<a href="${esc(telHref(ph))}">${esc(ph)}</a>${copy(ph, 'phone number')}`, mail = m => `<a href="mailto:${esc(m)}">${esc(m)}</a>${copy(m, 'email address')}`;
+    const people = (c.people || []).filter(p => !(p.name === c.person && (!p.phone || p.phone === c.phone) && !p.email && !p.role));
+    const state = r.quote ? 'Quoted $' + Number(r.quote).toLocaleString('en-AU') + ' ex GST' : /declin/i.test(r.status) ? 'Said no to this one' : r.sent ? 'Asked on ' + fmt(r.sent) + ', no quote yet' : 'Not asked yet';
+    const due = r.due || t.quotesDue;
+    const d = document.createElement('dialog'); d.id = 'subdlg'; d.className = 'sdlg'; d.setAttribute('aria-labelledby', 'sdh');
+    d.innerHTML = `<div class="sdtop"><div><h2 id="sdh">${esc(r.sub)}</h2><p>${esc([c.person, c.area].filter(Boolean).join(', '))}</p></div><button type="button" class="sdx" aria-label="Close">✕</button></div>
+      ${c.missing ? '<p class="sdwarn">This subbie isn\'t in your subcontractor list, so there are no contact details for them.</p>' : ''}
+      ${c.dnc ? '<p class="sdwarn">Do not contact. This subbie has asked not to hear from us, so their number and email are hidden.</p>' : ''}
+      ${c.phone ? `<a class="btn sdcall" href="${esc(telHref(c.phone))}">Call ${esc(c.phone)}</a>` : ''}
+      <div class="sdwhy"><b>What the call is about</b>${esc(t.trade)}, ${esc(P.project)}${P.suburb ? ', ' + esc(P.suburb) : ''}. ${esc(state)}${due ? '. Quotes due ' + fmt(due) : ''}.</div>
+      ${c.missing ? '' : `<dl class="sddl">${c.dnc ? '' : line('Contact', esc(c.person)) + line('Phone', c.phone && phone(c.phone)) + line('Email', c.email && mail(c.email))}
+        ${line('Address', c.address && `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${esc(c.address)}</a>`)}
+        ${line('Works in', esc(c.area))}${web ? line('Website', `<a href="${esc(web)}" target="_blank" rel="noopener">${esc(c.website)}</a>`) : ''}
+        ${c.licence ? line('Licence', esc(c.licence)) : ''}${c.abn ? line('ABN', esc(c.abn)) : ''}${c.basis ? line('Permission', esc(c.basis)) : ''}${c.about ? line('Notes', esc(c.about)) : ''}</dl>`}
+      ${people.length ? `<h3>Their team</h3><ul class="sdppl">${people.map(p => `<li><b>${esc(p.name)}</b><span>${esc(p.role)}</span>${p.phone ? `<p>${phone(p.phone)}</p>` : ''}${p.email ? `<p>${mail(p.email)}</p>` : ''}</li>`).join('')}</ul>` : ''}
+      ${c.dnc ? '' : `<form class="sdlog"><h3>How did the call go?</h3><div class="chips">${OUTCOMES.map(o => `<label class="chip"><input type="radio" name="o" value="${o}" required>${o}</label>`).join('')}</div>
+        <textarea class="inp" name="n" maxlength="500" rows="2" placeholder="Anything to remember (optional)" aria-label="Call note"></textarea>
+        <p class="tiny sdhint" hidden>This marks them as declined and stops their reminders for this job.</p><button class="btn">Save call</button></form>`}
+      ${r.notes ? `<h3>Earlier calls and notes</h3><p class="sdnotes">${esc(r.notes)}</p>` : ''}`;
+    document.body.appendChild(d);
+    const close = () => d.close();
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', e => { if (e.target === d) close(); });
+    d.querySelector('.sdx').onclick = close;
+    d.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Press and hold to copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+    const f = d.querySelector('.sdlog');
+    if (f) {
+      f.onchange = () => { f.querySelector('.sdhint').hidden = !(f.o.value === 'Not quoting' && r.status === 'Invited'); };
+      f.onsubmit = async e => {
+        e.preventDefault(); const b = f.querySelector('button.btn'); b.disabled = true;
+        try { await api('p.subcall', { jobNo: P.jobNo, packageId: t.id, rfqId: r.id, outcome: f.o.value, note: f.n.value.trim() }); close(); toast('Call saved'); await reloadProject(); }
+        catch (x) { b.disabled = false; close(); toast(x.message); }
+      };
+    }
+    d.showModal();
+  }
+  function bindSubs(t) {
+    app.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => { const r = t.rfqs.find(x => x.id === b.dataset.sub); if (r) openSub(t, r); })); // on a Call link the phone app opens too
   }
 
   function projectHead(P, trade) {
@@ -699,6 +768,7 @@
       </div>${chatPanel(t.id)}</div>`);
     bindShell();
     bindActions(rerender);
+    bindSubs(t);
     bindChat(t.id, rerender);
   }
 

@@ -10,7 +10,7 @@ const { makeSheet, d, sampleBook, addPortalTabs, makeContext, call, assert } = r
 
 const CLIENT_ID = '1234-test.apps.googleusercontent.com';
 const sheets = sampleBook();
-sheets.Contacts = makeSheet('Contacts', ['Contact ID', 'Type', 'Org ID', 'Company', 'Person', 'Position', 'Email (as published)', 'Phone (as published)'], [
+sheets.Contacts = makeSheet('Contacts', ['Contact ID', 'Type', 'Org ID', 'Company', 'Person', 'Position', 'Email (as published)', 'Phone (as published)', 'Notes'], [
   { 'Contact ID': 'CON-9001', 'Type': 'Builder', 'Org ID': 'CUS-9001', 'Company': 'Demo Builder Pty Ltd', 'Person': 'Sam Estimator', 'Position': 'Senior estimator', 'Email (as published)': 'estimator@demobuilder.example', 'Phone (as published)': '03 5550 1100' }
 ]);
 sheets.F_Invoices = makeSheet('F_Invoices', ['Invoice no.', 'Invoice date', 'Builder ID', 'Builder name', 'Packages on invoice', 'Amount ex-GST', 'GST', 'Total', 'Terms (days)', 'Due date', 'Amount paid', 'Paid date', 'Status', 'Days overdue', 'Payment link', 'Notes'], [
@@ -81,6 +81,15 @@ const srv = http.createServer((req, res) => {
   const st = ctx.__api.readTab_('P_Actions').find(a => a['Action'] === 'Chase two painters (test)')['Status'];
   results.push([st === 'In progress' ? 'PASS' : 'FAIL', 'action stage saved back to the Sheet (' + st + ')']);
   await check('contacts', ['Demo Builder Pty Ltd']);
+  // contacts: edit a person in the side form, move them, and it lands in the Sheet
+  await page.click('[data-cedit="CON-9001"]');
+  await page.fill('.cdf [name=co]', 'Other Builder Pty Ltd');
+  await page.fill('.cdf [name=email]', 'sam@otherbuilder.example');
+  await page.click('.cdf button.btn');
+  await page.waitForSelector('#ctdlg', { state: 'detached', timeout: 5000 });
+  const moved = ctx.__api.readTab_('Contacts').find(r => r['Contact ID'] === 'CON-9001');
+  results.push([moved['Org ID'] === 'CUS-9002' && moved['Email (as published)'] === 'sam@otherbuilder.example' ? 'PASS' : 'FAIL', 'moving a person saves to the Sheet']);
+  results.push([/moved from Demo Builder Pty Ltd to Other Builder Pty Ltd/.test(moved['Notes'] || '') || !('Notes' in moved) ? 'PASS' : 'FAIL', 'move noted in the Sheet']);
   // demo rows must be gone in live mode
   await page.goto('http://127.0.0.1:8798/index.html#/invoicing');
   await page.reload();

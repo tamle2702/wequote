@@ -12,7 +12,7 @@ const CLIENT_ID = '1234-test.apps.googleusercontent.com';
 function book() {
   const sheets = sampleBook();
   // builder people (Contacts tab, as in the Operations workbook)
-  sheets.Contacts = makeSheet('Contacts', ['Contact ID', 'Type', 'Org ID', 'Company', 'Person', 'Position', 'Email (as published)'], [
+  sheets.Contacts = makeSheet('Contacts', ['Contact ID', 'Type', 'Org ID', 'Company', 'Person', 'Position', 'Email (as published)', 'Phone (as published)', 'Notes'], [
     { 'Contact ID': 'CON-9001', 'Type': 'Builder', 'Org ID': 'CUS-9001', 'Company': 'Demo Builder Pty Ltd', 'Person': 'Sam Estimator', 'Position': 'Senior estimator', 'Email (as published)': 'estimator@demobuilder.example' },
     { 'Contact ID': 'CON-9002', 'Type': 'Builder', 'Org ID': 'CUS-9001', 'Company': 'Demo Builder Pty Ltd', 'Person': 'Pat Manager', 'Position': 'Project manager', 'Email (as published)': 'pat@demobuilder.example' }
   ]);
@@ -303,6 +303,43 @@ test('ops (M8): team gets live Sheet data for the business tabs; clients never d
   assert.strictEqual(D.contacts.find(c => c.id === 'CON-9001').co, 'CUS-9001');
   // read-only: nothing written
   assert.strictEqual(ctx.__api.readTab_('F_Invoices').length, 2);
+});
+test('subbie contact card and call log: team only, written to D_RFQ_Log', () => {
+  const get = tk => call(ctx, { action: 'p.project', token: tk, jobNo: 'WQ-DEMO-0001' });
+  const row = id => ctx.__api.readTab_('D_RFQ_Log').find(r => r['RFQ ID'] === id);
+  const subsOf = r => r.project.trades.find(t => t.id === 'WQ-DEMO-0001-PAINT').rfqs;
+  const before = subsOf(get(team));
+  const c = before.find(r => r.id === 'RFQ-3').contact;
+  assert.strictEqual(c.phone, '0491 570 157'); assert.strictEqual(c.person, 'Charlie Moss'); assert.ok(c.address);
+  const dnc = before.find(r => r.id === 'RFQ-4').contact;
+  assert.ok(dnc.dnc && !dnc.phone && !dnc.email, 'do not contact: no number sent');
+  const cl = get(client); assert.ok(cl.ok); assert.ok(!/0491 570|5550 1201|Charlie Moss/.test(JSON.stringify(cl)), 'client never sees subbie contacts');
+  const log = (tk, o) => call(ctx, Object.assign({ action: 'p.subcall', token: tk, jobNo: 'WQ-DEMO-0001', packageId: 'WQ-DEMO-0001-PAINT', rfqId: 'RFQ-3', outcome: 'No answer' }, o));
+  assert.ok(!log(client).ok, 'client blocked');
+  assert.ok(!log(team, { outcome: 'Hacked' }).ok); assert.ok(!log(team, { rfqId: 'RFQ-X' }).ok); assert.ok(!log(team, { packageId: 'WQ-DEMO-0003-PAINT' }).ok);
+  assert.ok(!row('RFQ-3')['Call 2 done']);
+  assert.ok(log(team, { note: 'try after 3' }).ok);
+  assert.ok(row('RFQ-3')['Call 2 done']); assert.ok(/^Call .*No answer\. try after 3\n/.test(row('RFQ-3')['Notes'])); assert.strictEqual(row('RFQ-3')['Status'], 'Invited');
+  assert.ok(log(team, { rfqId: 'RFQ-1', outcome: 'Not quoting' }).ok); assert.strictEqual(row('RFQ-1')['Status'], 'Quote received', 'a received quote is never turned into a decline');
+  assert.ok(log(team, { outcome: 'Not quoting' }).ok); assert.strictEqual(row('RFQ-3')['Status'], 'Declined');
+});
+test('contacts: add, edit and move a person, team only', () => {
+  const op = (o, x, tk) => call(ctx, Object.assign({ action: 'p.contact', token: tk || team, op: o }, x));
+  const get = id => ctx.__api.readTab_('Contacts').find(r => r['Contact ID'] === id);
+  assert.ok(!op('addPerson', { item: { name: 'X' } }, client).ok, 'client blocked');
+  assert.ok(!op('addPerson', { item: { name: 'X', co: 'CUS-0000' } }).ok); assert.ok(!op('addPerson', { item: { name: 'X', email: 'nope' } }).ok);
+  const a = op('addPerson', { item: { name: 'Lee Test', title: 'Estimator', co: 'CUS-9002', phone: '0491570158', email: 'lee@otherbuilder.example', src: 'Met on site' } });
+  assert.ok(a.ok, JSON.stringify(a)); assert.strictEqual(get(a.id)['Company'], 'Other Builder Pty Ltd'); assert.ok(/0491570158$/.test(get(a.id)['Phone (as published)']));
+  const m = op('savePerson', { id: a.id, item: { name: 'Lee Test', title: 'Director', co: 'SUB-1', phone: '', email: '' } });
+  assert.ok(m.ok && !m.login); assert.strictEqual(get(a.id)['Org ID'], 'SUB-1'); assert.strictEqual(get(a.id)['Type'], 'Subcontractor');
+  assert.ok(/moved from Other Builder Pty Ltd to Alpha Painting\. Was: Estimator, lee@otherbuilder\.example/.test(get(a.id)['Notes']), get(a.id)['Notes']);
+  // still has a client sign-in for the builder they left: the team is told
+  const s = op('addPerson', { item: { name: 'Olive Other', co: 'CUS-9002', email: 'other@otherbuilder.example' } });
+  assert.strictEqual(op('savePerson', { id: s.id, item: { name: 'Olive Other', co: '' } }).login, true); assert.strictEqual(get(s.id)['Org ID'], '');
+  const c = op('addCompany', { item: { name: 'New Painters Co', type: 'Subcontractor', trade: 'PAINT', phone: '03 5550 1444' } });
+  assert.ok(c.ok, JSON.stringify(c)); assert.ok(!op('addCompany', { item: { name: 'new painters co', type: 'Subcontractor' } }).ok, 'no duplicates');
+  assert.ok(!op('addCompany', { item: { name: 'Bad', type: 'Subcontractor', trade: '=HACK()' } }).ok);
+  assert.ok(op('saveCompany', { id: c.id, item: { phone: '03 5550 1445', email: '', area: 'West' } }).ok); assert.strictEqual(ctx.__api.readTab_('B_Subcontractors').find(r => r['Sub ID'] === c.id)['Regions served'], 'West');
 });
 test('unknown and forged fields do nothing special', () => {
   assert.strictEqual(call(ctx, { action: 'p.projects', token: 'y'.repeat(64), __me: { role: 'team' } }).code, 'AUTH');

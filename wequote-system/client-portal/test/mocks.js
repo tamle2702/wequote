@@ -51,7 +51,7 @@ function makeSheet(name, headers, rows) {
       setBackground() { return this; }, setWrap() { return this; }, setDataValidation() { return this; }
     }),
     getMaxColumns: () => Math.max(...grid.map(r => (r || []).length)), insertColumnsAfter() {},
-    setFrozenRows() {}
+    setFrozenRows() {}, getMaxRows: () => 1000, insertRowsAfter() {}
   };
   return sh;
 }
@@ -62,7 +62,7 @@ const H = {
   A_Builders: ['Builder ID', 'Company name', 'Main contact', 'Email'],
   C_Jobs: ['Job no.', 'Builder ID', 'Builder name', 'Project name', 'Suburb', 'Builder estimator', 'Tender close date', 'Docs received date', 'Quotes due to builder', 'Docs folder link', 'Stage', 'Packages', 'Value ex-GST', 'Days until quotes due', 'Notes'],
   C_Packages: ['Package ID', 'Job no.', 'Builder ID', 'Trade code', 'Trade', 'Price type', 'RFQs sent date', 'Invites sent', 'Quotes received', 'Min quotes met', 'Delivered date', 'Turnaround days', 'Tam minutes', 'Status', 'Price override', 'Fee ex-GST', 'GST', 'Total inc GST', 'Invoice no.', 'Paid', 'Notes', 'RFQ due date', 'Scope sheets / spec refs', 'Supply / install responsibility', 'Clarifications / exclusions', 'Doc revisions issued', 'Deadline tier'],
-  B_Subcontractors: ['Sub ID', 'Company name', 'Email', 'Do not contact'],
+  B_Subcontractors: ['Sub ID', 'Company name', 'Email', 'Do not contact', 'Primary trade', 'Regions served', 'Contact name', 'Phone', 'Website', 'Address', 'Licence / registration no.', 'Contact basis', 'Notes'],
   D_RFQ_Log: ['RFQ ID', 'Package ID', 'Sub ID', 'Subcontractor', 'Trade', 'Ready to invite?', 'Approved to send (Y)', 'Date sent', 'Quote due', 'Status', 'Response date', 'Quote ex-GST', 'Reminder 1 due', 'Reminder 1 sent', 'Reminder 2 due', 'Reminder 2 sent', 'Chase action today', 'Days to respond', 'Quote file / email link', 'Notes', 'Call 1 done', 'Call 2 done', 'Email 3 sent', 'Final email sent']
 };
 
@@ -94,7 +94,10 @@ function sampleBook() {
   ]);
   const subs = ['Alpha Painting', 'Bravo Coatings', 'Charlie Paint Co', 'Delta Decorators', 'Echo Painters'];
   const rfq = [];
-  add('B_Subcontractors', H.B_Subcontractors, subs.map((s, i) => ({ 'Sub ID': 'SUB-' + (i + 1), 'Company name': s, 'Email': 'sub' + (i + 1) + '@painters.example', 'Do not contact': i === 3 ? 'Y' : '' })));
+  add('B_Subcontractors', H.B_Subcontractors, subs.map((s, i) => ({ 'Sub ID': 'SUB-' + (i + 1), 'Company name': s, 'Email': 'sub' + (i + 1) + '@painters.example', 'Do not contact': i === 3 ? 'Y' : '',
+    'Primary trade': 'PAINT', 'Regions served': ['Inner east, CBD', 'All Melbourne', 'North and west', 'South east', 'Bayside'][i], 'Contact name': ['Chris Alvarez', 'Robin Hart', 'Charlie Moss', 'Dana Flint', ''][i],
+    'Phone': ['03 5550 1201', '0491 570 156', '0491 570 157', '0491 570 158', '03 5550 1388'][i], 'Website': s.toLowerCase().replace(/ /g, '') + '.example', 'Address': ['12 Sample St, Burnley VIC 3121', '', '4 Example Ct, Preston VIC 3072', '', '9 Demo Rd, Moorabbin VIC 3189'][i],
+    'Contact basis': 'Sample record' })));
   subs.forEach((s, i) => rfq.push({
     'RFQ ID': 'RFQ-' + (i + 1), 'Package ID': 'WQ-DEMO-0001-PAINT', 'Sub ID': 'SUB-' + (i + 1), 'Subcontractor': s, 'Date sent': d('01/12/2026'),
     'Status': i < 2 ? 'Quote received' : (i === 4 ? 'Declined' : 'Invited'), 'Response date': i < 2 ? d('0' + (4 + i) + '/12/2026') : (i === 4 ? d('03/12/2026') : ''),

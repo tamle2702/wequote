@@ -100,8 +100,9 @@ Expenses · Contacts, Requests, Disputes & collections · Insights & strategy, M
 
 ### Contacts tab
 
-- One list for clients, subcontractors and suppliers, as people and as companies. Search (name, company, phone, email, trade),
-  filter (type, people/companies, trade), sort by any column, tap a number to call (HubSpot calling once connected, otherwise the phone app).
+- Companies with their people underneath, or people only. Search covers names, phones, emails and trades; tap a number to call (HubSpot calling once connected, otherwise the phone app).
+- Add, edit or move a person in the side form. Live: `p.contact` (Ops.gs) writes to Contacts, A_Builders and B_Subcontractors; a move is noted in the Contacts Notes column.
+- Trade page: each invited subbie has a Call button and a contact card. `p.subcall` (Portal.gs) writes the outcome to D_RFQ_Log (Notes, Call 1/2 done; Not quoting = Declined). An `Address` column in B_Subcontractors is shown if it exists.
 - Detail page per contact: details (editable), people at the company, their jobs or quotes, "About them" notes, comments and call history.
 - Call notes: tick consent, paste or receive the transcript, Claude suggests a summary, "About them" notes and follow-ups.
   Nothing is saved until approved. Sensitive information (health, religion, politics, union, ethnicity, sexuality, criminal record) is never saved.

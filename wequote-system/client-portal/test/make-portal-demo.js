@@ -5,11 +5,15 @@ const { makeSheet, d, sampleBook, addPortalTabs, makeContext, call, signIn, fs }
 
 const CLIENT_ID = 'demo.apps.googleusercontent.com';
 const sheets = sampleBook();
-sheets.Contacts = makeSheet('Contacts', ['Contact ID', 'Type', 'Org ID', 'Company', 'Person', 'Position', 'Email (as published)'], [
+sheets.Contacts = makeSheet('Contacts', ['Contact ID', 'Type', 'Org ID', 'Company', 'Person', 'Position', 'Email (as published)', 'Phone (as published)'], [
   { 'Contact ID': 'CON-9001', 'Type': 'Builder', 'Org ID': 'CUS-9001', 'Person': 'Sam Estimator', 'Position': 'Senior estimator', 'Email (as published)': 'estimator@demobuilder.example' },
   { 'Contact ID': 'CON-9002', 'Type': 'Builder', 'Org ID': 'CUS-9001', 'Person': 'Pat Manager', 'Position': 'Project manager', 'Email (as published)': 'pat@demobuilder.example' },
-  { 'Contact ID': 'CON-9003', 'Type': 'Builder', 'Org ID': 'CUS-9002', 'Person': 'Olive Other', 'Position': 'Estimating manager', 'Email (as published)': 'other@otherbuilder.example' }
+  { 'Contact ID': 'CON-9003', 'Type': 'Builder', 'Org ID': 'CUS-9002', 'Person': 'Olive Other', 'Position': 'Estimating manager', 'Email (as published)': 'other@otherbuilder.example' },
+  { 'Contact ID': 'CON-9004', 'Type': 'Subcontractor', 'Org ID': 'SUB-3', 'Person': 'Charlie Moss', 'Position': 'Owner', 'Email (as published)': 'charlie@painters.example', 'Phone (as published)': '0491 570 157' },
+  { 'Contact ID': 'CON-9005', 'Type': 'Subcontractor', 'Org ID': 'SUB-3', 'Person': 'Nina Park', 'Position': 'Estimator', 'Email (as published)': 'nina@painters.example', 'Phone (as published)': '0491 571 266' }
 ]);
+sheets.C_Jobs.grid[4][sheets.C_Jobs.grid[3].indexOf('Notes')] = 'Sam prefers a call before 9 am. Site access is through the Bridge Rd loading bay.';
+sheets.D_RFQ_Log.grid.slice(4).forEach(r => { r[sheets.D_RFQ_Log.grid[3].indexOf('Notes')] = r[2] === 'SUB-3' ? 'Call 8/12/2026, Tam Le: Answered. Wants to price it, waiting on the ceiling question.' : ''; });
 // make the "other builder" job look normal for the demo (the test book marks it SECRET on purpose)
 sheets.C_Jobs.grid[6][3] = 'Childcare centre fit-out';
 const ctx = makeContext(sheets);
