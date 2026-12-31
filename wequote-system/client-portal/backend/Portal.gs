@@ -66,6 +66,14 @@ function portalRoute_(body) {
     case 'p.projects':  return projects_(body);
     case 'p.project':   return project_(body);
     case 'p.action':    return actionOp_(body);
+    case 'p.subchat':  return subchatOp_(body);   // Subchat.gs: email and text with one subbie
+    case 'p.quoteFile': return quoteFile_(body);   // Quotes.gs: the file the subbie emailed
+    case 'p.quote':    return quoteOp_(body);      // Quotes.gs: price, inclusions, exclusions
+    case 'p.recommend': return recommendOp_(body); // Quotes.gs: prepare, approve, send
+    case 'p.contact':  return contactOp_(body);    // Ops.gs: add, edit or move a contact
+    case 'p.companyDoc': return companyDocOp_(body); // Docs.gs: insurance and other company documents
+    case 'p.contactChat': return contactChatOp_(body); // Assist.gs: tell Claude what to add to Contacts
+    case 'p.subcall':   return subCall_(body);      // team: log a call to an invited subbie
     case 'p.chat':      return chatPost_(body);
     case 'p.ask':       return ask_(body);
     case 'p.apply':     return applyProposal_(body);
@@ -74,7 +82,7 @@ function portalRoute_(body) {
     case 'p.ops':       return opsData_(body);      // Ops.gs: team tabs from the live Sheet
     case 'p.invoice':   return invoiceOp_(body);    // Billing.gs
     case 'p.discount':  return discountOp_(body);
-    case 'p.ticket':    return ticketOp_(body);
+    case 'p.ticket':    return ticketOp_(body);     // Requests.gs
     default:            return { ok: false, error: 'Unknown action' };
   }
 }
@@ -306,7 +314,80 @@ function projects_(body) {
 
 /** One project: trades with stage detail, numbered actions, chat, email status (team). */
 function project_(body) {
-  return projectFor_(who_(body.token), body.jobNo);
+  const me = who_(body.token);
+  const out = projectFor_(me, body.jobNo);
+  if (me.role === 'team') { // added here, not in projectFor_, so the assistant never gets subbie phone numbers or the recommendation
+    addSubContacts_(out.project);
+    addQuotes_(out.project, me);
+    addTalk_(out.project);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ Subbie contact card and call log (team only) */
+
+const CALL_OUTCOMES = ['Quote coming', 'Answered', 'Left a message', 'No answer', 'Not quoting', 'Wrong number'];
+
+function addSubContacts_(project) {
+  const rows = [];
+  project.trades.forEach(function (t) { (t.rfqs || []).forEach(function (r) { rows.push(r); }); });
+  if (!rows.length) return;
+  const byId = {}, byName = {}, people = {}, log = {};
+  readTab_('B_Subcontractors').forEach(function (s) {
+    if (str_(s['Sub ID'])) byId[str_(s['Sub ID'])] = s;
+    if (str_(s['Company name'])) byName[str_(s['Company name']).toLowerCase()] = s;
+  });
+  readTab_('Contacts').forEach(function (p) {
+    if (!str_(p['Person']) || /unsubscrib/i.test(str_(p['Consent status']) + ' ' + str_(p['Consent']))) return;
+    const id = str_(p['Org ID']);
+    (people[id] || (people[id] = [])).push({ name: str_(p['Person']), role: str_(p['Position']), phone: str_(p['Phone (as published)']), email: str_(p['Email (as published)']) });
+  });
+  readTab_('D_RFQ_Log').forEach(function (r) { log[str_(r['RFQ ID']) + '|' + str_(r['Package ID'])] = r; });
+  project.trades.forEach(function (t) {
+    (t.rfqs || []).forEach(function (r) {
+      const s = byId[r.subId] || byName[r.sub.toLowerCase()], l = log[r.id + '|' + t.id] || {};
+      r.notes = str_(l['Notes']);
+      r.calls = [l['Call 1 done'], l['Call 2 done']].map(fmtDate_).filter(String);
+      if (!s) { r.contact = { missing: true }; return; }
+      const dnc = yes_(s['Do not contact']), id = str_(s['Sub ID']);
+      r.contact = {
+        id: id, dnc: dnc, person: str_(s['Contact name']), phone: dnc ? '' : str_(s['Phone']), email: dnc ? '' : str_(s['Email']),
+        address: str_(s['Address']), area: str_(s['Regions served']), website: str_(s['Website']), abn: str_(s['ABN']),
+        trades: [str_(s['Primary trade']), str_(s['Second trade'])].filter(String).join(', '),
+        licence: str_(s['Licence / registration no.']), basis: str_(s['Contact basis']) || str_(s['Consent status']), about: str_(s['Notes']),
+        people: dnc ? [] : (people[id] || [])
+      };
+    });
+  });
+}
+
+/** Write a call to the subbie's D_RFQ_Log row: who called, what happened, and Call 1 / Call 2 done for the chase schedule. */
+function subCall_(body) {
+  const me = who_(body.token);
+  teamOnly_(me);
+  const jobNo = str_(findJob_(me, body.jobNo)['Job no.']);
+  const pkg = checkPackage_(jobNo, body.packageId);
+  const outcome = str_(body.outcome);
+  if (!pkg || !str_(body.rfqId)) throw clientError_('Pick a subcontractor first.');
+  if (CALL_OUTCOMES.indexOf(outcome) < 0) throw clientError_('Pick how the call went.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const row = readTab_('D_RFQ_Log').find(function (r) { return str_(r['RFQ ID']) === str_(body.rfqId) && str_(r['Package ID']) === pkg; });
+    if (!row) throw clientError_('That subcontractor is not on this package.');
+    const now = new Date(), note = str_(body.note).slice(0, 500);
+    const line = 'Call ' + Utilities.formatDate(now, 'Australia/Melbourne', 'd/MM/yyyy') + ', ' + (me.name || me.email) + ': ' + outcome + (note ? '. ' + note : '');
+    const set = { 'Notes': clean_([line, str_(row['Notes'])].filter(String).join('\n')) }; // newest first
+    if (outcome !== 'Wrong number') {
+      if (!str_(row['Call 1 done'])) set['Call 1 done'] = now;
+      else if (!str_(row['Call 2 done'])) set['Call 2 done'] = now;
+    }
+    if (outcome === 'Not quoting' && /^invited$/i.test(str_(row['Status']))) { set['Status'] = 'Declined'; set['Response date'] = now; } // stops the reminders
+    setCells_('D_RFQ_Log', row._row, set);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function projectFor_(me, jobNo) {
@@ -331,7 +412,7 @@ function projectFor_(me, jobNo) {
     if (me.role === 'team') {
       t.rfqs = L.rfqs.filter(function (r) { return str_(r['Package ID']) === t.id; }).map(function (r) {
         return {
-          id: str_(r['RFQ ID']), sub: str_(r['Subcontractor']), status: str_(r['Status']), sent: fmtDate_(r['Date sent']),
+          id: str_(r['RFQ ID']), subId: str_(r['Sub ID']), sub: str_(r['Subcontractor']), status: str_(r['Status']), sent: fmtDate_(r['Date sent']),
           due: fmtDate_(r['Quote due']), responded: fmtDate_(r['Response date']), quote: Number(r['Quote ex-GST']) || null,
           chase: str_(r['Chase action today'])
         };
@@ -341,7 +422,7 @@ function projectFor_(me, jobNo) {
           sub: str_(m['Subcontractor']) || str_(m['Sub email']), subject: str_(m['Subject']), rfqSent: fmtDate_(m['RFQ sent']),
           replied: fmtDate_(m['Subbie replied']), quote: fmtDate_(m['Quote attached']), files: str_(m['Attachment names']),
           question: yes_(m['Question asked']), forwarded: fmtDate_(m['Forwarded to client']), last: fmtDate_(m['Last message']),
-          lastFrom: str_(m['Last from']), link: str_(m['Gmail link'])
+          lastFrom: str_(m['Last from']), link: gmailLink_(m)
         };
       });
       t.notes = str_(p['Notes']);
@@ -416,8 +497,9 @@ function updateAction_(row, a, by) {
 
 function actionOp_(body) {
   const me = who_(body.token);
-  const job = findJob_(me, body.jobNo);
-  const jobNo = str_(job['Job no.']);
+  // business tasks and new requests have no project yet: the team can still move them along
+  const loose = me.role === 'team' && body.op === 'update' && !str_(body.jobNo);
+  const jobNo = loose ? '' : str_(findJob_(me, body.jobNo)['Job no.']);
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -744,7 +826,7 @@ function applyOne_(p, jobNo, me) {
 /* ------------------------------------------------------------------ Gmail quote status */
 
 function emailOf_(s) {
-  const m = String(s || '').match(/<([^>]+)>/);
+  const m = String(s || '').match(/<([^<>]+)>\s*$/); // the last one: a display name can hold a fake <address>
   return normEmail_(m ? m[1] : s);
 }
 function emailsIn_(s) {
@@ -837,6 +919,8 @@ function syncMail() {
   } finally {
     lock.releaseLock();
   }
+  try { pullTexts_(); } catch (e) { console.error('Texts not refreshed: ' + e.message); }
+  try { docsSweep_(); } catch (e) { console.error('Certificates not checked: ' + e.message); } // Docs.gs
 }
 
 /* ------------------------------------------------------------------ Setup */

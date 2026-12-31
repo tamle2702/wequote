@@ -41,10 +41,10 @@
     ];
     const Q = (job, code, invited, list, levelled, rec) => ({ id: job + '-' + code, job, code, trade: T[code], invited, quotes: list.map(([sub, amt, d, gaps]) => ({ sub, amt, d, gaps })), levelled, rec });
     const quotes = [
-      Q('WQ-DEMO-0001', 'PAINT', 5, [['Alpha Painting', 18400, 3, 1], ['Charlie Paint Co', 21950, 5, 0]], 'Waiting', ''),
+      Q('WQ-DEMO-0001', 'PAINT', 5, [['Alpha Painting', 18450, 3, 1], ['Bravo Coatings', 19350, 4, 0]], 'Waiting', ''),
       Q('WQ-DEMO-0001', 'PLAST', 6, [['Foxtrot Linings', 64200, 4, 2], ['Golf Ceilings', 59800, 3, 0], ['Echo Interiors', 71500, 6, 1], ['Bravo Coatings', 62900, 5, 3]], 'In progress', ''),
-      Q('WQ-DEMO-0001', 'FLOOR', 5, [['Hotel Floors', 23700, 2, 0], ['Echo Interiors', 26100, 4, 1], ['Mike Flooring', 21900, 6, 2]], 'In progress', ''),
-      Q('WQ-DEMO-0002', 'TILE', 5, [['India Tiling', 31800, 2, 0], ['November Tiles', 29400, 4, 1], ['Oscar Stone', 36200, 5, 0], ['Papa Tiling', 33100, 3, 2]], 'Done', 'November Tiles'),
+      Q('WQ-DEMO-0001', 'FLOOR', 5, [['Fox Flooring', 31200, 4, 0], ['Golf Floors', 28900, 5, 1], ['Hotel Vinyl', 32750, 6, 0], ['India Carpets', 33400, 7, 1]], 'In progress', ''),
+      Q('WQ-DEMO-0002', 'TILE', 5, [['Juliet Tiling', 31800, 5, 0], ['Kilo Tiles', 29400, 6, 0], ['Lima Tile Co', 33100, 7, 1]], 'Done', 'Kilo Tiles'),
       Q('WQ-DEMO-0002', 'JOIN', 4, [['Quebec Joinery', 48600, 5, 1], ['Romeo Cabinets', 44900, 3, 0], ['Sierra Joinery', 52300, 6, 0]], 'Done', 'Romeo Cabinets'),
       Q('WQ-DEMO-0004', 'PAINT', 4, [['Alpha Painting', 9200, 2, 0], ['Delta Paint', 8650, 2, 0], ['Charlie Paint Co', 10400, 7, 1]], 'Delivered', 'Delta Paint'),
       Q('WQ-DEMO-0004', 'CEIL', 4, [['Golf Ceilings', 15800, 4, 0], ['Tango Ceilings', 17900, 8, 2]], 'Delivered', 'Golf Ceilings'),
@@ -122,7 +122,7 @@
      Your own planner, notes and settings (week plan, comments, finance settings, milestones) stay in this browser. */
   const KEY_LIVE = 'wqp.ops.live.v1';
   const SHEET_KEYS = ['clients', 'jobs', 'quotes', 'invoices', 'toInvoice', 'expenses', 'leads', 'actions', 'contacts', 'discounts', 'tickets'];
-  const LIVE = { on: false, billing: null, started: false, loading: false, at: '', err: '', missing: [], prospects: 0, api: null };
+  const LIVE = { on: false, docs: null, billing: null, requests: null, started: false, loading: false, at: '', err: '', missing: [], prospects: 0, api: null };
   function liveLocal() { try { return JSON.parse(localStorage.getItem(KEY_LIVE) || 'null') || {}; } catch (e) { return {}; } }
   function liveSave() {
     const o = { v: 1, ov: { actions: {}, contacts: {} } };
@@ -141,7 +141,7 @@
     const ids = {}; next.actions.forEach(a => { ids[a.id] = 1; });
     next.plan = (next.plan || []).filter(id => ids[id]);
     if (next.week) Object.keys(next.week).forEach(k => { next.week[k] = next.week[k].filter(id => ids[id]); });
-    DB = next; LIVE.on = true; LIVE.billing = r.billing || null; LIVE.at = r.synced || ''; LIVE.missing = r.missing || []; LIVE.prospects = r.prospects || 0;
+    DB = next; LIVE.on = true; LIVE.billing = r.billing || null; LIVE.docs = r.docs || null; LIVE.requests = r.requests || null; LIVE.at = r.synced || ''; LIVE.missing = r.missing || []; LIVE.prospects = r.prospects || 0;
     sample = '<span class="osample live">Live · Operations Sheet</span>'; CH.sample = sample;
   }
   function goLive(ctx, force) {
@@ -152,7 +152,7 @@
   }
   const STAGE_TO_SHEET = { 'Not started': 'To do', 'Started': 'In progress', 'In progress': 'In progress', 'Done': 'Done' };
   function liveStage(a, st) {
-    if (!LIVE.on || !a.sheet || !LIVE.api || !a.job) return;
+    if (!LIVE.on || !a.sheet || !LIVE.api) return;
     LIVE.api('p.action', { op: 'update', jobNo: a.job, id: a.id, item: { status: STAGE_TO_SHEET[st] || 'To do' } })
       .then(r => { if (r && r.ok === false) throw new Error(r.error); })
       .catch(e => { (a.log = a.log || []).push({ by: 'System', at: nowStamp(), sys: true, text: 'Not saved to the Sheet: ' + (e.message || e) }); save(); });
@@ -196,6 +196,7 @@
   const TABS = [
     { k: 'summary', l: 'Summary', g: 'Overview', i: I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>') },
     { k: 'documents', l: 'Documents', g: 'Overview', i: I('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') },
+    { k: 'support', l: 'Requests', g: 'Work', i: I('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') },
     { k: 'projects', l: 'Projects', g: 'Work', i: I('<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>') },
     { k: 'quotes', l: 'Quotes', g: 'Work', i: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>') },
     { k: 'schedule', l: 'Schedule', g: 'Work', i: I('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>') },
@@ -205,7 +206,6 @@
     { k: 'invoicing', l: 'Invoicing', g: 'Money', i: I('<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>') },
     { k: 'expenses', l: 'Expenses', g: 'Money', i: I('<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>') },
     { k: 'contacts', l: 'Contacts', g: 'Clients', i: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>') },
-    { k: 'support', l: 'Customer support', g: 'Clients', i: I('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') },
     { k: 'disputes', l: 'Disputes & collections', g: 'Clients', i: I('<path d="M12 3v18M5 7h14M5 7l-3 7a4 4 0 0 0 6 0zM19 7l-3 7a4 4 0 0 0 6 0z"/>') },
     { k: 'insights', l: 'Insights & strategy', g: 'Growth', i: I('<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/>') },
     { k: 'marketing', l: 'Marketing', g: 'Growth', i: I('<path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>') },
@@ -239,7 +239,7 @@
     overdue.forEach(i => alerts.push(['red', `${i.id} is ${Math.abs(days(i.due))} days overdue (${money(i.amt)}, ${client(i.client).name})`, 'disputes']));
     lateA.forEach(a => alerts.push(['red', `Overdue action: ${a.text}`, 'actions']));
     DB.quotes.filter(q => job(q.job) && job(q.job).stage !== 'Delivered' && q.quotes.length < 3 && days(job(q.job).quotesDue) <= 3).forEach(q => alerts.push(['amber', `${q.trade} on ${jobName(q.job)}: ${q.quotes.length} of ${q.invited} quotes in, due ${fds(job(q.job).quotesDue)}`, 'quotes']));
-    openT.filter(t => t.pri === 'High').forEach(t => alerts.push(['amber', `Support: ${t.subj}`, 'support']));
+    openT.filter(t => t.pri === 'High').forEach(t => alerts.push(['amber', `Answer ${t.who}: ${t.subj}`, 'support/' + t.id]));
     if (web.length) alerts.unshift(['blue', `${web.length} update${web.length === 1 ? '' : 's'} from builders on the website dashboard`, 'support']);
     const hr = new Date().getHours(), part = hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : 'evening', name = esc((ctx.me && ctx.me.name || 'Tam').split(' ')[0]);
     const all = (W()[TODAY] || []).map(id => DB.actions.find(a => a.id === id)).filter(Boolean), left = all.filter(a => a.status !== 'Done');
@@ -256,7 +256,7 @@
     return {
       html: `<section class="hi9"><div class="hiSky"></div><div class="hiIn"><p>${full}</p><h1>Good ${part}, ${name}.</h1><p>${line}</p></div></section>` +
         kpis([kpi(money(sum(paidM, i => i.amt)), 'Paid this month'), kpi(money(sum(unpaid, i => i.amt)), 'Still to be paid', '', overdue.length ? overdue.length + ' overdue' : 'nothing overdue'),
-          kpi(live.length, 'Live jobs', '', dueWk.length + ' with quotes due this week'), kpi(openT.length, 'Support tickets open')]) +
+          kpi(live.length, 'Live jobs', '', dueWk.length + ' with quotes due this week'), kpi(openT.filter(t => t.status !== 'Waiting on client').length, 'Requests to answer')]) +
         `<div class="day9"><section><div class="sh9"><h2>Today</h2><a class="olink" href="#/schedule">Plan the week</a></div>
           ${all.length ? `<ol class="td9">${all.slice(0, 8).map(a => { const g = goOf(a), d = a.status === 'Done'; return `<li class="${d ? 'done' : ''}"><button data-tick="${esc(a.id)}" aria-pressed="${d}" aria-label="${d ? 'Mark not done: ' : 'Mark done: '}${esc(a.text)}"><i>${tick}</i></button><a href="${g.h}">${esc(a.text)}<small>${esc(a.owner)}${a.job ? ', ' + esc(jobName(a.job)) : ''}</small></a><span>${est(a)} min</span></li>`; }).join('')}</ol>` : '<p class="muted">Pick what matters in the schedule and it shows up here.</p>'}</section>
         <section><div class="sh9"><h2>Needs you</h2></div>${alerts.length ? `<ul class="at9">${alerts.slice(0, 6).map(a => `<li class="${a[0]}"><a href="#/${a[2]}">${esc(a[1])}</a></li>`).join('')}</ul>` : '<p class="muted">All clear.</p>'}</section></div>
@@ -309,7 +309,7 @@
         <td><div class="qcov"><span class="qcov-b"><i style="width:${Math.min(100, q.quotes.length / Math.max(1, q.invited) * 100)}%" class="${q.quotes.length >= 3 ? 'ok' : ''}"></i></span>${q.quotes.length}/${q.invited}</div></td>
         <td>${a.length ? money(lo) : '–'}</td><td>${a.length ? money(md) : '–'}</td><td>${a.length > 1 ? spread + '%' : '–'}</td><td>${dueTag(j.quotesDue)}</td>
         <td>${pill(q.levelled, q.levelled === 'Done' || q.levelled === 'Delivered' ? 'green' : q.levelled === 'Waiting' ? '' : 'blue')}</td></tr>
-        ${openQ[q.id] ? `<tr class="osub"><td colspan="8">${q.quotes.length ? table([['Subcontractor'], ['Price ex GST'], ['vs median'], ['Days to quote'], ['Scope gaps'], ['']], q.quotes.slice().sort((x, y) => x.amt - y.amt).map(x => `<tr><td>${esc(x.sub)}${q.rec === x.sub ? ' ' + pill('Recommended', 'green') : ''}</td><td>${money(x.amt)}</td><td>${md ? ((x.amt - md) / md * 100 > 0 ? '+' : '') + Math.round((x.amt - md) / md * 100) + '%' : ''}</td><td>${x.d}</td><td>${x.gaps ? pill(x.gaps + ' to check', 'amber') : pill('None', 'green')}</td><td class="tiny">${x.gaps ? 'Level before comparing' : ''}</td></tr>`), 'inner') : '<div class="empty">No quotes yet. Chasing runs automatically: emails day 2 and 4, calls day 5 and 6.</div>'}</td></tr>` : ''}`;
+        ${openQ[q.id] ? `<tr class="osub"><td colspan="8">${q.quotes.length ? table([['Subcontractor'], ['Price ex GST'], ['vs median'], ['Days to quote'], ['Scope gaps'], ['']], q.quotes.slice().sort((x, y) => x.amt - y.amt).map(x => `<tr><td>${esc(x.sub)}${q.rec === x.sub ? ' ' + pill('Recommended', 'green') : ''}</td><td>${money(x.amt)}</td><td>${md ? ((x.amt - md) / md * 100 > 0 ? '+' : '') + Math.round((x.amt - md) / md * 100) + '%' : ''}</td><td>${x.d}</td><td>${x.gaps ? pill(x.gaps + ' to check', 'amber') : pill('None', 'green')}</td><td class="tiny">${x.gaps ? 'Level before comparing' : ''}</td></tr>`), 'inner') : '<div class="empty">No quotes yet. Chasing runs automatically: emails day 2 and 4, calls day 5 and 6.</div>'}${LIVE.on || /-(0001-(PAINT|FLOOR)|0002-TILE)$/.test(q.id) ? `<p class="qgo"><a href="#/p/${encodeURIComponent(q.job)}/t/${encodeURIComponent(q.id)}">See what each one includes and decide</a></p>` : ''}</td></tr>` : ''}`;
     });
     return {
       html: head('Quotes', 'Every trade package: how many quotes are in, the price range and where levelling is at. Click a row for each subbie\'s quote.', sample) +
@@ -373,7 +373,7 @@
       DB.tickets.unshift({ id: 'SUP-W' + e.id.slice(-4).toUpperCase(), br: e.id, client: 'CUS-9001', who: (e.name || 'Client') + ' (website)', ch: 'Website dashboard', subj: ({ chat: 'Message', urgent: 'Urgent follow-up', scope_ok: 'Scope approved', scope_change: 'Scope change', answer: 'Answered a subbie question', docs: 'New documents' }[e.kind] || 'Update') + (e.trade ? ' · ' + e.trade : '') + ': ' + String(e.text || '').slice(0, 70), opened: e.at.slice(0, 16), status: 'Open', owner: 'Tam', pri: e.kind === 'urgent' ? 'High' : 'Normal' });
       save();
     });
-    return window.WQInbox ? window.WQInbox.view(ctx, CH) : { html: '<p class="empty">Customer support is loading.</p>' };
+    return window.WQInbox ? window.WQInbox.view(ctx, CH) : { html: '<p class="empty">Requests are loading.</p>' };
   }
 
   /* ---------------------------------------------------------------- DISPUTES & COLLECTIONS */
@@ -408,9 +408,9 @@
   const monOf = iso => addD(-((new Date(iso + 'T00:00:00').getDay() + 6) % 7), iso);
   let wkStart = monOf(TODAY), selDay = TODAY, pick = '';
   const PJ = ['WQ-DEMO-0001', 'WQ-DEMO-0002', 'WQ-DEMO-0003'];
-  const SRC = { Contacts: 'contacts', Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', 'Call notes': 'actions', Invoicing: 'invoicing', Sales: 'sales' };
-  const NAME = { contacts: 'Contacts', quotes: 'Quotes', projects: 'Projects', disputes: 'Disputes', support: 'Support', marketing: 'Marketing', insights: 'Insights', expenses: 'Expenses', milestones: 'Milestones', invoicing: 'Invoicing', sales: 'Sales', actions: 'Action items' };
-  const goOf = a => (a.job && PJ.includes(a.job) && ['Projects', 'Quotes'].includes(a.src)) ? { h: '#/p/' + a.job, l: 'Project' } : { h: '#/' + (SRC[a.src] || 'actions'), l: NAME[SRC[a.src] || 'actions'] };
+  const SRC = { Contacts: 'contacts', Quotes: 'quotes', Projects: 'projects', Disputes: 'disputes', Support: 'support', Requests: 'support', Marketing: 'marketing', Insights: 'insights', Expenses: 'expenses', Milestone: 'milestones', 'Call notes': 'actions', Invoicing: 'invoicing', Sales: 'sales' };
+  const NAME = { contacts: 'Contacts', quotes: 'Quotes', projects: 'Projects', disputes: 'Disputes', support: 'Requests', marketing: 'Marketing', insights: 'Insights', expenses: 'Expenses', milestones: 'Milestones', invoicing: 'Invoicing', sales: 'Sales', actions: 'Action items' };
+  const goOf = a => a.req ? { h: '#/support/' + a.req, l: 'Requests' } : (a.job && PJ.includes(a.job) && ['Projects', 'Quotes'].includes(a.src)) ? { h: '#/p/' + a.job, l: 'Project' } : { h: '#/' + (SRC[a.src] || 'actions'), l: NAME[SRC[a.src] || 'actions'] };
   const est = a => a.mins || ({ P1: 45, P2: 30, P3: 20 }[a.pri] || 30);
   const fmtM = m => (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm');
   const isWe = d => [0, 6].includes(new Date(d + 'T00:00:00').getDay());
@@ -992,7 +992,7 @@
   }
   let lastCtx = null;
   const liveApi = {
-    on: () => LIVE.on, bill: () => LIVE.billing,
+    on: () => LIVE.on, bill: () => LIVE.billing, req: () => LIVE.requests, docs: () => LIVE.docs,
     call: (action, body) => LIVE.api(action, body).then(r => { if (!r || r.ok === false) throw new Error((r && r.error) || 'No answer from the backend'); return r; }),
     refresh: () => goLive(lastCtx, true)
   };
@@ -1007,10 +1007,13 @@
   const documents = ctx => window.WQDocs ? window.WQDocs.view(ctx, CH) : { html: '<p class="empty">Documents is loading.</p>' };
 
   const R = { documents, contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
-  function counts() {
+  const OWN_TABS = ['documents', 'milestones'];
+  const waiting = () => LIVE.loading && !LIVE.on;
+  function counts(demo) {
+    if (demo === false && !LIVE.on && !LIVE.err) return {}; // no sample numbers in the menu while the real ones load
     return {
       actions: DB.actions.filter(a => a.status !== 'Done' && a.due && days(a.due) <= 0).length,
-      support: (window.WQInbox && window.WQInbox.seed(CH), DB.tickets.filter(t => t.status === 'Open').length) + (window.WQBridge ? window.WQBridge.read().filter(e => e.from === 'client' && !DB.tickets.some(t => t.br === e.id)).length : 0),
+      support: (window.WQInbox && window.WQInbox.seed(CH), window.WQInbox ? window.WQInbox.open() : 0) + (window.WQBridge ? window.WQBridge.read().filter(e => e.from === 'client' && !DB.tickets.some(t => t.br === e.id)).length : 0),
       invoicing: DB.toInvoice.length + DB.invoices.filter(i => i.status === 'Draft').length,
       disputes: DB.cases.filter(c => !c.closed && c.nextDue && days(c.nextDue) <= 0).length
     };
@@ -1020,12 +1023,14 @@
     render(k, el, ctx, toast) {
       ctx = Object.assign({}, ctx, { refresh: () => { if (el.isConnected) draw(); } });
       const draw = msg => {
-        const v = R[k](ctx); el.onpointerdown = null; el.innerHTML = liveBar(ctx) + v.html;
+        el.onpointerdown = null;
+        if (waiting() && OWN_TABS.indexOf(k) < 0) { el.innerHTML = liveBar(ctx); return; } // never show sample customers while the real ones load
+        const v = R[k](ctx); el.innerHTML = liveBar(ctx) + v.html;
         if (v.bind) v.bind(el, m => { draw(); if (m) toast(m); });
         el.querySelectorAll('[data-live-refresh]').forEach(b => b.onclick = () => { goLive(ctx, true); draw(); });
         if (msg) toast(msg);
       };
-      draw(); goLive(ctx);
+      goLive(ctx); draw();
       lastCtx = ctx;
     },
     reset() { if (LIVE.on) return; DB = seed(); save(); if (window.WQBilling) window.WQBilling.reset(); },

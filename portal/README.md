@@ -73,7 +73,7 @@ and add the AI line to the privacy policy (client messages processed by Anthropi
 ## Team tabs (V8)
 
 The team side opens on **Summary** with a sidebar: Summary, Documents · Projects, Quotes, Schedule, Action items · Finance, Sales, Invoicing,
-Expenses · Contacts, Customer support, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
+Expenses · Contacts, Requests, Disputes & collections · Insights & strategy, Marketing, Milestones. Code: `portal/app/ops.js`
 (Projects stays in `app.js`, Contacts is `portal/app/contacts.js`).
 
 - DEMO: fictional sample data, saved in the browser only (`localStorage` key `wqp.ops.v1`).
@@ -90,7 +90,7 @@ Expenses · Contacts, Customer support, Disputes & collections · Insights & str
   | Contacts | A_Builders, B_Subcontractors (Do not contact hidden), Contacts (unsubscribed hidden) |
   Sheet data is kept in memory only, never in `localStorage`. Your planner, comments, call notes, finance settings and
   milestones stay in this browser (`wqp.ops.live.v1`). Jobs, quotes, invoices, expenses, leads and contacts are still
-  edited in the Sheet. Support and Disputes have no Sheet tab yet, so they start empty in live mode; Marketing stays sample.
+  edited in the Sheet. Requests read and write `G_Inbox` (Requests.gs, see `wequote-system/client-portal/README.md`). Disputes have no Sheet tab yet, so they start empty in live mode; Marketing stays sample.
   Tests: `node test/portal-test.js` (backend) and `node test/ops-live-ui.js [shots dir]` (browser, needs Playwright).
 - Planned write-back, later: each tab reads/writes its Operations Sheet tab through the Apps Script backend:
   Sales → A_Builders (pipeline stage), Quotes → D_RFQ_Log + E_Levelling, Invoicing → F_Invoices + Stripe,
@@ -100,8 +100,9 @@ Expenses · Contacts, Customer support, Disputes & collections · Insights & str
 
 ### Contacts tab
 
-- One list for clients, subcontractors and suppliers, as people and as companies. Search (name, company, phone, email, trade),
-  filter (type, people/companies, trade), sort by any column, tap a number to call (HubSpot calling once connected, otherwise the phone app).
+- Companies with their people underneath, or people only. Search covers names, phones, emails and trades; tap a number to call (HubSpot calling once connected, otherwise the phone app).
+- Add, edit or move a person in the side form. Live: `p.contact` (Ops.gs) writes to Contacts, A_Builders and B_Subcontractors; a move is noted in the Contacts Notes column.
+- Trade page: each invited subbie has a Call button and a contact card. `p.subcall` (Portal.gs) writes the outcome to D_RFQ_Log (Notes, Call 1/2 done; Not quoting = Declined). An `Address` column in B_Subcontractors is shown if it exists.
 - Detail page per contact: details (editable), people at the company, their jobs or quotes, "About them" notes, comments and call history.
 - Call notes: tick consent, paste or receive the transcript, Claude suggests a summary, "About them" notes and follow-ups.
   Nothing is saved until approved. Sensitive information (health, religion, politics, union, ethnicity, sexuality, criminal record) is never saved.

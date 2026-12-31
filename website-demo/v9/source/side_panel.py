@@ -17,7 +17,7 @@ HOME = [
     ('What we promise', '.pr9'),
     ('Common questions', '#faq'),
 ]
-PAGES = [('Who we are', 'goAbout', 'about'), ('Our values', 'goValues', 'values'), ('Contact', 'goContact', 'contact')]
+PAGES = [('Special request', 'goSpecial', 'special'), ('Who we are', 'goAbout', 'about'), ('Our values', 'goValues', 'values'), ('Contact', 'goContact', 'contact')]
 LEGAL = [('Terms of service', 'goLTerms', 'terms'), ('Privacy policy', 'goLPrivacy', 'privacy'), ('Quote disclaimer', 'goLDisclaimer', 'disclaimer'),
          ('For subcontractors', 'goLSubbies', 'subbies'), ('Emails, calls &amp; AI', 'goLComms', 'comms'), ('Website terms', 'goLWebsite', 'website')]
 
@@ -50,7 +50,7 @@ def markup(logo):
             '\n</sc-if>\n')
 
 
-VALUES = ("snCls: 'sn' + (/^(home|trades|about|values|contact|legal|signin)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),\n"
+VALUES = ("snCls: 'sn' + (/^(home|trades|about|values|contact|special|legal|signin)$/.test(s.screen) ? ' snSide' : '') + (s.menuOpen ? ' snOpen' : ''), snStops: !/^(trades|legal)$/.test(s.screen),\n"
           "      snClose: () => this.setState({ menuOpen: false }), snHome: () => (s.screen === 'home' ? this.setState({ menuOpen: false }) : this.toScreen('home', { menuOpen: false })),\n      "
           + ' '.join(f"snOn_{k}: s.screen === '{k}' ? 'page' : null," for k in ['home', 'trades'] + [p[2] for p in PAGES]) + '\n      '
           + ' '.join(f"snLg_{k}: (s.legalTab || 'terms') === '{k}' ? 'true' : null," for _, _, k in LEGAL) + '\n      ')
@@ -62,8 +62,6 @@ def add(s, rep, css):
     a = s.index('<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}"><div class="mMenu">'); b = s.index('</div></sc-if>', a) + len('</div></sc-if>')
     rep(s[a:b] + '\n', '')  # the old drop-down menu: the panel does its job
     rep('</header>\n<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">\n<!-- HOME', '</header>\n' + markup(logo) + '<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">\n<!-- HOME')
-    rep("hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr',", "hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|legal|signin)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',\n      " + VALUES)
+    rep("hdrCls: s.screen === 'home' ? (s.menuOpen ? 'wqHdr wqFloat wqOpen' : 'wqHdr wqFloat') : 'wqHdr',", "hdrCls: s.screen === 'home' ? 'wqHdr wqFloat' : /^(trades|about|values|contact|special|legal|signin)$/.test(s.screen) ? 'wqHdr wqSn' : 'wqHdr',\n      " + VALUES)
     rep("menuIcon: s.menuOpen ? '✕' : '☰',", "menuIcon: '☰',")
-    rep("toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo(0, 0); }",
-        "toScreen(sc, extra) { this.setState(Object.assign({ screen: sc }, extra || {})); try { window.scrollTo({ top: 0, behavior: 'instant' }); }")  # a new page opens at its top, no glide
     rep('</helmet>', '<style>\n' + css + '</style>\n</helmet>')

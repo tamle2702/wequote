@@ -3,7 +3,7 @@
    which works out amounts from the Operations Sheet. No email is ever sent without a press here. */
 (function () {
   'use strict';
-  let H = null, tab = 'invoices', step = '', openId = '', adding = false, busy = false;
+  let H = null, tab = 'invoices', step = '', openId = '', adding = false, busy = false, own = '';
 
   /* days after the due date. Same list as BILLING.STEPS in Billing.gs */
   const STEPS = [{ d: -3, n: 'Coming due' }, { d: 1, n: 'Friendly reminder' }, { d: 7, n: 'Second reminder' }, { d: 14, n: 'Final notice' }];
@@ -16,6 +16,7 @@
   ];
   const DB = () => { const d = H.DB(); if (!d.discounts) { d.discounts = H.live.on() ? [] : seedDiscounts(); H.save(); } return d; };
 
+  const OWN = 'OWN'; // a dollar amount typed on one invoice, same id as OWN_AMOUNT in Billing.gs
   const trades = i => (i.lines && i.lines.length) || i.trades || 1;
   const fee = i => H.sum(linesOf(i), l => l.amt);
   const linesOf = i => i.lines && i.lines.length ? i.lines : [{ what: i.note || H.jobName(i.job) || 'Quote sourcing', amt: i.amt + (i.discAmt || 0) }];
@@ -62,8 +63,7 @@
   function detail(i, ro) {
     const db = DB(), esc = H.esc, st = stateOf(i), c = H.client(i.client), n = trades(i), r = nextRem(i), f = fee(i), d = db.discounts.find(x => x.id === i.disc);
     const contact = (db.contacts || []).find(x => x.cus === i.client && x.kind === 'Company') || {}, to = i.to || contact.email || (H.live.on() || !H.client(i.client).contact ? '' : 'accounts@' + c.name.toLowerCase().replace(/ pty ltd/, '').replace(/\W/g, '') + '.example');
-    const own = x => x.id === i.disc ? '' : block(x, i.client, n);
-    const opts = db.discounts.filter(x => !own(x)), dis = ro ? ' disabled' : '';
+    const opts = db.discounts.filter(x => x.id === i.disc || !block(x, i.client, n)), typed = i.disc === OWN || own === i.id, dis = ro ? ' disabled' : '';
     const issued = i.issued || H.TODAY, due = i.due || H.addD(14, issued), tax = (i.gst || 0) > 0;
     const ev = [i.made && ['Draft made', i.made], st !== 'draft' && i.issued && ['Sent', i.issued], ...STEPS.slice(0, i.rem || 0).map(s => [s.n + ' sent', '']), i.paid && ['Paid', i.paid]].filter(Boolean);
     return `<button class="olink bback" data-back>← All invoices</button>
@@ -75,7 +75,8 @@
           <tfoot><tr><td>Total due</td><td>${H.money(total(i), 2)}</td></tr></tfoot></table>
         <footer>Pay by bank transfer, reference ${esc(i.id)}. Bank details print on the PDF.${tax ? '' : ' No GST has been charged.'}<br>ABN 11 751 126 196</footer></article>
       <aside class="bside">${st === 'draft' ? `
-        <label>Discount<select class="inp" data-disc${dis}><option value="">No discount</option>${opts.map(x => `<option value="${esc(x.id)}" ${x.id === i.disc ? 'selected' : ''}>${esc(x.name)}, ${worth(x)}</option>`).join('')}</select></label>
+        <label>Discount<select class="inp" data-disc${dis}><option value="">No discount</option>${opts.map(x => `<option value="${esc(x.id)}" ${x.id === i.disc ? 'selected' : ''}>${esc(x.name)}, ${worth(x)}</option>`).join('')}<option value="OWN" ${typed ? 'selected' : ''}>Type my own amount</option></select></label>
+        ${typed ? `<form class="bown" id="ownF"><label>Take off ($)<input class="inp" name="amt" inputmode="decimal" placeholder="e.g. 40" value="${i.disc === OWN ? i.discAmt : ''}"${dis}></label><button class="btn ghost"${dis}>Apply</button><p class="tiny" aria-live="polite"></p></form>` : ''}
         ${i.discAmt ? `<p class="tiny">${H.money(i.discAmt, 2)} off ${H.money(f, 2)}.</p>` : ''}
         <label>Send to<input class="inp" type="email" data-to value="${esc(to)}" placeholder="accounts@builder.example"${dis}></label>
         <button class="btn" data-send${dis}>Send invoice</button><button class="btn ghost" data-void${dis}>Cancel draft</button>
@@ -98,7 +99,7 @@
       <label>Fewest trades<input class="inp" name="minTrades" inputmode="numeric" value="1"></label><label>Times it can be used<input class="inp" name="max" inputmode="numeric" placeholder="No limit"></label>
       <label>Starts<input class="inp" type="date" name="starts"></label><label>Ends<input class="inp" type="date" name="ends"></label>
       <p class="bcalc w2" id="dscC" aria-live="polite"></p><div class="w4"><button class="btn">Save discount</button> <button type="button" class="btn ghost" data-cancel>Cancel</button></div></form>`;
-    return `<div class="bbar"><p>One discount per invoice, taken off the total. You choose it while the invoice is still a draft.</p>${adding ? '' : `<button class="btn" data-new${ro ? ' disabled' : ''}>New discount</button>`}</div>${adding ? form : ''}
+    return `<div class="bbar"><p>One discount per invoice, taken off the total. You choose it while the invoice is still a draft, or type your own amount there.</p>${adding ? '' : `<button class="btn" data-new${ro ? ' disabled' : ''}>New discount</button>`}</div>${adding ? form : ''}
       <section class="blist">${H.table([['Discount'], ['Worth'], ['Runs'], ['Used'], ['Given so far', 'r'], ['On', 'r']], db.discounts.map(row))}</section>`;
   }
   const readForm = f => { const v = Object.fromEntries(new FormData(f)); return { name: v.name.trim(), type: v.type, value: Number(String(v.value).replace(/[$%,\s]/g, '')) || 0, client: v.client, minTrades: Math.max(1, parseInt(v.minTrades, 10) || 1), max: Math.max(0, parseInt(v.max, 10) || 0), starts: v.starts, ends: v.ends }; };
@@ -142,15 +143,28 @@
         db.toInvoice = db.toInvoice.filter(x => x !== t); openId = id; step = 'draft';
       }, 'Draft ready to check');
     });
-    $('[data-disc]', s => s.onchange = () => {
-      const i = find(openId), id = s.value;
-      act(s, 'p.invoice', { op: 'discount', id: openId, discount: id }, () => {
-        const f = fee(i), old = db.discounts.find(x => x.id === i.disc), d = db.discounts.find(x => x.id === id);
+    const setDisc = (btn, id, amount) => {
+      const i = find(openId);
+      act(btn, 'p.invoice', { op: 'discount', id: openId, discount: id, amount }, () => {
+        const f = fee(i), old = db.discounts.find(x => x.id === i.disc), d = id === OWN ? { id, type: 'Dollars', value: amount } : db.discounts.find(x => x.id === id);
         if (old) { old.used--; old.given = Math.max(0, old.given - i.discAmt); }
         i.disc = d ? d.id : ''; i.discAmt = d ? cut(d, f) : 0; i.amt = Math.round((f - i.discAmt) * 100) / 100;
-        if (d) { d.used++; d.given += i.discAmt; }
+        if (d && id !== OWN) { d.used++; d.given += i.discAmt; }
       }, id ? 'Discount added' : 'Discount removed');
+    };
+    $('[data-disc]', s => s.onchange = () => {
+      own = s.value === OWN ? openId : '';
+      if (!own) return setDisc(s, s.value);
+      re(); const box = document.querySelector('#ownF input'); if (box) box.focus();
     });
+    const of = el.querySelector('#ownF');
+    if (of) of.onsubmit = e => {
+      e.preventDefault();
+      const v = Math.round(Number(of.amt.value.replace(/[$,\s]/g, '')) * 100) / 100, f = fee(find(openId)), say = of.querySelector('p');
+      if (!(v > 0)) { say.textContent = 'Enter an amount above $0.'; return of.amt.focus(); }
+      if (v > f) { say.textContent = `That’s more than the ${H.money(f, 2)} on this invoice.`; return of.amt.focus(); }
+      own = ''; setDisc(of.querySelector('button'), OWN, v);
+    };
     $('[data-send]', b => b.onclick = () => {
       const i = find(openId), to = el.querySelector('[data-to]');
       if (!to.value.trim() || !to.checkValidity()) { to.focus(); return re('Add the customer’s email address first'); }
@@ -180,5 +194,5 @@
       };
     }
   }
-  window.WQBilling = { view, reset() { openId = ''; step = ''; adding = false; } };
+  window.WQBilling = { view, reset() { own = openId = ''; step = ''; adding = false; } };
 })();

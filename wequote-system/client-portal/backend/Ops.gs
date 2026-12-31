@@ -14,10 +14,11 @@
  *   Action items                   <- P_Actions (status changes are written back with p.action op 'update')
  *   Contacts                       <- A_Builders, B_Subcontractors, Contacts
  *
- *   Discounts / Customer support   <- Billing.gs (F_Discounts, G_Inbox)
+ *   Discounts                      <- Billing.gs (F_Discounts)
+ *   Requests                       <- Requests.gs (G_Inbox)
  *
- * Nothing here writes to the Sheet. Edits to jobs, quotes, expenses and leads stay in the Sheet; invoices, discounts
- * and customer emails are changed through Billing.gs.
+ * Nothing here writes to the Sheet. Edits to jobs, quotes, expenses and leads stay in the Sheet; invoices and discounts
+ * are changed through Billing.gs, customer requests through Requests.gs.
  * Clients never reach this: teamOnly_ refuses them.
  */
 
@@ -147,35 +148,146 @@ function opsData_(body) {
   });
 
   // Contacts: companies from A_Builders (Client) and B_Subcontractors, people from the Contacts tab.
-  const contacts = [];
+  const contacts = [], held = companyDocs_(), recs = readTab_(RECS.TAB), dealt = {};
+  rfqs.forEach(function (r) { if (isDate_(r['Date sent'])) dealt[str_(r['Sub ID'])] = true; });
+  const portalNotes = function (v) { return str_(v).split('\n').filter(function (l) { return /^(\d{1,2}\/\d\d\/\d{4}|\d{4}-\d\d-\d\d), /.test(l); }).slice(0, 10).join('\n'); }; // not the long research notes
   builders.forEach(function (b) {
     contacts.push({ id: str_(b['Builder ID']), kind: 'Company', name: str_(b['Company name']), co: '', title: str_(b['Builder type']), type: 'Client',
       mob: '', off: str_(b['Phone']), email: str_(b['Email']), trades: [], quals: '', area: str_(b['Region']), src: [str_(b['Source']), str_(b['Consent status'])].filter(String).join('; '),
-      hs: '', last: fmtDate_(b['Last contact date']), about: [], log: [], cus: str_(b['Builder ID']), sheet: 'A_Builders' });
+      hs: '', last: fmtDate_(b['Last contact date']), about: [], log: [], cus: str_(b['Builder ID']), abn: str_(b['ABN']), note: portalNotes(b['Notes']), docs: (held[str_(b['Builder ID'])] || {}).docs || [], sheet: 'A_Builders' });
   });
   subs.forEach(function (s, i) {
     if (yes_(s['Do not contact'])) return;
+    const d = held[str_(s['Sub ID'])];
     contacts.push({ id: str_(s['Sub ID']) || ('SUB-R' + s._row), kind: 'Company', name: str_(s['Company name']), co: '', title: str_(s['Contact name']), type: 'Subcontractor',
       mob: '', off: str_(s['Phone']), email: str_(s['Email']), trades: [str_(s['Primary trade']), str_(s['Second trade'])].filter(String),
       quals: str_(s['Licence / registration no.']), area: str_(s['Regions served']), src: [str_(s['Source']), str_(s['Consent status'])].filter(String).join('; '),
-      hs: '', last: '', about: [], log: [], q: str_(s['Company name']), sheet: 'B_Subcontractors' });
+      hs: '', last: '', about: [], log: [], q: str_(s['Company name']), abn: str_(s['ABN']), note: portalNotes(s['Notes']), docs: (d && d.docs) || [], asks: (d && d.asks) || [],
+      pl: fmtDate_(s['Public liability expiry']), plCover: num_(s['PL cover ($m)']) || '', wc: yes_(s['WorkCover / WorkSafe Vic']), canAsk: canAsk_(s, d, []) || (dealt[str_(s['Sub ID'])] && !!str_(s['Email'])),
+      clients: docClients_(str_(s['Company name']), recs, jobsRaw, d), sheet: 'B_Subcontractors' });
   });
   const orgIds = {};
-  contacts.forEach(function (c) { orgIds[c.id] = true; });
+  contacts.forEach(function (c) { orgIds[c.id] = c; });
   people.forEach(function (p) {
     if (/unsubscrib/i.test(str_(p['Consent status'])) || /unsubscrib/i.test(str_(p['Consent']))) return;
+    const org = orgIds[str_(p['Org ID'])], ph = str_(p['Phone (as published)']), mobile = isMobile_(ph);
+    if (org && !str_(p['Person'])) { // a row with no name is the company itself: fold it in instead of listing it as a person
+      org.off = org.off || ph; org.email = org.email || str_(p['Email (as published)']);
+      return;
+    }
     const t = str_(p['Type']).toLowerCase();
     contacts.push({ id: str_(p['Contact ID']), kind: 'Person', name: str_(p['Person']) || str_(p['Company']), co: orgIds[str_(p['Org ID'])] ? str_(p['Org ID']) : '',
       title: str_(p['Position']) + (orgIds[str_(p['Org ID'])] || !str_(p['Company']) ? '' : (str_(p['Position']) ? ', ' : '') + str_(p['Company'])),
-      type: /sub/.test(t) ? 'Subcontractor' : /supp/.test(t) ? 'Supplier' : 'Client', mob: '', off: str_(p['Phone (as published)']), email: str_(p['Email (as published)']),
+      type: /sub/.test(t) ? 'Subcontractor' : /supp/.test(t) ? 'Supplier' : 'Client', mob: mobile ? ph : '', off: mobile ? '' : ph, email: str_(p['Email (as published)']), note: str_(p['Notes']),
       trades: [], quals: '', area: '', src: [str_(p['Source page']), str_(p['Consent']) || str_(p['Consent status'])].filter(String).join('; '), hs: '',
       last: fmtDate_(p['Last touch']) || fmtDate_(p['Last call']), about: [], log: [], sheet: 'Contacts' });
   });
 
-  const billing = billingData_();
+  const billing = billingData_(), req = requestsData_(me), reqOf = {};
+  if (req) req.tickets.forEach(function (t) { if (t.act) reqOf[t.act] = t.id; });
+  actions.forEach(function (a) { if (reqOf[a.id]) { a.req = reqOf[a.id]; a.src = 'Requests'; } }); // the task opens its request
   return {
-    ok: true, billing: billing ? { live: billing.live, bank: billing.bank, inboxAt: billing.inboxAt } : null, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
+    ok: true, billing: billing ? { live: billing.live, bank: billing.bank } : null, docs: { live: docsLive_(), clientLive: recsLive_(), ai: !!apiKey_(), canTell: canApprove_(me) }, requests: req ? { live: req.live, ai: req.ai, at: req.at, sign: req.sign } : null, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
     data: { clients: clients, jobs: jobs, quotes: quotes, invoices: invoices, toInvoice: toInvoice, expenses: expenses, leads: leads, actions: actions, contacts: contacts,
-      discounts: billing ? billing.discounts : [], tickets: billing ? billing.tickets : [] }
+      discounts: billing ? billing.discounts : [], tickets: req ? req.tickets : [] }
   };
+}
+
+/* ------------------------------------------------------------------ Contacts: add, edit, move to another company */
+
+function isMobile_(ph) { return /^(\+?61|0)4/.test(String(ph).replace(/[^\d+]/g, '')); }
+function phoneCell_(v) { const p = str_(v).slice(0, 40); return /^0\d+$/.test(p) ? "'" + p : clean_(p); } // keep the leading 0
+
+/** A company from A_Builders (CUS-) or B_Subcontractors (SUB-), or null. */
+function contactOrg_(id) {
+  if (!str_(id)) return null;
+  const b = readTab_('A_Builders').find(function (x) { return str_(x['Builder ID']) === str_(id); });
+  if (b) return { id: str_(id), name: str_(b['Company name']), type: 'Builder', tab: 'A_Builders', row: b._row };
+  const s = readTab_('B_Subcontractors').find(function (x) { return str_(x['Sub ID']) === str_(id); });
+  return s ? { id: str_(id), name: str_(s['Company name']), type: 'Subcontractor', tab: 'B_Subcontractors', row: s._row } : null;
+}
+
+/** First row after the last one with an ID. Formulas already sitting in that row are left alone. */
+function addRow_(tab, idCol, values) {
+  const at = readTab_(tab).filter(function (r) { return str_(r[idCol]); }).reduce(function (m, r) { return Math.max(m, r._row); }, CONFIG.HEADER_ROW) + 1;
+  const sh = ss_().getSheetByName(tab);
+  if (at > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 1);
+  setCells_(tab, at, values);
+}
+
+function contactOp_(body) {
+  const me = who_(body.token);
+  teamOnly_(me);
+  return contactSave_(me, body);
+}
+/** Used by the forms on Contacts and by the Contacts chat (Assist.gs). */
+function contactSave_(me, body) {
+  const it = body.item || {}, by = me.name || me.email, abn = abn_(it.abn);
+  const email = str_(it.email), name = str_(it.name).slice(0, 120);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw clientError_('That email address does not look right.');
+  const today = Utilities.formatDate(new Date(), 'Australia/Melbourne', 'd/MM/yyyy');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (body.op === 'addCompany') {
+      if (!name) throw clientError_('Give the company a name.');
+      const sub = it.type === 'Subcontractor', tab = sub ? 'B_Subcontractors' : 'A_Builders', idCol = sub ? 'Sub ID' : 'Builder ID';
+      if (!sub && it.type !== 'Client') throw clientError_('Only clients and subcontractors can be added here.');
+      const rows = readTab_(tab);
+      if (rows.some(function (r) { return str_(r['Company name']).toLowerCase() === name.toLowerCase(); })) throw clientError_('That company is already in the list.');
+      // CUS numbers below 0240 are kept for leads that were researched but not added
+      const max = rows.reduce(function (m, r) { const n = str_(r[idCol]).match(/(\d+)$/); return n ? Math.max(m, Number(n[1])) : m; }, sub ? 0 : 239);
+      const id = (sub ? 'SUB-' : 'CUS-') + String(max + 1).padStart(4, '0');
+      const v = { 'Company name': clean_(name), 'Phone': phoneCell_(it.phone), 'Email': clean_(email), 'Source': clean_(str_(it.src).slice(0, 300)) };
+      v[idCol] = id; v[sub ? 'Regions served' : 'Region'] = clean_(str_(it.area).slice(0, 200));
+      if (abn) {
+        if (rows.some(function (r) { return str_(r['ABN']).replace(/\D/g, '') === abn.replace(/\D/g, ''); })) throw clientError_('A company with that ABN is already in the list.');
+        v['ABN'] = abn;
+      }
+      if (sub && str_(it.trade)) {
+        if (!rows.some(function (r) { return str_(r['Primary trade']) === str_(it.trade); })) throw clientError_('Pick a trade that is already in the list.');
+        v['Primary trade'] = str_(it.trade);
+      }
+      addRow_(tab, idCol, v);
+      return { ok: true, id: id };
+    }
+    if (body.op === 'saveCompany') {
+      const o = contactOrg_(body.id);
+      if (!o) throw clientError_('Company not found.');
+      const v = { 'Phone': phoneCell_(it.phone), 'Email': clean_(email) };
+      if (it.abn !== undefined) v['ABN'] = abn;
+      v[o.type === 'Builder' ? 'Region' : 'Regions served'] = clean_(str_(it.area).slice(0, 200));
+      setCells_(o.tab, o.row, v);
+      return { ok: true };
+    }
+    if (body.op !== 'savePerson' && body.op !== 'addPerson') throw clientError_('Unknown action');
+    if (!name) throw clientError_('Add their name.');
+    const org = contactOrg_(it.co);
+    if (str_(it.co) && !org) throw clientError_('Pick a company from the list.');
+    const v = { 'Person': clean_(name), 'Position': clean_(str_(it.title).slice(0, 120)), 'Email (as published)': clean_(email), 'Phone (as published)': phoneCell_(it.phone) };
+    if (body.op === 'addPerson') {
+      const id = nextId_('Contacts', 'Contact ID', 'CON-');
+      Object.assign(v, { 'Contact ID': id, 'Type': org ? org.type : it.type === 'Supplier' ? 'Supplier' : it.type === 'Subcontractor' ? 'Subcontractor' : 'Builder', 'Org ID': org ? org.id : '', 'Company': org ? org.name : '',
+        'Source page': clean_(str_(it.src).slice(0, 300)), 'Date checked': new Date(), 'Notes': 'Added in the portal by ' + by + ', ' + today });
+      addRow_('Contacts', 'Contact ID', v);
+      return { ok: true, id: id };
+    }
+    const row = readTab_('Contacts').find(function (p) { return str_(p['Contact ID']) === str_(body.id); });
+    if (!row) throw clientError_('Contact not found.');
+    const was = str_(row['Org ID']), now = org ? org.id : '';
+    let note = '', login = false;
+    if (was !== now) {
+      const old = [str_(row['Position']), str_(row['Email (as published)']), str_(row['Phone (as published)'])].filter(String).join(', ');
+      note = today + ', ' + by + ': ' + (org ? 'moved from ' + (str_(row['Company']) || 'no company') + ' to ' + org.name : 'left ' + (str_(row['Company']) || 'their company')) + '.' + (old ? ' Was: ' + old + '.' : '');
+      Object.assign(v, { 'Org ID': now, 'Company': org ? org.name : '', 'Notes': clean_([note, str_(row['Notes'])].filter(String).join('\n')) });
+      if (org) v['Type'] = org.type;
+      // someone who leaves a builder must not keep seeing its jobs: tell the team if they still have a client sign-in
+      const e = normEmail_(row['Email (as published)']);
+      login = !!e && readTab_(TABS.USERS).some(function (u) { return normEmail_(u['Email']) === e && str_(u['Builder ID']) === was && yes_(u['Active (Y/N)'] || u['Active']); });
+    }
+    setCells_('Contacts', row._row, v);
+    return { ok: true, note: note, login: login };
+  } finally {
+    lock.releaseLock();
+  }
 }

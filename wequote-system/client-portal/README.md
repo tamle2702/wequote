@@ -93,6 +93,40 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 
 `backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.
 
+### Company documents (`backend/Docs.gs`)
+
+ABN, public liability, WorkCover and other documents per company. Records are in `P_CompanyDocs`, files in a private Drive folder (made on first use, id kept in `COMPANY_DOCS_FOLDER_ID`). A confirmed certificate updates the expiry, cover and WorkCover input cells on `B_Subcontractors`; the formulas there do the rest.
+
+- `DOCS_LIVE` = Y starts the reminders: 30 and 7 days before the expiry, the day after, then twice more two weeks apart. Weekdays 9 am to 4 pm, one email per company. Until then nothing goes out by itself and the Ask button sends Tam a [TEST] copy.
+- Only subbies we already deal with are asked (consent recorded, a document on file, or a quote request sent). Never anyone marked Do not contact.
+- Replies are matched by the `[SUB-0001-DOCS]` tag in the subject, saved as "To check", and count only after a person confirms the expiry. It runs after the Gmail sync, so there is no new trigger.
+- Updating a client (certificates attached) needs an approver and follows `RECS_LIVE`.
+
+### Contacts chat (`backend/Assist.gs`)
+
+Type, speak or attach a PDF or photo, and Claude adds or edits companies and people, moves someone, adds a note, records consent or files a certificate. Changes are saved at once, listed, and can be undone. It can't delete, email, or touch jobs and money. Log in `P_Assist`.
+
+- Needs `ANTHROPIC_API_KEY`; shares the daily limit with Ask Claude. Speech is turned into text by the browser (Chrome and Safari), so recordings can't be attached.
+
+### Chats with subbies (`backend/Subchat.gs`)
+
+Email and text with one subbie on one trade. Email is read from Gmail when the chat opens (threads found through `G_Mail`). Texts use the Mobile Message API and are stored in `P_Texts`; replies are fetched while a chat is open and at each Gmail sync.
+
+- `SUBCHAT_LIVE` = Y sends for real. Until then every message goes to Tam only, marked [TEST].
+- `SMS_USER`, `SMS_PASS`, `SMS_FROM` (the number we text from). Without them there is no text option. Enter them in Script properties, never in the code.
+- A subbie marked Do not contact can't be messaged. A text of STOP sets that mark by itself.
+
+### Quotes and recommendation (`backend/Quotes.gs`)
+
+Team only. The trade page lists every quote in (price, included, left out, cost to add what's missing) from `E_Levelling` and `D_RFQ_Log`, suggests the lowest like-for-like price that has nothing left to check, and keeps the decision in `P_Recommend` (made on first use). `Quotes.gs` goes in with `Portal.gs`: `Portal.gs` calls it.
+
+- `p.quoteFile` returns the file a subbie emailed (team only, quote file types only, their own messages only, up to 15 MB). It finds the thread through `G_Mail`, so the package ID has to be in the email subject.
+- `portal/app/report.js` builds the comparison PDF in the browser once two prices are in, with the subbies' PDFs attached behind it (`pdf-lib.min.js`, MIT). Word and Excel files, and locked PDFs, are named in the report instead of attached.
+- Saving a quote writes input columns only, and adds an `Inclusions` column to `E_Levelling` if there isn't one.
+- `APPROVERS` (Script property, comma list): who can approve and send. Default tam@wequote.com.au.
+- `RECS_LIVE` = Y: "Send" emails the client, posts a Delivered update and marks the package Delivered. Until then it only emails Tam a [TEST] copy.
+- A quote that changes after approval blocks the send until it's approved again.
+
 ## Website forms (Leads.gs)
 
 The website's quote form and contact form post to the same web app (actions `lead` and `leadFile`, no login). Each one adds a row to
@@ -106,9 +140,9 @@ The /exec address stays the same. No setup function to run: the four extra `M_Le
 Limits: 40 requests an hour, 5 per email address, 5 files of 10 MB each. Only the hosts listed in `site-build/wq-leads.js` send anything.
 Tests: `node test/leads-test.js`.
 
-## Invoicing, discounts and customer emails (Billing.gs)
+## Invoicing and discounts (Billing.gs)
 
-Team portal tabs **Invoicing** (`portal/app/billing.js`) and **Customer support** (`portal/app/inbox.js`), backend `backend/Billing.gs`.
+Team portal tab **Invoicing** (`portal/app/billing.js`), backend `backend/Billing.gs`.
 
 | Step | What starts it | What is written | Who approves |
 |---|---|---|---|
@@ -119,11 +153,9 @@ Team portal tabs **Invoicing** (`portal/app/billing.js`) and **Customer support*
 | Reminders | Ready 3 days before the due date, then 1, 7 and 14 days after | Reminders sent, last reminder | Tam presses send each time |
 | Paid | "Mark paid" | Amount paid, paid date | Tam |
 
-`syncInbox()` runs every 10 minutes. It lists emails sent to hello@, accounts@ or quotes@ (and emails from a known active client straight to tam@) in the `G_Inbox` tab. Subbies, RFQ threads and no-reply senders are skipped. Only sender, subject and a short preview are saved: the message itself is read from Gmail when opened.
-
 Setup, once, in the Apps Script project of the Operations Sheet:
 1. Add a file `Billing` and paste `Billing.gs`. Replace `Ops.gs` and `Portal.gs` with the versions here.
-2. Run `billingSetup()` and accept the permissions. It adds `F_Discounts`, `G_Inbox`, new columns at the end of `F_Invoices`, and the 10-minute check.
+2. Run `billingSetup()` and accept the permissions. It adds `F_Discounts` and new columns at the end of `F_Invoices`.
 3. Project Settings > Script properties: add `INVOICE_BANK` with the bank details to print, lines separated by `|`. Never put them in the repo.
 4. In Gmail > Settings > Accounts, check accounts@, hello@ and quotes@ are under "Send mail as". Otherwise emails go from tam@.
 5. Deploy > Manage deployments > New version.
@@ -132,3 +164,33 @@ Setup, once, in the Apps Script project of the Operations Sheet:
 If GST registration changes, set the rate in the Lists tab first, then check the PDF: it switches to "Tax invoice" when GST is above zero.
 
 Tests: `node test/billing-test.js` and `node test/billing-live-ui.js`.
+
+## Requests: emails, calls and website forms (Requests.gs)
+
+Team portal tab **Requests** (`portal/app/inbox.js`), backend `backend/Requests.gs`. It does not need Billing.gs.
+
+| Comes in by | How | Automatic? |
+|---|---|---|
+| Email | Sent to hello@, quotes@ or accounts@, or to tam@ from a customer we have a job with | Yes, checked every 10 minutes |
+| Phone | **Log a call** in the portal, or a note sent from a staff address to calls@ (subject = who called) | One step by hand |
+| Voicemail | The phone company emails voicemails to calls@ and its domain is in `CALLS_FROM` | Yes, once there is a business number |
+| Website | Price request and contact forms (`Leads.gs`) | Yes |
+
+Each one becomes a row in `G_Inbox` (type, builder, project, due day, draft reply) and a task in `P_Actions`. The builder is matched by email,
+company domain or phone number. **Send reply** answers in the same Gmail conversation, from the address they wrote to, with the signature, and
+ticks the task off. If they write back, the request and its task reopen. Replying straight from Gmail is picked up too.
+"Start a new job" adds a `C_Jobs` row at stage Enquiry; trades and drawings are added as usual (don't also label that email `wq-new-job` for n8n W1, or the job is created twice).
+
+Not automatic, on purpose: nothing is sent without a person pressing Send, and a request to stop contact still has to be marked "Do not contact" in `B_Subcontractors`.
+The next-working-day due date skips weekends and the Victorian public holidays listed in `REQ.HOLIDAYS` (checked to the end of 2027).
+
+Setup, once, in the Apps Script project of the Operations Sheet:
+1. Google Admin: add `calls@wequote.com.au` as an alias of tam@ (free).
+2. Paste `Requests.gs` as a new file `Requests`. Replace `Ops.gs`, `Portal.gs` and `Leads.gs` with the versions here, and add `Billing.gs` (Ops.gs calls it; it does nothing until `billingSetup()` is run).
+3. Run `requestsSetup()` and accept the permissions. This starts the 10-minute Gmail check.
+4. In Gmail > Settings > Accounts, check hello@, quotes@ and accounts@ are under "Send mail as". Otherwise replies go from tam@.
+5. Script properties: `SIGN_PHONE` and `SIGN_ROLE` for the signature (optional).
+6. Deploy > Manage deployments > New version. Send a test reply: it comes to tam@ marked [TEST] and nothing else changes.
+7. When happy, set `REQUESTS_LIVE` = `Y`. To let Claude sort requests and write drafts, set `ANTHROPIC_API_KEY` and `REQUESTS_AI` = `Y` (at most 100 a day).
+
+Tests: `node test/requests-test.js` and `node test/requests-live-ui.js`.

@@ -141,11 +141,21 @@
       case 'p.me': return { me: V.me };
       case 'p.projects': return V.projects;
       case 'p.project': {
+        if (role === 'team' && V.project[b.jobNo]) window.WQSubchat.demoSeed(V.project[b.jobNo].project, V.me);
         const out = JSON.parse(JSON.stringify(V.project[b.jobNo] || (() => { throw new Error('Project not found.'); })()));
         V.project[b.jobNo].project.webNew = 0; const sm = summaryOf(V, b.jobNo); if (sm) sm.webNew = 0;
         return out;
       }
       case 'p.logout': return {};
+      case 'p.subchat': return window.WQSubchat.demo(b, P(), V.me);
+      case 'p.quote': case 'p.quoteFile': case 'p.recommend': return window.WQQuotes.demo(action, b, P(), V.me);
+      case 'p.subcall': {
+        const r = P().trades.find(t => t.id === b.packageId).rfqs.find(x => x.id === b.rfqId), day = now().slice(0, 10);
+        r.notes = ['Call ' + new Date().toLocaleDateString('en-AU') + ', ' + V.me.name + ': ' + b.outcome + (b.note ? '. ' + b.note : ''), r.notes].filter(Boolean).join('\n');
+        if (b.outcome !== 'Wrong number' && (r.calls = r.calls || []).length < 2) r.calls.push(day);
+        if (b.outcome === 'Not quoting' && r.status === 'Invited') { r.status = 'Declined'; r.responded = day; }
+        return {};
+      }
       case 'p.action': {
         const p = P();
         if (b.op === 'add') {
@@ -327,11 +337,13 @@
   function shell(inner) {
     const me = S.me || {};
     if (team() && window.WQOps) {
-      const cur = route().tab || 'summary', cnt = window.WQOps.counts();
+      const cur = route().tab || 'summary', cnt = window.WQOps.counts(DEMO);
       let g = '';
       const nav = window.WQOps.TABS.map(t => { const h = t.g !== g ? `<div class="og">${t.g}</div>` : ''; g = t.g; const c = cnt[t.k]; return h + `<a class="onav ${cur === t.k ? 'on' : ''}" href="#/${t.k === 'summary' ? '' : t.k}">${t.i}<span>${t.l}</span>${c ? `<em>${c}</em>` : ''}</a>`; }).join('');
-      return `<div class="ows"><aside class="oside" id="oside">
-        <a class="obrand" href="#/">${ICON.mark}</a>
+      const pin = menuPinned();
+      return `<div class="ows${pin ? '' : ' slim'}" id="ows"><aside class="oside" id="oside">
+        <div class="obrow"><a class="obrand" href="#/" aria-label="Summary">${ICON.mark}</a>
+          <button class="opin" id="opin" aria-pressed="${pin}" title="${pin ? 'Unpin the menu' : 'Pin the menu open'}" aria-label="Keep the menu open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6zM12 15v6"/></svg></button></div>
         <nav class="onavs">${nav}</nav>
         <div class="oside-f"><a href="${esc(CFG.WEBSITE_URL || '../index.html')}">← Back to website</a>
           <div class="om"><b>${esc(me.name || me.email || '')}<small>${DEMO ? 'Sample data' : esc(me.email || '')}</small></b><button data-out="1">Sign out</button></div></div></aside>
@@ -349,7 +361,17 @@
       <button class="btn ghost sm" id="out">Sign out</button>
     </div></header><main class="wrap">${inner}</main>`;
   }
+  /* The side menu: pinned stays open, unpinned shrinks to icons and opens over the page on hover or keyboard focus.
+     Remembered in this browser. Until someone chooses, wide screens start pinned. Phones keep the pull-out menu. */
+  function menuPinned() { const v = store.get('wqp.menu'); return v ? v === 'pinned' : window.innerWidth > 1000; }
   function bindShell() {
+    const pinB = app.querySelector('#opin');
+    if (pinB) pinB.onclick = () => {
+      const on = !menuPinned(); store.set('wqp.menu', on ? 'pinned' : 'slim');
+      app.querySelector('#ows').classList.toggle('slim', !on);
+      pinB.setAttribute('aria-pressed', String(on)); pinB.title = on ? 'Unpin the menu' : 'Pin the menu open';
+      if (!on) pinB.blur();
+    };
     app.querySelectorAll('#out,[data-out]').forEach(b => { b.onclick = () => signOut(); });
     const m = app.querySelector('#omenu'), side = app.querySelector('#oside'), sc = app.querySelector('#oscrim');
     if (m) { m.onclick = () => { side.classList.add('open'); sc.classList.add('open'); }; sc.onclick = () => { side.classList.remove('open'); sc.classList.remove('open'); }; }
@@ -474,11 +496,15 @@
   }
   function tradeRow(t) {
     const flags = [];
+    const qs = team() && t.quotes && window.WQQuotes ? window.WQQuotes.summary(t) : null;
+    if (qs && qs.flag) flags.push(`<span class="flag red">${esc(qs.flag)}</span>`);
+    const ans = team() && t.rfqs ? window.WQSubchat.toAnswer(t) : 0;
+    if (ans) flags.push(`<span class="flag red">${ans} ${ans === 1 ? 'subbie' : 'subbies'} to answer</span>`);
     if (t.approvals) flags.push(`<span class="flag red">${t.approvals} to approve</span>`);
     if (t.openActions) flags.push(`<span class="flag">${t.openActions} open</span>`);
     if (t.mail && t.mail.threads) flags.push(`<span class="flag blue" title="Gmail: replied / quote attached / forwarded">✉ ${t.mail.replied} replied · ${t.mail.quotes} quotes · ${t.mail.forwarded} fwd</span>`);
     return `<button class="trade" data-t="${esc(t.id)}">
-      <div><div class="tn">${esc(t.trade)}</div><div class="tm">${t.invited ? t.received + ' of ' + t.invited + ' quotes in' : 'Not out yet'}${t.quotesDue ? ' · due ' + fmt(t.quotesDue) : ''}</div></div>
+      <div><div class="tn">${esc(t.trade)}</div><div class="tm">${t.invited ? t.received + ' of ' + t.invited + ' quotes in' : 'Not out yet'}${t.quotesDue ? ' · due ' + fmt(t.quotesDue) : ''}</div>${qs ? `<div class="tq">${esc(qs.text)}</div>` : ''}</div>
       <div>${stepper(t.phase)}</div>
       <div class="flags" style="justify-content:flex-end;display:flex;gap:5px;flex-wrap:wrap">${flags.join('')}</div></button>`;
   }
@@ -624,22 +650,67 @@
     });
   }
 
-  function emailTable(t) {
-    if (!t.mailRows) return '';
-    return `<section class="card"><div class="row"><h3 style="margin:0">Quote emails (Gmail)</h3><span class="sp"></span><span class="tiny">${S.project.mailSynced ? 'Synced ' + fmtTime(S.project.mailSynced) : 'Not synced yet'}</span></div>
-      <div class="tscroll" style="margin-top:8px"><table class="tbl"><thead><tr><th>Subcontractor</th><th>RFQ sent</th><th>Replied</th><th>Quote attached</th><th>Forwarded to client</th><th>Last</th><th></th></tr></thead><tbody>
-      ${t.mailRows.map(r => `<tr><td><b>${esc(r.sub)}</b>${r.question ? '<div class="flag amber" style="display:inline-block;margin-top:3px">Asked a question</div>' : ''}</td>
-        <td>${fmt(r.rfqSent) || '<span class="no">–</span>'}</td><td>${r.replied ? '<span class="ok">✓ ' + fmt(r.replied) + '</span>' : '<span class="no">No reply</span>'}</td>
-        <td>${r.quote ? '<span class="ok">✓ ' + fmt(r.quote) + '</span><div class="tiny">' + esc(r.files) + '</div>' : '<span class="no">–</span>'}</td>
-        <td>${r.forwarded ? '<span class="ok">✓ ' + fmt(r.forwarded) + '</span>' : r.quote ? '<span class="flag red">Not yet</span>' : '<span class="no">–</span>'}</td>
-        <td class="tiny">${fmt(r.last)}<br>${esc(r.lastFrom)}</td><td>${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener" class="small">Open in Gmail</a>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No emails with this trade\'s package ID in the subject yet.</td></tr>'}
-      </tbody></table></div></section>`;
+
+  /* ------- subbie card: who they are, call or email them, log how it went (team only; live data comes from Portal.gs) */
+  const telHref = ph => 'tel:' + String(ph).replace(/[^\d+]/g, '').replace(/^0/, '+61');
+  const OUTCOMES = ['Quote coming', 'Answered', 'Left a message', 'No answer', 'Not quoting', 'Wrong number'];
+  function subName(t, name, r) {
+    r = r || (t.rfqs || []).find(x => x.sub === name);
+    return r && r.contact ? `<button type="button" class="sublink" data-sub="${esc(r.id)}">${esc(name)}</button>` : `<b>${esc(name)}</b>`;
   }
-  function rfqTable(t) {
-    if (!t.rfqs) return '';
-    return `<section class="card"><h3>Subcontractors invited</h3><div class="tscroll"><table class="tbl"><thead><tr><th>Subbie</th><th>Status</th><th>Sent</th><th>Due</th><th>Responded</th><th>Quote ex-GST</th><th>Chase today</th></tr></thead><tbody>
-      ${t.rfqs.map(r => `<tr><td><b>${esc(r.sub)}</b></td><td>${esc(r.status)}</td><td>${fmt(r.sent)}</td><td>${fmt(r.due)}</td><td>${fmt(r.responded)}</td><td>${r.quote ? '$' + Number(r.quote).toLocaleString('en-AU') : ''}</td><td class="small">${esc(r.chase)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">No RFQs logged.</td></tr>'}
-      </tbody></table></div></section>`;
+  function callCell(r) {
+    const c = r.contact; if (!c) return '';
+    if (c.dnc) return '<span class="flag red">Do not contact</span>';
+    const ph = c.phone || ((c.people || []).find(p => p.phone) || {}).phone;
+    return ph ? `<a class="btn ghost sm" href="${esc(telHref(ph))}" data-sub="${esc(r.id)}" aria-label="Call ${esc(r.sub)} on ${esc(ph)}">Call</a>` : `<button type="button" class="sublink plain" data-sub="${esc(r.id)}">No number</button>`;
+  }
+  function openSub(t, r) {
+    const c = r.contact, P = S.project, old = document.getElementById('subdlg'); if (old) old.remove();
+    const copy = (v, what) => `<button type="button" class="sdcopy" data-copy="${esc(v)}" aria-label="Copy ${what}">Copy</button>`;
+    const none = '<span class="muted">Not on file</span>';
+    const line = (k, v) => `<div><dt>${k}</dt><dd>${v || none}</dd></div>`;
+    const web = c.website && 'https://' + c.website.replace(/^https?:\/\//i, '');
+    const phone = ph => `<a href="${esc(telHref(ph))}">${esc(ph)}</a>${copy(ph, 'phone number')}`, mail = m => `<a href="mailto:${esc(m)}">${esc(m)}</a>${copy(m, 'email address')}`;
+    const people = (c.people || []).filter(p => !(p.name === c.person && (!p.phone || p.phone === c.phone) && !p.email && !p.role));
+    const state = r.quote ? 'Quoted $' + Number(r.quote).toLocaleString('en-AU') + ' ex GST' : /declin/i.test(r.status) ? 'Said no to this one' : r.sent ? 'Asked on ' + fmt(r.sent) + ', no quote yet' : 'Not asked yet';
+    const due = r.due || t.quotesDue;
+    const d = document.createElement('dialog'); d.id = 'subdlg'; d.className = 'sdlg'; d.setAttribute('aria-labelledby', 'sdh');
+    d.innerHTML = `<div class="sdtop"><div><h2 id="sdh">${esc(r.sub)}</h2><p>${esc([c.person, c.area].filter(Boolean).join(', '))}</p></div><button type="button" class="sdx" aria-label="Close">✕</button></div>
+      ${c.missing ? '<p class="sdwarn">This subbie isn\'t in your subcontractor list, so there are no contact details for them.</p>' : ''}
+      ${c.dnc ? '<p class="sdwarn">Do not contact. This subbie has asked not to hear from us, so their number and email are hidden.</p>' : ''}
+      ${c.phone ? `<a class="btn sdcall" href="${esc(telHref(c.phone))}">Call ${esc(c.phone)}</a>` : ''}
+      <div class="sdwhy"><b>What the call is about</b>${esc(t.trade)}, ${esc(P.project)}${P.suburb ? ', ' + esc(P.suburb) : ''}. ${esc(state)}${due ? '. Quotes due ' + fmt(due) : ''}.</div>
+      ${c.missing ? '' : `<dl class="sddl">${c.dnc ? '' : line('Contact', esc(c.person)) + line('Phone', c.phone && phone(c.phone)) + line('Email', c.email && mail(c.email))}
+        ${line('Address', c.address && `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}" target="_blank" rel="noopener">${esc(c.address)}</a>`)}
+        ${line('Works in', esc(c.area))}${web ? line('Website', `<a href="${esc(web)}" target="_blank" rel="noopener">${esc(c.website)}</a>`) : ''}
+        ${c.licence ? line('Licence', esc(c.licence)) : ''}${c.abn ? line('ABN', esc(c.abn)) : ''}${c.basis ? line('Permission', esc(c.basis)) : ''}${c.about ? line('Notes', esc(c.about)) : ''}</dl>`}
+      ${people.length ? `<h3>Their team</h3><ul class="sdppl">${people.map(p => `<li><b>${esc(p.name)}</b><span>${esc(p.role)}</span>${p.phone ? `<p>${phone(p.phone)}</p>` : ''}${p.email ? `<p>${mail(p.email)}</p>` : ''}</li>`).join('')}</ul>` : ''}
+      ${c.dnc ? '' : `<form class="sdlog"><h3>How did the call go?</h3><div class="chips">${OUTCOMES.map(o => `<label class="chip"><input type="radio" name="o" value="${o}" required>${o}</label>`).join('')}</div>
+        <textarea class="inp" name="n" maxlength="500" rows="2" placeholder="Anything to remember (optional)" aria-label="Call note"></textarea>
+        <p class="tiny sdhint" hidden>This marks them as declined and stops their reminders for this job.</p><button class="btn">Save call</button></form>`}
+      ${r.notes ? `<h3>Earlier calls and notes</h3><p class="sdnotes">${esc(r.notes)}</p>` : ''}`;
+    document.body.appendChild(d);
+    const close = () => d.close();
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', e => { if (e.target === d) close(); });
+    d.querySelector('.sdx').onclick = close;
+    d.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied'; } catch (e) { b.textContent = 'Press and hold to copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+    const f = d.querySelector('.sdlog');
+    if (f) {
+      f.onchange = () => { f.querySelector('.sdhint').hidden = !(f.o.value === 'Not quoting' && r.status === 'Invited'); };
+      f.onsubmit = async e => {
+        e.preventDefault(); const b = f.querySelector('button.btn'); b.disabled = true;
+        try { await api('p.subcall', { jobNo: P.jobNo, packageId: t.id, rfqId: r.id, outcome: f.o.value, note: f.n.value.trim() }); close(); toast('Call saved'); await reloadProject(); }
+        catch (x) { b.disabled = false; close(); toast(x.message); }
+      };
+    }
+    d.showModal();
+  }
+  function bindSubs(t) {
+    app.querySelectorAll('[data-sub]').forEach(b => b.addEventListener('click', () => { const r = t.rfqs.find(x => x.id === b.dataset.sub); if (r) openSub(t, r); })); // on a Call link the phone app opens too
   }
 
   function projectHead(P, trade) {
@@ -680,13 +751,15 @@
         <section class="card"><div class="row"><h3 style="margin:0">Where ${esc(t.trade.toLowerCase())} is at</h3><span class="sp"></span>${team() && t.status ? '<span class="flag">Sheet status: ' + esc(t.status) + '</span>' : ''}</div>
           ${stepper(t.phase, true)}${gateChips(t)}
           ${t.quotesDue ? '<div class="small muted" style="margin-top:8px">Subbie quotes due ' + fmt(t.quotesDue) + (t.delivered ? ' · delivered ' + fmt(t.delivered) : '') + '</div>' : ''}</section>
+        ${team() && t.rfqs ? window.WQSubchat.section(t, { name: (t, r) => subName(t, r.sub, r), call: r => r.contact && !r.contact.missing ? callCell(r) : '', analyse: window.WQQuotes.section(t, P) }) : ''}
         <section class="card"><h3>Actions for ${esc(t.trade.toLowerCase())}</h3>${actionsTable(P.actions, t.id)}</section>
-        ${emailTable(t)}
-        ${rfqTable(t)}
         <section class="card"><h3>Activity</h3><ul class="tl">${(t.timeline || []).map(e => `<li><span class="d">${fmt(e.at)}</span><span>${esc(e.text)}</span></li>`).join('') || '<li><span></span><span class="muted">Nothing yet.</span></li>'}</ul></section>
       </div>${chatPanel(t.id)}</div>`);
     bindShell();
     bindActions(rerender);
+    bindSubs(t);
+    if (team() && window.WQQuotes) window.WQQuotes.bind(app, t, P, { api, toast, reload: reloadProject, rerender });
+    if (team() && t.rfqs) window.WQSubchat.bind(app, t, P, { api, toast, reload: reloadProject, rerender, download: (b, t, sub, name) => { b.dataset.qget = name; b.dataset.sub = sub; return window.WQQuotes.download(b, { api, toast }, P, t); } });
     bindChat(t.id, rerender);
   }
 
@@ -696,7 +769,7 @@
     const m = h.match(/^p\/([^/]+)(?:\/t\/(.+))?$/);
     if (m) return { job: m[1], trade: m[2] || '', tab: 'projects' };
     if (h === 'projects') return { job: '', trade: '', tab: 'projects' };
-    if (window.WQOps && window.WQOps.has(h)) return { job: '', trade: '', tab: h };
+    if (window.WQOps && window.WQOps.has(h.split('/')[0])) return { job: '', trade: '', tab: h.split('/')[0] }; // e.g. support/SUP-0001 opens one request
     return { job: '', trade: '', tab: team() ? 'summary' : '' };
   }
   async function reloadProject() {
