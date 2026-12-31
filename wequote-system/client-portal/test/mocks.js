@@ -175,7 +175,7 @@ function makeContext(sheets) {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
   };
   vm.createContext(ctx);
-  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox};', ctx);
+  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox,nextWorkday_,isoDay_};', ctx);
   ctx.__mail = mail; ctx.__props = props; ctx.__cache = cache;
   ctx.__claude = [];
   ctx.__claudeReply = () => ({ getResponseCode: () => 500, getContentText: () => 'no key' });

@@ -24,7 +24,8 @@ const srv = http.createServer((q, s) => {
   const out = process.argv[2], results = [], errors = [], ok = (n, v) => results.push([v ? 'PASS' : 'FAIL', n]);
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
   page.setDefaultTimeout(8000); page.on('pageerror', e => errors.push(e.message));
-  await page.route(API, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(call(ctx, JSON.parse(r.request().postData() || '{}'))) }));
+  let hold = 0;
+  await page.route(API, async r => { if (hold) await new Promise(f => setTimeout(f, hold)); return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(call(ctx, JSON.parse(r.request().postData() || '{}'))) }); });
   const base = 'http://127.0.0.1:8794/index.html', text = () => page.innerText('#opsEl'), wait = s => page.waitForFunction(t => document.body.innerText.includes(t), s);
   const rows = () => A.readTab_('G_Inbox'), task = id => A.readTab_('P_Actions').find(a => a['Action ID'] === id);
   const open = async s => { await page.goto(base + '#/support'); await page.reload(); await page.waitForSelector('.olive.on'); await page.click(`.mlist button:has-text("${s}")`); await page.waitForSelector('[data-send]:not([disabled])'); };
@@ -32,6 +33,9 @@ const srv = http.createServer((q, s) => {
     await page.goto(base);
     await page.evaluate(t => { localStorage.setItem('wqp.token', t); localStorage.setItem('wqp.role', 'team'); }, team);
     await page.goto(base + '#/support'); await page.reload(); await page.waitForSelector('.olive.on');
+    hold = 1200; await page.reload(); await page.waitForSelector('.olive');
+    ok('no sample customers while the live Sheet loads', !/Sam Estimator|Jordan Lee|Casey Ng/.test(await text()) && (await text()).includes('Loading') && !(await page.innerText('.onav.on')).match(/\d/));
+    hold = 0; await page.waitForSelector('.olive.on');
     ok('before setup it says what to do', (await text()).includes('one-time setup'));
     A.requestsSetup();
     await open('Tender for a clinic');

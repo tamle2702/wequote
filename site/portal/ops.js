@@ -1007,7 +1007,10 @@
   const documents = ctx => window.WQDocs ? window.WQDocs.view(ctx, CH) : { html: '<p class="empty">Documents is loading.</p>' };
 
   const R = { documents, contacts, finance, summary, sales, quotes, invoicing, expenses, support, disputes, schedule, actions, insights, marketing, milestones };
-  function counts() {
+  const OWN_TABS = ['documents', 'milestones'];
+  const waiting = () => LIVE.loading && !LIVE.on;
+  function counts(demo) {
+    if (demo === false && !LIVE.on && !LIVE.err) return {}; // no sample numbers in the menu while the real ones load
     return {
       actions: DB.actions.filter(a => a.status !== 'Done' && a.due && days(a.due) <= 0).length,
       support: (window.WQInbox && window.WQInbox.seed(CH), window.WQInbox ? window.WQInbox.open() : 0) + (window.WQBridge ? window.WQBridge.read().filter(e => e.from === 'client' && !DB.tickets.some(t => t.br === e.id)).length : 0),
@@ -1020,12 +1023,14 @@
     render(k, el, ctx, toast) {
       ctx = Object.assign({}, ctx, { refresh: () => { if (el.isConnected) draw(); } });
       const draw = msg => {
-        const v = R[k](ctx); el.onpointerdown = null; el.innerHTML = liveBar(ctx) + v.html;
+        el.onpointerdown = null;
+        if (waiting() && OWN_TABS.indexOf(k) < 0) { el.innerHTML = liveBar(ctx); return; } // never show sample customers while the real ones load
+        const v = R[k](ctx); el.innerHTML = liveBar(ctx) + v.html;
         if (v.bind) v.bind(el, m => { draw(); if (m) toast(m); });
         el.querySelectorAll('[data-live-refresh]').forEach(b => b.onclick = () => { goLive(ctx, true); draw(); });
         if (msg) toast(msg);
       };
-      draw(); goLive(ctx);
+      goLive(ctx); draw();
       lastCtx = ctx;
     },
     reset() { if (LIVE.on) return; DB = seed(); save(); if (window.WQBilling) window.WQBilling.reset(); },

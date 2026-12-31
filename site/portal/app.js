@@ -335,7 +335,7 @@
   function shell(inner) {
     const me = S.me || {};
     if (team() && window.WQOps) {
-      const cur = route().tab || 'summary', cnt = window.WQOps.counts();
+      const cur = route().tab || 'summary', cnt = window.WQOps.counts(DEMO);
       let g = '';
       const nav = window.WQOps.TABS.map(t => { const h = t.g !== g ? `<div class="og">${t.g}</div>` : ''; g = t.g; const c = cnt[t.k]; return h + `<a class="onav ${cur === t.k ? 'on' : ''}" href="#/${t.k === 'summary' ? '' : t.k}">${t.i}<span>${t.l}</span>${c ? `<em>${c}</em>` : ''}</a>`; }).join('');
       const pin = menuPinned();
