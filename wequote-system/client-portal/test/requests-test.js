@@ -29,6 +29,10 @@ test('setup keeps an older G_Inbox and only adds what is missing', () => {
   assert.strictEqual(sheets.G_Inbox.grid[3].length, n); assert.deepStrictEqual(sheets.G_Inbox.grid[3].slice(0, 16), old);
   assert.strictEqual(ops().requests.live, false);
 });
+test('the due day skips weekends and Victorian public holidays', () => {
+  const next = s => A.isoDay_(A.nextWorkday_(new Date(s + 'T12:00:00+11:00')));
+  assert.deepStrictEqual(['2026-12-31', '2027-01-04', '2027-01-25', '2027-03-25'].map(next), ['2027-01-04', '2027-01-05', '2027-01-27', '2027-03-30']);
+});
 test('clients and strangers are refused', () => {
   const client = signIn(ctx, 'estimator@demobuilder.example');
   ['log', 'open', 'draft', 'set', 'job', 'reply'].forEach(op => {

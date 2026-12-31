@@ -39,6 +39,8 @@ const REQ = {
   TYPES: ['New job', 'Change to a job', 'Question', 'Invoice', 'Complaint', 'Stop contact', 'Other'],
   FREE: ['gmail.com', 'outlook.com', 'hotmail.com', 'bigpond.com', 'yahoo.com', 'icloud.com', 'live.com.au', 'outlook.com.au', 'optusnet.com.au', 'yahoo.com.au', 'live.com'],
   STOP: /\b(unsubscribe|take (us|me) off|remove (us|me) from|stop (sending|emailing|contacting|calling)|do not (contact|email|call))\b/i,
+  // Victorian public holidays (same list as wequote-system/n8n/source/nodes/config.js). Add the 2027 AFL Grand Final Friday once set.
+  HOLIDAYS: ['2026-12-25', '2026-12-28', '2027-01-01', '2027-01-26', '2027-03-08', '2027-03-26', '2027-03-29', '2027-06-14', '2027-11-02', '2027-12-27', '2027-12-28'],
   HEADERS: ['Ticket ID', 'Thread ID', 'Name', 'Email', 'Builder ID', 'Sent to', 'Subject', 'Preview', 'Opened', 'Last message', 'Last from', 'Status', 'Owner', 'Priority', 'Invoice no.', 'Gmail link',
     'Channel', 'Type', 'Company', 'Phone', 'Job no.', 'Action ID', 'Reply by', 'Details', 'Draft reply', 'Draft by', 'Source ID']
 };
@@ -86,9 +88,9 @@ function longText_(v, max) {
 function plain_(v) { return str_(v).replace(/^'(?=[=+\-@])/, ''); }
 function phoneIn_(s) { const m = String(s || '').match(/(?:\+?61[\s-]?|\(?0)[2-478]\)?(?:[\s-]?\d){8}\b|\b1[38]00(?:[\s-]?\d){6}\b/); return m ? m[0].trim() : ''; }
 function digits_(s) { return String(s || '').replace(/\D/g, '').replace(/^61/, '0'); }
-function nextWorkday_() {
-  const d = parseAuDate_(isoDay_(new Date()));
-  do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6);
+function nextWorkday_(from) {
+  const d = parseAuDate_(isoDay_(from || new Date()));
+  do { d.setDate(d.getDate() + 1); } while (d.getDay() === 0 || d.getDay() === 6 || REQ.HOLIDAYS.indexOf(isoDay_(d)) >= 0);
   return d;
 }
 
