@@ -261,5 +261,5 @@
     else if (b.op === 'send') { Object.assign(r, { status: 'Sent', message: b.message, to: p.person.name, sentAt: today }); t.phase = 4; t.delivered = today; t.status = 'Delivered'; return { to: p.person.name + ' (sample, nothing was emailed)' }; }
     return {};
   }
-  window.WQQuotes = { section, bind, summary, demo, download };
+  window.WQQuotes = { section, bind, summary, demo, download, save };
 })();

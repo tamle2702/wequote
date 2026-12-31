@@ -107,7 +107,7 @@
     b.disabled = true;
     try {
       const r = await op(c, 'file', { docId: id }), bin = atob(r.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: r.type })); a.download = r.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      const url = URL.createObjectURL(new Blob([u], { type: r.type })); await window.WQQuotes.save(u, url, r.name); setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) { warn(e.message); }
     b.disabled = false;
   }
