@@ -148,7 +148,7 @@ ticks the task off. If they write back, the request and its task reopen. Replyin
 "Start a new job" adds a `C_Jobs` row at stage Enquiry; trades and drawings are added as usual (don't also label that email `wq-new-job` for n8n W1, or the job is created twice).
 
 Not automatic, on purpose: nothing is sent without a person pressing Send, and a request to stop contact still has to be marked "Do not contact" in `B_Subcontractors`.
-The next-working-day due date skips weekends but not public holidays.
+The next-working-day due date skips weekends and the Victorian public holidays listed in `REQ.HOLIDAYS` (checked to the end of 2027).
 
 Setup, once, in the Apps Script project of the Operations Sheet:
 1. Google Admin: add `calls@wequote.com.au` as an alias of tam@ (free).
