@@ -148,18 +148,23 @@ function opsData_(body) {
   });
 
   // Contacts: companies from A_Builders (Client) and B_Subcontractors, people from the Contacts tab.
-  const contacts = [];
+  const contacts = [], held = companyDocs_(), recs = readTab_(RECS.TAB), dealt = {};
+  rfqs.forEach(function (r) { if (isDate_(r['Date sent'])) dealt[str_(r['Sub ID'])] = true; });
+  const portalNotes = function (v) { return str_(v).split('\n').filter(function (l) { return /^(\d{1,2}\/\d\d\/\d{4}|\d{4}-\d\d-\d\d), /.test(l); }).slice(0, 10).join('\n'); }; // not the long research notes
   builders.forEach(function (b) {
     contacts.push({ id: str_(b['Builder ID']), kind: 'Company', name: str_(b['Company name']), co: '', title: str_(b['Builder type']), type: 'Client',
       mob: '', off: str_(b['Phone']), email: str_(b['Email']), trades: [], quals: '', area: str_(b['Region']), src: [str_(b['Source']), str_(b['Consent status'])].filter(String).join('; '),
-      hs: '', last: fmtDate_(b['Last contact date']), about: [], log: [], cus: str_(b['Builder ID']), sheet: 'A_Builders' });
+      hs: '', last: fmtDate_(b['Last contact date']), about: [], log: [], cus: str_(b['Builder ID']), abn: str_(b['ABN']), note: portalNotes(b['Notes']), docs: (held[str_(b['Builder ID'])] || {}).docs || [], sheet: 'A_Builders' });
   });
   subs.forEach(function (s, i) {
     if (yes_(s['Do not contact'])) return;
+    const d = held[str_(s['Sub ID'])];
     contacts.push({ id: str_(s['Sub ID']) || ('SUB-R' + s._row), kind: 'Company', name: str_(s['Company name']), co: '', title: str_(s['Contact name']), type: 'Subcontractor',
       mob: '', off: str_(s['Phone']), email: str_(s['Email']), trades: [str_(s['Primary trade']), str_(s['Second trade'])].filter(String),
       quals: str_(s['Licence / registration no.']), area: str_(s['Regions served']), src: [str_(s['Source']), str_(s['Consent status'])].filter(String).join('; '),
-      hs: '', last: '', about: [], log: [], q: str_(s['Company name']), sheet: 'B_Subcontractors' });
+      hs: '', last: '', about: [], log: [], q: str_(s['Company name']), abn: str_(s['ABN']), note: portalNotes(s['Notes']), docs: (d && d.docs) || [], asks: (d && d.asks) || [],
+      pl: fmtDate_(s['Public liability expiry']), plCover: num_(s['PL cover ($m)']) || '', wc: yes_(s['WorkCover / WorkSafe Vic']), canAsk: canAsk_(s, d, []) || (dealt[str_(s['Sub ID'])] && !!str_(s['Email'])),
+      clients: docClients_(str_(s['Company name']), recs, jobsRaw, d), sheet: 'B_Subcontractors' });
   });
   const orgIds = {};
   contacts.forEach(function (c) { orgIds[c.id] = c; });
@@ -182,7 +187,7 @@ function opsData_(body) {
   if (req) req.tickets.forEach(function (t) { if (t.act) reqOf[t.act] = t.id; });
   actions.forEach(function (a) { if (reqOf[a.id]) { a.req = reqOf[a.id]; a.src = 'Requests'; } }); // the task opens its request
   return {
-    ok: true, billing: billing ? { live: billing.live, bank: billing.bank } : null, requests: req ? { live: req.live, ai: req.ai, at: req.at, sign: req.sign } : null, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
+    ok: true, billing: billing ? { live: billing.live, bank: billing.bank } : null, docs: { live: docsLive_(), clientLive: recsLive_(), ai: !!apiKey_(), canTell: canApprove_(me) }, requests: req ? { live: req.live, ai: req.ai, at: req.at, sign: req.sign } : null, synced: Utilities.formatDate(new Date(), 'Australia/Melbourne', "yyyy-MM-dd'T'HH:mm"), missing: missing, prospects: prospects,
     data: { clients: clients, jobs: jobs, quotes: quotes, invoices: invoices, toInvoice: toInvoice, expenses: expenses, leads: leads, actions: actions, contacts: contacts,
       discounts: billing ? billing.discounts : [], tickets: req ? req.tickets : [] }
   };
@@ -213,7 +218,11 @@ function addRow_(tab, idCol, values) {
 function contactOp_(body) {
   const me = who_(body.token);
   teamOnly_(me);
-  const it = body.item || {}, by = me.name || me.email;
+  return contactSave_(me, body);
+}
+/** Used by the forms on Contacts and by the Contacts chat (Assist.gs). */
+function contactSave_(me, body) {
+  const it = body.item || {}, by = me.name || me.email, abn = abn_(it.abn);
   const email = str_(it.email), name = str_(it.name).slice(0, 120);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw clientError_('That email address does not look right.');
   const today = Utilities.formatDate(new Date(), 'Australia/Melbourne', 'd/MM/yyyy');
@@ -231,6 +240,10 @@ function contactOp_(body) {
       const id = (sub ? 'SUB-' : 'CUS-') + String(max + 1).padStart(4, '0');
       const v = { 'Company name': clean_(name), 'Phone': phoneCell_(it.phone), 'Email': clean_(email), 'Source': clean_(str_(it.src).slice(0, 300)) };
       v[idCol] = id; v[sub ? 'Regions served' : 'Region'] = clean_(str_(it.area).slice(0, 200));
+      if (abn) {
+        if (rows.some(function (r) { return str_(r['ABN']).replace(/\D/g, '') === abn.replace(/\D/g, ''); })) throw clientError_('A company with that ABN is already in the list.');
+        v['ABN'] = abn;
+      }
       if (sub && str_(it.trade)) {
         if (!rows.some(function (r) { return str_(r['Primary trade']) === str_(it.trade); })) throw clientError_('Pick a trade that is already in the list.');
         v['Primary trade'] = str_(it.trade);
@@ -242,6 +255,7 @@ function contactOp_(body) {
       const o = contactOrg_(body.id);
       if (!o) throw clientError_('Company not found.');
       const v = { 'Phone': phoneCell_(it.phone), 'Email': clean_(email) };
+      if (it.abn !== undefined) v['ABN'] = abn;
       v[o.type === 'Builder' ? 'Region' : 'Regions served'] = clean_(str_(it.area).slice(0, 200));
       setCells_(o.tab, o.row, v);
       return { ok: true };

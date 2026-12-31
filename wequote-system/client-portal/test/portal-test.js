@@ -405,6 +405,72 @@ test('subbie chat: email and text, team only, test mode, replies filed, opt-out 
   assert.strictEqual(sub()['Do not contact'], 'Y'); assert.ok(!chat({ op: 'send', channel: 'Text', text: 'x', key: K(7) }).ok); assert.strictEqual(sent.length, 1);
   ctx.__fetch = keep; ['SMS_USER', 'SMS_PASS', 'SMS_FROM', 'SUBCHAT_LIVE'].forEach(k => ctx.__props.delete(k));
 });
+test('company documents: ABN, certificates, reminders, replies, client update', () => {
+  const A = ctx.__api, day = n => { const x = new Date(); x.setDate(x.getDate() + n); return A.isoDay_(x); }, sub = id => A.readTab_('B_Subcontractors').find(r => r['Sub ID'] === id);
+  assert.strictEqual(A.abn_('51824753556'), '51 824 753 556'); assert.throws(() => A.abn_('51824753557')); assert.throws(() => A.abn_('123')); assert.strictEqual(A.abn_(''), '');
+  const doc = (op, o, tk) => call(ctx, Object.assign({ action: 'p.companyDoc', token: tk || team, op, id: 'SUB-1' }, o)), pdf = { name: 'PL 2026.pdf', type: 'application/pdf', data: Buffer.from('%PDF one').toString('base64') };
+  const view = id => call(ctx, { action: 'p.ops', token: team }).data.contacts.find(c => c.id === (id || 'SUB-1'));
+  assert.ok(!doc('add', { item: { type: 'Public liability', expiry: day(20) }, file: pdf }, client).ok, 'client blocked');
+  assert.ok(!doc('add', { item: { type: 'Public liability' }, file: pdf }).ok, 'insurance needs an expiry'); assert.ok(!doc('add', { item: { type: 'Hack', expiry: day(9) }, file: pdf }).ok);
+  assert.ok(!doc('add', { item: { type: 'Other' }, file: { name: 'x.html', type: 'text/html', data: 'PGI+' } }).ok, 'no web pages');
+  const a = doc('add', { item: { type: 'Public liability', expiry: day(20), cover: 20 }, file: pdf }); assert.ok(a.ok, JSON.stringify(a));
+  assert.strictEqual(A.isoDay_(sub('SUB-1')['Public liability expiry']), day(20)); assert.strictEqual(sub('SUB-1')['PL cover ($m)'], 20); assert.strictEqual(sub('SUB-1')['Insurance status'], '', 'formula column untouched');
+  assert.strictEqual(view().docs[0].name, 'PL 2026.pdf'); assert.strictEqual(Buffer.from(doc('file', { docId: a.docId }).data, 'base64').toString(), '%PDF one'); assert.ok(!doc('file', { docId: a.docId, id: 'SUB-2' }).ok, 'only from its own company');
+  assert.ok(call(ctx, { action: 'p.contact', token: team, op: 'saveCompany', id: 'SUB-1', item: { abn: '51824753556', phone: '0355501201', email: 'sub1@painters.example', area: 'CBD' } }).ok); assert.strictEqual(view().abn, '51 824 753 556');
+  // asking: test copy first, then for real
+  assert.deepStrictEqual([31, 30, 7, 0, -1, -14, -28].map(A.askStage_), [0, 1, 2, 2, 3, 4, 5]);
+  ctx.__props.delete('RECS_LIVE'); const dr = doc('askDraft'); assert.ok(dr.ok && dr.to === 'sub1@painters.example' && /\[SUB-1-DOCS\]/.test(dr.subject), JSON.stringify(dr)); let n = ctx.__mail.length;
+  assert.ok(doc('ask', { text: dr.text }).test); assert.strictEqual(ctx.__mail[n].to, 'tam@wequote.com.au'); assert.strictEqual(view().asks.length, 0, 'a test is not an ask');
+  assert.ok(/not to be contacted/.test(doc('askDraft', { id: 'SUB-4' }).error));
+  n = ctx.__mail.length; assert.strictEqual(A.askDue_(), 1, 'one company is due'); assert.strictEqual(ctx.__mail[n].to, 'sub1@painters.example'); assert.strictEqual(A.askDue_(), 0, 'not asked twice');
+  ctx.__props.set('DOCS_LIVE', 'Y'); assert.ok(/already asked today/.test(doc('ask', { text: 'x' }).error)); ctx.__props.delete('DOCS_LIVE');
+  // two weeks past the expiry it goes again; never once a new one is waiting to be checked
+  assert.strictEqual(view().asks[0].n, 1);
+  // a reply with the new certificate is held until someone checks it. IDs in the live Sheet are SUB-0001 style
+  const key = '[SUB-1-DOCS]', att = { getName: () => 'New PL.pdf', getContentType: () => 'application/pdf', getSize: () => 8, getBytes: () => Array.from(Buffer.from('%PDF two')) };
+  const msg = (from, id) => ({ getId: () => id, getFrom: () => from, getAttachments: () => [att] }), keepG = ctx.__gmail;
+  ctx.__gmail = q => /SUB-1-DOCS/.test(q) ? [{ getFirstMessageSubject: () => 'Re: Your insurance certificate ' + key, getMessages: () => [msg('tam@wequote.com.au', 'M0'), msg('Broker <b@broker.example>', 'M1')] }] : [];
+  assert.strictEqual(A.collectDocs_(), 1); assert.strictEqual(A.collectDocs_(), 0, 'filed once'); ctx.__gmail = keepG;
+  let w = view().docs.find(x => x.status === 'To check'); assert.ok(w && w.from === 'b@broker.example', JSON.stringify(view().docs)); assert.strictEqual(A.isoDay_(sub('SUB-1')['Public liability expiry']), day(20), 'nothing counts yet');
+  assert.ok(doc('confirm', { docId: w.id, item: { type: 'Public liability', expiry: day(385), cover: 20 } }).ok); assert.strictEqual(A.isoDay_(sub('SUB-1')['Public liability expiry']), day(385));
+  assert.strictEqual(view().docs.filter(x => x.type === 'Public liability').length, 1, 'the old one steps back'); assert.strictEqual(A.askDue_(), 0);
+  // WorkCover that has run out stops counting
+  assert.ok(doc('add', { item: { type: 'WorkCover', expiry: day(1) }, file: pdf }).ok); assert.strictEqual(sub('SUB-1')['WorkCover / WorkSafe Vic'], 'Y');
+  const wc = view().docs.find(x => x.type === 'WorkCover'); assert.ok(doc('confirm', { docId: wc.id, item: { expiry: day(-2) } }).ok); assert.strictEqual(sub('SUB-1')['WorkCover / WorkSafe Vic'], 'N');
+  assert.ok(doc('notNeeded').ok); assert.ok(doc('remove', { docId: view().docs.find(x => x.type === 'Public liability').id }).ok); assert.strictEqual(sub('SUB-1')['Public liability expiry'], '');
+  // the client who was recommended this subbie
+  for (const id of ['SUB-1', 'SUB-2']) assert.ok(doc('add', { id, item: { type: 'Public liability', expiry: day(300), cover: 20 }, file: pdf }).ok);
+  assert.ok(!doc('clientDraft', { id: 'SUB-2', jobNo: 'WQ-DEMO-0003' }).ok, 'not a client of theirs');
+  const rec = A.readTab_('P_Recommend').find(r => r['Status'] === 'Sent');
+  if (rec && rec['Subcontractor'] === 'Bravo Coatings') {
+    const c = doc('clientDraft', { id: 'SUB-2', jobNo: rec['Job no.'] }); assert.ok(c.ok, JSON.stringify(c)); assert.ok(/current to/.test(c.text)); n = ctx.__mail.length;
+    assert.ok(doc('tellClient', { id: 'SUB-2', jobNo: rec['Job no.'], text: c.text }).test); assert.strictEqual(ctx.__mail[n].to, 'tam@wequote.com.au'); assert.strictEqual(ctx.__mail[n].opts.attachments.length, 1);
+  } else throw new Error('no sent recommendation to check with: ' + JSON.stringify(rec));
+});
+test('contacts chat: Claude adds and edits, everything can be undone, team only', () => {
+  const A = ctx.__api, chat = (o, tk) => call(ctx, Object.assign({ action: 'p.contactChat', token: tk || team }, o)), P = n => A.readTab_('Contacts').find(r => r['Person'] === n), sub = id => A.readTab_('B_Subcontractors').find(r => r['Sub ID'] === id), keep = ctx.__claudeReply, keepF = ctx.__fetch; ctx.__fetch = null;
+  assert.ok(!chat({ text: 'x' }, client).ok, 'client blocked'); assert.ok(!chat({ text: ' ' }).ok);
+  ctx.__props.set('ANTHROPIC_API_KEY', 'k'); [...ctx.__props.keys()].filter(k => /^tok:/.test(k)).forEach(k => ctx.__props.delete(k)); let steps = [];
+  const use = (name, input) => ({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'T' + Math.random(), name, input }] }), say = text => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }] });
+  ctx.__claudeReply = () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify(steps.shift()) }); const last = () => { const m = ctx.__claude[ctx.__claude.length - 1].messages; return m[m.length - 1]; };
+  steps = [use('find_contacts', { query: 'bravo' }), use('save_person', { name: 'Kim Vo', company_id: 'SUB-2', phone: '0491570159', title: 'Estimator' }), use('add_note', { id: 'SUB-2', note: 'Busy until March' }), say('Added Kim at Bravo Coatings.')];
+  const was = sub('SUB-2')['Notes'], r = chat({ text: 'Kim Vo is the estimator at Bravo, 0491 570 159. They are busy until March.' });
+  assert.ok(r.ok, JSON.stringify(r)); assert.strictEqual(r.done.length, 2); assert.ok(/Kim Vo at Bravo Coatings/.test(r.done[0].label)); assert.strictEqual(P('Kim Vo')['Org ID'], 'SUB-2'); assert.ok(/Busy until March/.test(sub('SUB-2')['Notes']));
+  assert.ok(chat({ op: 'undo', id: r.id }).ok); assert.ok(!P('Kim Vo')); assert.strictEqual(sub('SUB-2')['Notes'], was); assert.ok(chat({ op: 'undo', id: r.id }).ok, 'twice is harmless');
+  // a certificate: filed from the attachment, and undo brings the old date back
+  const old = sub('SUB-1')['Public liability expiry'], pdf = { name: 'cert.pdf', type: 'application/pdf', data: Buffer.from('%PDF three').toString('base64') };
+  steps = [use('file_document', { file: 1, company_id: 'SUB-1', type: 'Public liability', expiry: '2028-06-30', cover_million: 20 }), say('Filed.')];
+  const f = chat({ text: 'new cert for Alpha', files: [pdf], company: 'SUB-1' }); assert.ok(f.ok, JSON.stringify(f)); assert.strictEqual(f.done.length, 1, JSON.stringify(last()));
+  const first = ctx.__claude[ctx.__claude.length - 1].messages[0].content; assert.strictEqual(first[1].type, 'document'); assert.ok(/On their screen: Alpha Painting/.test(first[2].text));
+  assert.strictEqual(A.isoDay_(sub('SUB-1')['Public liability expiry']), '2028-06-30'); const u = chat({ op: 'undo', id: f.id }); assert.ok(u.ok, JSON.stringify(u)); assert.strictEqual(A.isoDay_(new Date(sub('SUB-1')['Public liability expiry'])), A.isoDay_(new Date(old)));
+  // wrong details come back to Claude as an error and nothing is saved; an edit made since blocks the undo
+  steps = [use('save_company', { id: 'SUB-2', abn: '12345678901' }), say('That ABN is not right.')]; const bad = chat({ text: 'abn' }); assert.strictEqual(bad.done.length, 0); assert.ok(last().content[0].is_error); assert.strictEqual(sub('SUB-2')['ABN'], '');
+  steps = [use('save_company', { id: 'SUB-2', abn: '51 824 753 556' }), say('no')]; assert.strictEqual(chat({ text: 'abn' }).done.length, 1); assert.ok(sub('SUB-2')['Email'], 'other details stay');
+  steps = [use('save_company', { id: 'SUB-3', area: 'Geelong' }), say('ok')]; const e = chat({ text: 'area' }); assert.ok(e.done.length, JSON.stringify(last()));
+  call(ctx, { action: 'p.contact', token: team, op: 'saveCompany', id: 'SUB-3', item: { phone: '', email: '', area: 'Ballarat' } }); assert.ok(/since/.test(chat({ op: 'undo', id: e.id }).error)); assert.strictEqual(sub('SUB-3')['Regions served'], 'Ballarat');
+  assert.ok(!chat({ text: 'x', files: [{ name: 'a.html', type: 'text/html', data: 'PGI+' }] }).ok);
+  ctx.__claudeReply = keep; ctx.__fetch = keepF; ctx.__props.delete('ANTHROPIC_API_KEY');
+});
 test('unknown and forged fields do nothing special', () => {
   assert.strictEqual(call(ctx, { action: 'p.projects', token: 'y'.repeat(64), __me: { role: 'team' } }).code, 'AUTH');
   assert.ok(!call(ctx, { action: 'p.nothing', token: team }).ok);

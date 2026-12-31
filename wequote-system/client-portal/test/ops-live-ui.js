@@ -90,6 +90,25 @@ const srv = http.createServer((req, res) => {
   const moved = ctx.__api.readTab_('Contacts').find(r => r['Contact ID'] === 'CON-9001');
   results.push([moved['Org ID'] === 'CUS-9002' && moved['Email (as published)'] === 'sam@otherbuilder.example' ? 'PASS' : 'FAIL', 'moving a person saves to the Sheet']);
   results.push([/moved from Demo Builder Pty Ltd to Other Builder Pty Ltd/.test(moved['Notes'] || '') || !('Notes' in moved) ? 'PASS' : 'FAIL', 'move noted in the Sheet']);
+  // company page: ABN, a certificate, the request for a new one (test copy to Tam)
+  const subOf = id => ctx.__api.readTab_('B_Subcontractors').find(r => r['Sub ID'] === id);
+  await page.goto('http://127.0.0.1:8798/index.html#/contacts'); await page.reload(); await page.waitForSelector('.cgn:has-text("Alpha Painting")');
+  await page.click('.cgn:has-text("Alpha Painting")'); await page.click('.cth-a [data-cedit]'); await page.fill('.cdf [name=abn]', '51824753556'); await page.click('.cdf button.btn'); await page.waitForSelector('#ctdlg', { state: 'detached' });
+  results.push([subOf('SUB-1')['ABN'] === '51 824 753 556' ? 'PASS' : 'FAIL', 'ABN saved to the Sheet']);
+  await page.click('[data-cd=add][data-v="Public liability"]'); await page.setInputFiles('#cddlg [name=file]', { name: 'pl.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF live') });
+  const soon = new Date(Date.now() + 9 * 86400000); await page.fill('#cddlg [name=expiry]', ctx.__api.isoDay_(soon)); await page.fill('#cddlg [name=cover]', '20'); await page.click('#cddlg .cdf>.btn'); await page.waitForSelector('#cddlg', { state: 'detached' });
+  await page.waitForSelector('.cdl .late:has-text("Expires in 9 days")'); results.push([ctx.__api.isoDay_(subOf('SUB-1')['Public liability expiry']) === ctx.__api.isoDay_(soon) ? 'PASS' : 'FAIL', 'certificate filed and expiry saved to the Sheet']);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-cd=get]')]); results.push([fs.readFileSync(await dl.path(), 'utf8') === '%PDF live' ? 'PASS' : 'FAIL', 'certificate downloads again']);
+  await page.click('[data-cd=ask]'); await page.waitForSelector('#cddlg textarea'); const m0 = ctx.__mail.length; await page.click('#cddlg .cdf>.btn'); await page.waitForSelector('#cddlg', { state: 'detached' });
+  results.push([ctx.__mail.length === m0 + 1 && ctx.__mail[m0].to === 'tam@wequote.com.au' && /^\[TEST\]/.test(ctx.__mail[m0].subject) ? 'PASS' : 'FAIL', 'request for a certificate goes to Tam only, in test mode']);
+  // contacts chat: off without a key, then adds a person and undoes it
+  results.push([await page.isDisabled('.asb .btn:last-child') && /switched on/.test(await page.innerText('.asn')) ? 'PASS' : 'FAIL', 'chat says when Claude is not switched on']);
+  ctx.__props.set('ANTHROPIC_API_KEY', 'k'); const f0 = ctx.__fetch, steps = [{ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'T1', name: 'save_person', input: { name: 'Kim Vo', company_id: 'SUB-1', title: 'Estimator', phone: '0491570159' } }] }, { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Kim is in.' }] }];
+  ctx.__fetch = u => /anthropic/.test(u) ? { getResponseCode: () => 200, getContentText: () => JSON.stringify(steps.shift()) } : f0(u);
+  await page.reload(); await page.waitForSelector('.cgn:has-text("Alpha Painting")'); await page.fill('#ast', 'Kim Vo is the estimator at Alpha, 0491570159'); await page.click('.asb .btn:last-child');
+  await page.waitForSelector('.asd:has-text("Added Kim Vo at Alpha Painting")'); await page.waitForSelector('.cgpn:has-text("Kim Vo")'); const kim = () => ctx.__api.readTab_('Contacts').some(r => r['Person'] === 'Kim Vo');
+  const was = kim(); await page.click('[data-asundo]'); await page.waitForSelector('.asu'); await page.waitForSelector('.cgpn:has-text("Kim Vo")', { state: 'detached' }); results.push([was && !kim() ? 'PASS' : 'FAIL', 'chat adds a person to the Sheet and Undo takes them out']);
+  ctx.__fetch = f0; ctx.__props.delete('ANTHROPIC_API_KEY');
   sheets.A_Builders.getRange(5, sheets.A_Builders.grid[3].indexOf('Email') + 1).setValue('office@demobuilder.example');
   // trade page: enter a quote, approve the recommendation, send it in test mode
   await page.goto('http://127.0.0.1:8798/index.html#/p/WQ-DEMO-0001/t/WQ-DEMO-0001-PAINT');

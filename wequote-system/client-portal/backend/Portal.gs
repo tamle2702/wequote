@@ -71,6 +71,8 @@ function portalRoute_(body) {
     case 'p.quote':    return quoteOp_(body);      // Quotes.gs: price, inclusions, exclusions
     case 'p.recommend': return recommendOp_(body); // Quotes.gs: prepare, approve, send
     case 'p.contact':  return contactOp_(body);    // Ops.gs: add, edit or move a contact
+    case 'p.companyDoc': return companyDocOp_(body); // Docs.gs: insurance and other company documents
+    case 'p.contactChat': return contactChatOp_(body); // Assist.gs: tell Claude what to add to Contacts
     case 'p.subcall':   return subCall_(body);      // team: log a call to an invited subbie
     case 'p.chat':      return chatPost_(body);
     case 'p.ask':       return ask_(body);
@@ -918,6 +920,7 @@ function syncMail() {
     lock.releaseLock();
   }
   try { pullTexts_(); } catch (e) { console.error('Texts not refreshed: ' + e.message); }
+  try { docsSweep_(); } catch (e) { console.error('Certificates not checked: ' + e.message); } // Docs.gs
 }
 
 /* ------------------------------------------------------------------ Setup */

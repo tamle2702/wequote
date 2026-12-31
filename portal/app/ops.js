@@ -122,7 +122,7 @@
      Your own planner, notes and settings (week plan, comments, finance settings, milestones) stay in this browser. */
   const KEY_LIVE = 'wqp.ops.live.v1';
   const SHEET_KEYS = ['clients', 'jobs', 'quotes', 'invoices', 'toInvoice', 'expenses', 'leads', 'actions', 'contacts', 'discounts', 'tickets'];
-  const LIVE = { on: false, billing: null, requests: null, started: false, loading: false, at: '', err: '', missing: [], prospects: 0, api: null };
+  const LIVE = { on: false, docs: null, billing: null, requests: null, started: false, loading: false, at: '', err: '', missing: [], prospects: 0, api: null };
   function liveLocal() { try { return JSON.parse(localStorage.getItem(KEY_LIVE) || 'null') || {}; } catch (e) { return {}; } }
   function liveSave() {
     const o = { v: 1, ov: { actions: {}, contacts: {} } };
@@ -141,7 +141,7 @@
     const ids = {}; next.actions.forEach(a => { ids[a.id] = 1; });
     next.plan = (next.plan || []).filter(id => ids[id]);
     if (next.week) Object.keys(next.week).forEach(k => { next.week[k] = next.week[k].filter(id => ids[id]); });
-    DB = next; LIVE.on = true; LIVE.billing = r.billing || null; LIVE.requests = r.requests || null; LIVE.at = r.synced || ''; LIVE.missing = r.missing || []; LIVE.prospects = r.prospects || 0;
+    DB = next; LIVE.on = true; LIVE.billing = r.billing || null; LIVE.docs = r.docs || null; LIVE.requests = r.requests || null; LIVE.at = r.synced || ''; LIVE.missing = r.missing || []; LIVE.prospects = r.prospects || 0;
     sample = '<span class="osample live">Live · Operations Sheet</span>'; CH.sample = sample;
   }
   function goLive(ctx, force) {
@@ -992,7 +992,7 @@
   }
   let lastCtx = null;
   const liveApi = {
-    on: () => LIVE.on, bill: () => LIVE.billing, req: () => LIVE.requests,
+    on: () => LIVE.on, bill: () => LIVE.billing, req: () => LIVE.requests, docs: () => LIVE.docs,
     call: (action, body) => LIVE.api(action, body).then(r => { if (!r || r.ok === false) throw new Error((r && r.error) || 'No answer from the backend'); return r; }),
     refresh: () => goLive(lastCtx, true)
   };

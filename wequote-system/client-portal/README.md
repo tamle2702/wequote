@@ -93,6 +93,21 @@ app/  hosted on any static HTTPS host           backend/Code.gs                 
 
 `backend/Portal.gs` adds the WeQuote Portal (team Google sign-in, Projects view, actions, chat with Claude, Gmail quote status). It lives in the same Apps Script project as `Code.gs`. Front end and setup: `portal/README.md`. Tests: `node test/portal-test.js`.
 
+### Company documents (`backend/Docs.gs`)
+
+ABN, public liability, WorkCover and other documents per company. Records are in `P_CompanyDocs`, files in a private Drive folder (made on first use, id kept in `COMPANY_DOCS_FOLDER_ID`). A confirmed certificate updates the expiry, cover and WorkCover input cells on `B_Subcontractors`; the formulas there do the rest.
+
+- `DOCS_LIVE` = Y starts the reminders: 30 and 7 days before the expiry, the day after, then twice more two weeks apart. Weekdays 9 am to 4 pm, one email per company. Until then nothing goes out by itself and the Ask button sends Tam a [TEST] copy.
+- Only subbies we already deal with are asked (consent recorded, a document on file, or a quote request sent). Never anyone marked Do not contact.
+- Replies are matched by the `[SUB-0001-DOCS]` tag in the subject, saved as "To check", and count only after a person confirms the expiry. It runs after the Gmail sync, so there is no new trigger.
+- Updating a client (certificates attached) needs an approver and follows `RECS_LIVE`.
+
+### Contacts chat (`backend/Assist.gs`)
+
+Type, speak or attach a PDF or photo, and Claude adds or edits companies and people, moves someone, adds a note, records consent or files a certificate. Changes are saved at once, listed, and can be undone. It can't delete, email, or touch jobs and money. Log in `P_Assist`.
+
+- Needs `ANTHROPIC_API_KEY`; shares the daily limit with Ask Claude. Speech is turned into text by the browser (Chrome and Safari), so recordings can't be attached.
+
 ### Chats with subbies (`backend/Subchat.gs`)
 
 Email and text with one subbie on one trade. Email is read from Gmail when the chat opens (threads found through `G_Mail`). Texts use the Mobile Message API and are stored in `P_Texts`; replies are fetched while a chat is open and at each Gmail sync.

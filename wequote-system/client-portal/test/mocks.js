@@ -11,7 +11,7 @@ const assert = require('assert');
 
 const code = fs.readFileSync(path.join(__dirname, '../backend/Code.gs'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '../backend/Portal.gs'), 'utf8') + '\n' +
-  ['Subchat.gs', 'Quotes.gs', 'Ops.gs', 'Billing.gs', 'Requests.gs', 'Leads.gs'].map(f => fs.readFileSync(path.join(__dirname, '../backend', f), 'utf8')).join('\n');
+  ['Docs.gs', 'Assist.gs', 'Subchat.gs', 'Quotes.gs', 'Ops.gs', 'Billing.gs', 'Requests.gs', 'Leads.gs'].map(f => fs.readFileSync(path.join(__dirname, '../backend', f), 'utf8')).join('\n');
 
 /* ---------- mock Sheet ---------- */
 function makeSheet(name, headers, rows) {
@@ -62,7 +62,7 @@ const H = {
   A_Builders: ['Builder ID', 'Company name', 'Main contact', 'Email'],
   C_Jobs: ['Job no.', 'Builder ID', 'Builder name', 'Project name', 'Suburb', 'Builder estimator', 'Tender close date', 'Docs received date', 'Quotes due to builder', 'Docs folder link', 'Stage', 'Packages', 'Value ex-GST', 'Days until quotes due', 'Notes'],
   C_Packages: ['Package ID', 'Job no.', 'Builder ID', 'Trade code', 'Trade', 'Price type', 'RFQs sent date', 'Invites sent', 'Quotes received', 'Min quotes met', 'Delivered date', 'Turnaround days', 'Tam minutes', 'Status', 'Price override', 'Fee ex-GST', 'GST', 'Total inc GST', 'Invoice no.', 'Paid', 'Notes', 'RFQ due date', 'Scope sheets / spec refs', 'Supply / install responsibility', 'Clarifications / exclusions', 'Doc revisions issued', 'Deadline tier'],
-  B_Subcontractors: ['Sub ID', 'Company name', 'Email', 'Do not contact', 'Primary trade', 'Regions served', 'Contact name', 'Phone', 'Website', 'Address', 'Licence / registration no.', 'Contact basis', 'Notes'],
+  B_Subcontractors: ['Sub ID', 'Company name', 'Email', 'Do not contact', 'Primary trade', 'Regions served', 'Contact name', 'Phone', 'Website', 'Address', 'Licence / registration no.', 'Contact basis', 'Notes', 'ABN', 'Consent status', 'Consent date / evidence', 'Public liability expiry', 'PL cover ($m)', 'WorkCover / WorkSafe Vic', 'Insurance status'],
   D_RFQ_Log: ['RFQ ID', 'Package ID', 'Sub ID', 'Subcontractor', 'Trade', 'Ready to invite?', 'Approved to send (Y)', 'Date sent', 'Quote due', 'Status', 'Response date', 'Quote ex-GST', 'Reminder 1 due', 'Reminder 1 sent', 'Reminder 2 due', 'Reminder 2 sent', 'Chase action today', 'Days to respond', 'Quote file / email link', 'Notes', 'Call 1 done', 'Call 2 done', 'Email 3 sent', 'Final email sent']
 };
 
@@ -167,15 +167,15 @@ function makeContext(sheets) {
     GmailApp: { sendEmail: (to, subject, body, opts) => mail.push({ to, subject, body, opts }), createDraft: (to, subject, body, opts) => ({ send: () => ctx.__newThread(to, subject, body, opts) }), getAliases: () => ['quotes@wequote.com.au', 'hello@wequote.com.au', 'accounts@wequote.com.au'], getThreadById: id => (ctx.__threads || []).find(t => t.getId() === id) || null, search: (q) => (ctx.__gmail ? ctx.__gmail(q) : []) },
     UrlFetchApp: { fetch: (url, o) => { if (ctx.__fetch) return ctx.__fetch(url, o); ctx.__claude.push(JSON.parse(o.payload)); return ctx.__claudeReply(JSON.parse(o.payload)); } },
     DriveApp: (() => {
-      const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, getUrl: () => 'https://drive.google.com/drive/folders/FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, getName() { return name; }, getLastUpdated: () => new Date('2026-12-07T05:25:00Z'), getFolders() { const l = Object.values(this.kids); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, createFile(blob) { files.push(blob); return { getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
+      const files = []; const mkFolder = (name) => ({ name, getId: () => 'FOLDERID' + name, getUrl: () => 'https://drive.google.com/drive/folders/FOLDERID' + name, kids: {}, getFoldersByName(n) { const k = this.kids[n]; let done = !k; return { hasNext: () => !done, next: () => { done = true; return k; } }; }, createFolder(n) { return (this.kids[n] = mkFolder(n)); }, getName() { return name; }, getLastUpdated: () => new Date('2026-12-07T05:25:00Z'), getFolders() { const l = Object.values(this.kids); let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; }, createFile(blob) { files.push(blob); const n = files.length; return { getId: () => 'FILE' + n, getUrl: () => 'https://drive.google.com/file/d/' + 'X'.repeat(28) + files.length + '/view' }; } });
       const root = mkFolder('root');
-      return { files, root, createFolder: n => root.createFolder(n), getFolderById: () => root, getFileById: () => ({ getBlob: () => ({ blob: 1 }) }) };
+      return { files, root, createFolder: n => root.createFolder(n), getFolderById: () => root, getFileById: id => ({ getBlob: () => { const b = files[Number(String(id).replace('FILE', '')) - 1]; return b && /^FILE/.test(id) ? { name: b.name, getBytes: () => b.bytes, getContentType: () => b.type } : { blob: 1 }; } }) };
     })(),
     MailApp: { sendEmail: (to, subject, body, opts) => { if (ctx.__mailDown) throw new Error('mail down'); mail.push({ to, subject, body, opts }); } },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) }
   };
   vm.createContext(ctx);
-  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox,nextWorkday_,isoDay_,fileList_,mobile_,pullTexts_};', ctx);
+  vm.runInContext(code + '\n;this.__api={doPost,doGet,setup,cleanupSessions,CONFIG,outboxRecipients_,readTab_,portalSetup,syncMail,PORTAL,billingSetup,requestsSetup,syncInbox,nextWorkday_,isoDay_,abn_,askDue_,askStage_,collectDocs_,workCoverOff_,fileList_,mobile_,pullTexts_};', ctx);
   ctx.__mail = mail; ctx.__props = props; ctx.__cache = cache;
   ctx.__claude = [];
   ctx.__claudeReply = () => ({ getResponseCode: () => 500, getContentText: () => 'no key' });
